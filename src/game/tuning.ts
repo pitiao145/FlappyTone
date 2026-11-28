@@ -737,6 +737,17 @@ export interface Tuning {
   roomQuietRms: number;
   roomNoisyRms: number;
 
+  /** Mic chip (brief 57): "couldn't hear" gates in a row that turn the chip amber with "Mic too quiet? Tap". */
+  micUnheardStreak: number;
+  /** Mic chip: a sample at or over this (|x|, full scale 1) counts as clipped. */
+  micClipPeak: number;
+  /** Mic chip: clipped frames inside `micClipWindowMs` that read as "too loud". */
+  micClipFrames: number;
+  /** Mic chip: how far back clipped frames count, and how long "too loud" holds (ms). */
+  micClipWindowMs: number;
+  /** Mic chip: dB over the room that fills the ring (the tuner's 5 bars x 6 dB). */
+  micRingFullDb: number;
+
   /**
    * Per-tone gate length in seconds.
    *
@@ -955,6 +966,11 @@ export const DEFAULT_TUNING: Readonly<Tuning> = Object.freeze({
   roomListenMs: 2000,
   roomQuietRms: 0.0005,
   roomNoisyRms: 0.0015,
+  micUnheardStreak: 2,
+  micClipPeak: 0.99,
+  micClipFrames: 3,
+  micClipWindowMs: 1500,
+  micRingFullDb: 30,
   gateDurationS: Object.freeze({ 1: 0.55, 2: 1.07, 3: 1.25, 4: 0.6 }),
   polylines: DEFAULT_POLYLINES,
   voiceMatchF0Hz: 160,

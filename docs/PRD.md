@@ -320,7 +320,8 @@ Actual screen set (`src/app/GameApp.tsx`'s `Screen` type): `play` (title/home), 
 ### HUD (in-game)
 
 - Target syllable in pinyin with tone mark + hanzi + tone number, shown as the gate approaches
-- Score, combo multiplier, hearts
+- Score, combo multiplier, hearts (left); the mic chip and Pause (right)
+- The mic chip (brief 57): a ring that fills with the player's voice. Amber with "Mic too quiet? Tap" after repeated "couldn't hear" gates, or "Mic too loud? Tap" when the signal clips. Never a score. A tap pauses into the mic card: tips for this device and "Check my voice" (calibration, the run ends as a quit). Same chip in the Visualiser, as a sheet. Game over no longer offers "Fine-tune calibration".
 - Chao 1–5 grid as faint horizontal guide lines
 - The bird's trail: its last `tuning().trailSeconds` (1.0s default) of movement, the player's actual pitch contour drawn live, against a faint dashed ghost of the corridor centreline inside a gate
 

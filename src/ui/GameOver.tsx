@@ -54,8 +54,6 @@ interface Props {
   /** True while the mic is reopening — stops a second Retry racing the first. */
   busy: boolean;
   onRetry: () => void;
-  /** Into the fine-tune flow — for the "some tones felt out of reach?" shortcut. */
-  onFineTune: () => void;
   /** Into the visualiser — the "practise a tone with no timing pressure" shortcut. */
   onVisualiser: () => void;
   settings: CalibrationSettings | null;
@@ -89,7 +87,6 @@ export function GameOver({
   stats,
   busy,
   onRetry,
-  onFineTune,
   onVisualiser,
   settings,
   suggestion,
@@ -413,17 +410,9 @@ export function GameOver({
 
   const recalOffering = Boolean(suggestion && !dismissed && !applied);
 
-  /* The fine-tune shortcut "hangs off" the coach card, or the recal card when
-     there is no coach card — never a row of its own (see the handoff). If
-     neither card renders, the run simply doesn't offer it. */
-  const fineTuneLink = settings ? (
-    <div className="go-fine-tune">
-      <p className="go-fine-tune-prompt">Tones not feeling right?</p>
-      <button type="button" className="go-subtle-link" onClick={onFineTune}>
-        Fine-tune calibration
-      </button>
-    </div>
-  ) : null;
+  /* Brief 57: the "Fine-tune calibration" shortcut that hung off the coach
+     card is gone. It opened the old calibration; the mic chip's card now
+     leads into calibration from the run itself. */
 
   const playAgainButton = (
     <button type="button" className="go-btn-primary" disabled={busy} onClick={onRetry}>
@@ -585,7 +574,6 @@ export function GameOver({
               <button type="button" className="go-btn-primary" onClick={onVisualiser}>
                 Practise in visualiser →
               </button>
-              {!recalOffering && fineTuneLink}
             </CoachCard>
           )}
         </div>
@@ -700,7 +688,6 @@ export function GameOver({
                   Not now
                 </button>
               </div>
-              {!weakest && fineTuneLink}
             </section>
           )}
 
