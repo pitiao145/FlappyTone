@@ -9,7 +9,6 @@
  * Never throws (the `src/data/` contract): a failure returns null and the
  * card or toggle simply doesn't change.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabase, warn } from "./supabase.ts";
 import { track } from "../analytics/client.ts";
 
@@ -53,8 +52,7 @@ export async function loadReminderPrefs(): Promise<ReminderPrefs | null> {
     const { data: session } = await supabase.auth.getSession();
     const userId = session.session?.user.id;
     if (!userId || session.session?.user.is_anonymous) return null;
-    // Untyped until database.types.ts is regenerated after migration 0038.
-    const { data, error } = await (supabase as unknown as SupabaseClient)
+    const { data, error } = await supabase
       .from("reminder_prefs")
       .select("email_opt_in, paused_at")
       .eq("user_id", userId)
