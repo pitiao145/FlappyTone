@@ -113,6 +113,22 @@ function ChartIcon() {
   );
 }
 
+/** Brief 56: an envelope, for the streak email. */
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4 6h16v12H4zM4 7l8 6 8-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function SlidersIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -683,6 +699,9 @@ export function Settings({
       {reminder && tier !== "guest" && (
         <section className="setting setting-card" id="setting-reminders">
           <div className="setting-card-head">
+            <SettingIcon>
+              <MailIcon />
+            </SettingIcon>
             <h3>Reminders</h3>
           </div>
           <Switch

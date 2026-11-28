@@ -1934,6 +1934,15 @@
   color: var(--ink-muted);
 }
 
+.go-remind .go-recal-actions {
+  flex-wrap: wrap;
+}
+
+.go-remind .go-recal-actions button {
+  white-space: nowrap;
+  padding-inline: 18px;
+}
+
 .go-remind-error {
   color: var(--danger);
 }

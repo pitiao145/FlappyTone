@@ -23,8 +23,30 @@ export interface ReminderPrefs {
 
 export type ReminderSource = "first_run" | "settings";
 
+/** Dev-only prefs for brief 54's shots page (no account there): `flappytone.devremind` =
+ * "ask" | "on" | "off" | "paused". Dropped from production by the `import.meta.env.DEV`
+ * guard (CLAUDE.md rule 7), like `flappytone.devtier`. */
+function devPrefs(): ReminderPrefs | null {
+  if (import.meta.env.DEV) {
+    try {
+      const raw = localStorage.getItem("flappytone.devremind");
+      if (raw === "ask") return { answered: false, optIn: false, paused: false };
+      if (raw === "on") return { answered: true, optIn: true, paused: false };
+      if (raw === "off") return { answered: true, optIn: false, paused: false };
+      if (raw === "paused") return { answered: true, optIn: true, paused: true };
+    } catch {
+      // ignore
+    }
+  }
+  return null;
+}
+
 /** The player's prefs, or null when they can't be read (no session, offline). */
 export async function loadReminderPrefs(): Promise<ReminderPrefs | null> {
+  if (import.meta.env.DEV) {
+    const dev = devPrefs();
+    if (dev) return dev;
+  }
   try {
     const supabase = getSupabase();
     if (!supabase) return null;
@@ -51,6 +73,14 @@ export async function loadReminderPrefs(): Promise<ReminderPrefs | null> {
 
 /** Turns the streak email on or off. Returns the saved prefs, or null on failure. */
 export async function saveReminderPrefs(optIn: boolean, source: ReminderSource): Promise<ReminderPrefs | null> {
+  if (import.meta.env.DEV && devPrefs()) {
+    try {
+      localStorage.setItem("flappytone.devremind", optIn ? "on" : "off");
+    } catch {
+      // ignore
+    }
+    return { answered: true, optIn, paused: false };
+  }
   try {
     const supabase = getSupabase();
     if (!supabase) return null;
