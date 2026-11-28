@@ -1,13 +1,20 @@
 /**
- * The mic chip's reading (brief 57): how well the mic hears the player, in
- * the game and in the Visualiser. Pure: frames' loudness in, a level and a
- * state out. No Web Audio here (the caller reads the frames), and nothing
- * here touches scoring: an unclear signal stays neutral (hard rule 8); this
- * only tells the player it is the mic, not them.
+ * The mic chip's reading (brief 57): how clearly the game hears the player,
+ * in the game and in the Visualiser. Pure: each frame's pitch clarity and
+ * loudness in, a level and a state out. No Web Audio here (the caller reads
+ * the frames), and nothing here touches scoring: an unclear signal stays
+ * neutral (hard rule 8); this only tells the player it is the mic, not them.
+ *
+ * The ring is clarity, not loudness (Pierre, 28 Nov 2026). A loudness ring
+ * against the room filled up with a soft voice in a quiet room, and loudness
+ * misses what a far mic really does: the room's echo blurs the pitch, so the
+ * tracker's clarity falls under its 0.7 threshold while the volume looks
+ * fine. Close, clean speech reads 0.95-0.99 (`fixtures/captures/jane_*`).
  *
  * Mutable, and read by the chip's own rAF loop, never through React state
  * per frame (hard rule 1).
  */
+import { DEFAULT_VOICING } from "../pitch/math.ts";
 import { tuning } from "./tuning.ts";
 
 /** What the chip and the mic card say. Priority: loud, then quiet, then noisy. */
@@ -23,23 +30,45 @@ export function peakOf(frame: Float32Array): number {
   return p;
 }
 
-/**
- * Voice over the room as 0..1, on the tuner's scale (`voiceBars`: about one
- * bar per 6 dB over the noise floor, 5 bars full), but continuous so the ring
- * moves smoothly.
- */
-export function levelOf(rms: number, noiseFloor: number): number {
-  if (!(rms > 0) || !(noiseFloor > 0)) return 0;
-  const db = 20 * Math.log10(rms / noiseFloor);
-  return Math.max(0, Math.min(1, db / tuning().micRingFullDb));
+/** A frame's pitch clarity as 0..1 on the ring: empty at `micClarityEmpty`, full at `micClarityFull`. */
+export function clarityLevel(clarity: number): number {
+  const { micClarityEmpty: lo, micClarityFull: hi } = tuning();
+  if (!(hi > lo)) return clarity >= hi ? 1 : 0;
+  return Math.max(0, Math.min(1, (clarity - lo) / (hi - lo)));
 }
 
-/** Per frame: rises fast with the voice, falls slower, so a word reads as one swell. */
-const ATTACK = 0.5;
-const RELEASE = 0.12;
+/**
+ * Loud enough to judge: the tracker's own loudness gate (`rmsMult` x the
+ * room). A quieter frame is silence or room noise, and its clarity says
+ * nothing about the voice.
+ */
+export function isSpeaking(rms: number, noiseFloor: number): boolean {
+  return noiseFloor > 0 && rms >= noiseFloor * DEFAULT_VOICING.rmsMult;
+}
+
+/** One frame, as the mic chip reads it. */
+export interface MicFrame {
+  /** The pitch tracker's clarity for this frame (0..1). */
+  clarity: number;
+  /** Loudness (RMS, full scale 1) of the audio the clarity came from. */
+  rms: number;
+  /** Loudest sample in the frame, for clipping. */
+  peak: number;
+  /** The room's noise floor the tracker uses now. */
+  noiseFloor: number;
+  nowMs: number;
+}
+
+/**
+ * Per frame. While speaking, a short average (about 0.1 s at ~43 frames/s),
+ * so a consonant's dip does not flicker the ring. In a pause it drains slowly
+ * (about half a second), so words read as one swell.
+ */
+const SPEAKING_K = 0.2;
+const PAUSE_K = 0.06;
 
 export class MicMeter {
-  /** Smoothed 0..1, what the ring draws. */
+  /** Smoothed 0..1, what the ring draws: how clearly the voice reads. */
   level = 0;
   /** "Couldn't hear that" gates in a row; any heard gate resets it. */
   unheardStreak = 0;
@@ -47,12 +76,18 @@ export class MicMeter {
   noisy = false;
   private clips: number[] = [];
 
-  /** One mic frame. `mute` (the game's own cue is playing) lets the ring fall to rest. */
-  push(rms: number, peak: number, noiseFloor: number, nowMs: number, mute = false): void {
-    const target = mute ? 0 : levelOf(rms, noiseFloor);
-    const k = target > this.level ? ATTACK : RELEASE;
-    this.level += (target - this.level) * k;
-    if (!mute && peak >= tuning().micClipPeak) this.clips.push(nowMs);
+  /** One mic frame the tracker has read. */
+  push(f: MicFrame): void {
+    const speaking = isSpeaking(f.rms, f.noiseFloor);
+    const target = speaking ? clarityLevel(f.clarity) : 0;
+    this.level += (target - this.level) * (speaking ? SPEAKING_K : PAUSE_K);
+    if (f.peak >= tuning().micClipPeak) this.clips.push(f.nowMs);
+    this.dropOldClips(f.nowMs);
+  }
+
+  /** The game's own cue is playing: nothing to read, the ring drains to rest. */
+  rest(nowMs: number): void {
+    this.level += (0 - this.level) * PAUSE_K;
     this.dropOldClips(nowMs);
   }
 

@@ -18,7 +18,8 @@ export interface VisualiserSinkDeps {
   noise: SessionNoise;
   /** True while the example plays: frames are dropped (the game's own voice). */
   muted: () => boolean;
-  onPitch: (chao: number, voiced: boolean, rms: number) => void;
+  /** `clarity` is the tracker's pitch clarity for the frame (brief 57's mic chip reads it). */
+  onPitch: (chao: number, voiced: boolean, rms: number, clarity: number) => void;
 }
 
 export function makeVisualiserSink(
@@ -44,6 +45,6 @@ export function makeVisualiserSink(
     const measured = noise.feed(frame, sampleRate);
     if (measured !== null) tracker.setNoiseFloor(measured);
     const p = tracker.push(frame);
-    onPitch(p.smoothedChao, p.voiced, p.rms);
+    onPitch(p.smoothedChao, p.voiced, p.rms, p.clarity);
   };
 }

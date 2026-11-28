@@ -1,25 +1,83 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { chipLabel, levelOf, MicMeter, peakOf } from "./micMeter.ts";
+import { chipLabel, clarityLevel, isSpeaking, MicMeter, peakOf, type MicFrame } from "./micMeter.ts";
 import { resetTuning, setTuning, tuning } from "./tuning.ts";
 
 afterEach(() => resetTuning());
 
-describe("levelOf", () => {
-  it("is 0 at or under the room, full at micRingFullDb over it", () => {
-    expect(levelOf(0.001, 0.001)).toBe(0);
-    expect(levelOf(0.0005, 0.001)).toBe(0);
-    const full = 0.001 * 10 ** (tuning().micRingFullDb / 20);
-    expect(levelOf(full, 0.001)).toBeCloseTo(1, 5);
-    expect(levelOf(full * 4, 0.001)).toBe(1);
+const FLOOR = 0.001;
+/** A frame the tracker read: loud enough to judge unless `rms` says otherwise. */
+const frame = (over: Partial<MicFrame> = {}): MicFrame => ({
+  clarity: 0.97,
+  rms: 0.05,
+  peak: 0.3,
+  noiseFloor: FLOOR,
+  nowMs: 0,
+  ...over,
+});
+
+describe("clarityLevel", () => {
+  it("is empty at micClarityEmpty and full at micClarityFull", () => {
+    const { micClarityEmpty, micClarityFull } = tuning();
+    expect(clarityLevel(micClarityEmpty)).toBe(0);
+    expect(clarityLevel(micClarityEmpty - 0.2)).toBe(0);
+    expect(clarityLevel(micClarityFull)).toBe(1);
+    expect(clarityLevel(1)).toBe(1);
   });
 
-  it("puts a far mic low: 9 dB over the room is under a third", () => {
-    expect(levelOf(0.001 * 10 ** (9 / 20), 0.001)).toBeLessThan(1 / 3);
+  it("puts the tracker's own threshold (0.7) under half the ring", () => {
+    expect(clarityLevel(0.7)).toBeLessThan(0.5);
+    expect(clarityLevel(0.7)).toBeGreaterThan(0.3);
+  });
+});
+
+describe("isSpeaking", () => {
+  it("uses the tracker's loudness gate over the room", () => {
+    expect(isSpeaking(FLOOR * 2, FLOOR)).toBe(false);
+    expect(isSpeaking(FLOOR * 4, FLOOR)).toBe(true);
+    expect(isSpeaking(0.1, 0)).toBe(false);
+  });
+});
+
+describe("MicMeter level", () => {
+  it("fills with clean speech, whatever its volume", () => {
+    const soft = new MicMeter();
+    const loud = new MicMeter();
+    for (let i = 0; i < 40; i++) {
+      soft.push(frame({ rms: FLOOR * 5, nowMs: i * 23 }));
+      loud.push(frame({ rms: 0.2, nowMs: i * 23 }));
+    }
+    expect(soft.level).toBeGreaterThan(0.9);
+    expect(loud.level).toBeCloseTo(soft.level, 5);
   });
 
-  it("reads nothing from a missing floor or silence", () => {
-    expect(levelOf(0.1, 0)).toBe(0);
-    expect(levelOf(0, 0.001)).toBe(0);
+  it("stays low when the pitch is blurred (a far mic in an echoing room)", () => {
+    const m = new MicMeter();
+    for (let i = 0; i < 40; i++) m.push(frame({ clarity: 0.62, nowMs: i * 23 }));
+    expect(m.level).toBeLessThan(0.3);
+  });
+
+  it("ignores the clarity of room noise under the loudness gate", () => {
+    const m = new MicMeter();
+    for (let i = 0; i < 40; i++) m.push(frame({ clarity: 0.99, rms: FLOOR, nowMs: i * 23 }));
+    expect(m.level).toBe(0);
+  });
+
+  it("does not drop to zero on one consonant, and drains slowly in a pause", () => {
+    const m = new MicMeter();
+    for (let i = 0; i < 40; i++) m.push(frame({ nowMs: i * 23 }));
+    const full = m.level;
+    m.push(frame({ clarity: 0 }));
+    expect(m.level).toBeGreaterThan(full * 0.7);
+    const before = m.level;
+    m.push(frame({ rms: 0 }));
+    expect(m.level).toBeGreaterThan(before * 0.9);
+  });
+
+  it("drains to rest while the game's cue plays", () => {
+    const m = new MicMeter();
+    for (let i = 0; i < 40; i++) m.push(frame({ nowMs: i * 23 }));
+    for (let i = 0; i < 100; i++) m.rest(1000 + i * 23);
+    expect(m.level).toBeLessThan(0.01);
   });
 });
 
@@ -53,17 +111,11 @@ describe("MicMeter state", () => {
   it("reads loud after micClipFrames clipped frames, and lets go after the window", () => {
     const m = new MicMeter();
     const { micClipFrames, micClipWindowMs } = tuning();
-    for (let i = 0; i < micClipFrames - 1; i++) m.push(0.3, 1, 0.001, i * 20);
+    for (let i = 0; i < micClipFrames - 1; i++) m.push(frame({ peak: 1, nowMs: i * 20 }));
     expect(m.state(100)).toBe("ok");
-    m.push(0.3, 1, 0.001, 100);
+    m.push(frame({ peak: 1, nowMs: 100 }));
     expect(m.state(100)).toBe("loud");
     expect(m.state(100 + micClipWindowMs + 1)).toBe("ok");
-  });
-
-  it("does not count clipping while the game's own cue plays", () => {
-    const m = new MicMeter();
-    for (let i = 0; i < 10; i++) m.push(0.3, 1, 0.001, i * 20, true);
-    expect(m.state(200)).toBe("ok");
   });
 
   it("ranks loud over quiet over noisy", () => {
@@ -73,7 +125,7 @@ describe("MicMeter state", () => {
     m.gate("unheard");
     m.gate("unheard");
     expect(m.state(0)).toBe("quiet");
-    for (let i = 0; i < tuning().micClipFrames; i++) m.push(0.3, 1, 0.001, i);
+    for (let i = 0; i < tuning().micClipFrames; i++) m.push(frame({ peak: 1, nowMs: i }));
     expect(m.state(10)).toBe("loud");
   });
 
@@ -82,21 +134,10 @@ describe("MicMeter state", () => {
     m.gate("unheard");
     m.gate("unheard");
     m.noisy = true;
-    m.push(0.5, 0.2, 0.001, 0);
+    m.push(frame());
     m.reset();
     expect(m.state(0)).toBe("ok");
     expect(m.level).toBe(0);
-  });
-});
-
-describe("MicMeter level", () => {
-  it("rises fast and falls slower", () => {
-    const m = new MicMeter();
-    m.push(0.5, 0.2, 0.001, 0);
-    const up = m.level;
-    expect(up).toBeGreaterThan(0.4);
-    m.push(0, 0, 0.001, 20);
-    expect(up - m.level).toBeLessThan(up * 0.2);
   });
 });
 

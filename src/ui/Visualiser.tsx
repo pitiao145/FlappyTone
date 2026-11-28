@@ -45,7 +45,6 @@ import {
 } from "../game/words.ts";
 import { sessionNoiseFor, startingNoiseFloor } from "../game/sessionNoise.ts";
 import { MicMeter, peakOf } from "../game/micMeter.ts";
-import { rmsOf } from "../pitch/math.ts";
 import { MicCard, MicChip } from "./MicChip.tsx";
 import { makeVisualiserSink } from "../game/visualiserSink.ts";
 import { logFrameGap } from "../dev/frameGaps.ts";
@@ -660,23 +659,31 @@ export function Visualiser({
     // One measurement per mic session (brief 47): this effect re-runs on every
     // canvas size change, and a resize or rotation must not measure again.
     const noise = sessionNoiseFor(getMicSession() ?? noiseOwnerRef.current, settings.voiceRms);
+    /** The frame's loudest sample, for the mic chip's clipping check; set just before the sink reads it. */
+    let lastPeak = 0;
     const onFrame = makeVisualiserSink({
       settings,
       noise,
       // Deaf while the example plays — otherwise the game's own voice is drawn
       // as the player's contour.
       muted: isCueAudible,
-      onPitch: (chao, voiced, rms) => core.push(chao, voiced, performance.now(), rms),
+      onPitch: (chao, voiced, rms, clarity) => {
+        core.push(chao, voiced, performance.now(), rms);
+        // Brief 57: the mic chip reads how clearly the tracker hears this frame.
+        mic.push({
+          clarity,
+          rms,
+          peak: lastPeak,
+          noiseFloor: noise.floor ?? startingNoiseFloor(settings.noiseFloor, settings.voiceRms),
+          nowMs: performance.now(),
+        });
+      },
     });
-    // Brief 57: the mic chip reads loudness against this session's room.
-    const feedMic = (frame: Float32Array) =>
-      mic.push(
-        rmsOf(frame),
-        peakOf(frame),
-        noise.floor ?? startingNoiseFloor(settings.noiseFloor, settings.voiceRms),
-        performance.now(),
-        isCueAudible(),
-      );
+    const feedMic = (frame: Float32Array) => {
+      // The sink drops frames while the example plays; the ring drains meanwhile.
+      if (isCueAudible()) mic.rest(performance.now());
+      lastPeak = peakOf(frame);
+    };
     const sink = import.meta.env.DEV
       ? (frame: Float32Array, sampleRate: number) => {
           logFrameGap(performance.now(), sampleRate);

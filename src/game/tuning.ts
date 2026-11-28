@@ -745,8 +745,13 @@ export interface Tuning {
   micClipFrames: number;
   /** Mic chip: how far back clipped frames count, and how long "too loud" holds (ms). */
   micClipWindowMs: number;
-  /** Mic chip: dB over the room that fills the ring (the tuner's 5 bars x 6 dB). */
-  micRingFullDb: number;
+  /**
+   * Mic chip ring = pitch clarity while speaking (brief 57). Empty at
+   * `micClarityEmpty`, full at `micClarityFull`; the tracker's own threshold
+   * (0.7) sits just under half. Close, clean speech reads 0.95-0.99.
+   */
+  micClarityEmpty: number;
+  micClarityFull: number;
 
   /**
    * Per-tone gate length in seconds.
@@ -970,7 +975,8 @@ export const DEFAULT_TUNING: Readonly<Tuning> = Object.freeze({
   micClipPeak: 0.99,
   micClipFrames: 3,
   micClipWindowMs: 1500,
-  micRingFullDb: 30,
+  micClarityEmpty: 0.5,
+  micClarityFull: 0.95,
   gateDurationS: Object.freeze({ 1: 0.55, 2: 1.07, 3: 1.25, 4: 0.6 }),
   polylines: DEFAULT_POLYLINES,
   voiceMatchF0Hz: 160,

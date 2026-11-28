@@ -206,8 +206,10 @@ const GROUPS: Array<{ title: string; note: string; knobs: Knob[] }> = [
         help: "Clipped frames inside the window that read as \"too loud\"." },
       { key: "micClipWindowMs", label: "mic clip window", min: 300, max: 5000, step: 100,
         help: "How far back clipped frames count, and how long \"too loud\" holds." },
-      { key: "micRingFullDb", label: "mic ring full at", min: 12, max: 48, step: 1,
-        help: "dB over the room that fills the mic chip's ring. 30 = the tuner's 5 bars." },
+      { key: "micClarityEmpty", label: "mic ring empty at", min: 0, max: 0.9, step: 0.01,
+        help: "Pitch clarity (while speaking) that leaves the mic chip's ring empty. The tracker hears voice from 0.7." },
+      { key: "micClarityFull", label: "mic ring full at", min: 0.6, max: 1, step: 0.01,
+        help: "Pitch clarity that fills the ring. Close, clean speech reads 0.95-0.99." },
     ],
   },
   {

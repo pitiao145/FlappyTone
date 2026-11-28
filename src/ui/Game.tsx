@@ -61,7 +61,6 @@ import {
 } from "../game/settings.ts";
 import { sessionNoiseMeter, startingNoiseFloor } from "../game/sessionNoise.ts";
 import { MicMeter, peakOf } from "../game/micMeter.ts";
-import { rmsOf } from "../pitch/math.ts";
 import { MicCard } from "./MicChip.tsx";
 import { DEFAULT_CONFIG, PitchTracker } from "../pitch/PitchTracker.ts";
 import { scaleForDpr } from "../render/canvas.ts";
@@ -643,21 +642,12 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
     // of trusting the floor saved at calibration — src/pitch/noiseMeter.ts.
     const measureNoise = sessionNoiseMeter(settings.voiceRms);
     const onFrame = (frame: Float32Array, sampleRate: number) => {
-      // The mic chip (brief 57): loudness only, against the room as the
-      // tracker knows it. Resting while the game's own cue plays.
-      const cueAudible = isCueAudible();
-      mic.push(
-        rmsOf(frame),
-        peakOf(frame),
-        noiseFloorRef.current ?? startingNoiseFloor(settings.noiseFloor, settings.voiceRms),
-        performance.now(),
-        cueAudible,
-      );
       // Deaf while the game itself is talking — the cue would drive the dot.
-      if (cueAudible) return;
-      // Paused with the mic card open: the mic stays on for the card's ring,
-      // but nothing reaches the tracker or the run.
-      if (!running) return;
+      // The mic chip's ring drains to rest meanwhile.
+      if (isCueAudible()) {
+        mic.rest(performance.now());
+        return;
+      }
       if (!tracker) {
         const grid = ruler ? rulerGrid(ruler) : null;
         tracker = new PitchTracker({
@@ -672,12 +662,25 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
           rangeDownSemitones: grid ? grid.down : settings.rangeDownSemitones,
         });
       }
-      const measured = measureNoise(frame, sampleRate);
+      // Not while paused with the mic card open: the player is talking to
+      // test the mic, and a room measurement then would take their voice.
+      const measured = running ? measureNoise(frame, sampleRate) : null;
       if (measured !== null) {
         tracker.setNoiseFloor(measured);
         noiseFloorRef.current = measured;
       }
       const pitch = tracker.push(frame);
+      // The mic chip (brief 57): how clearly the tracker reads this frame.
+      mic.push({
+        clarity: pitch.clarity,
+        rms: pitch.rms,
+        peak: peakOf(frame),
+        noiseFloor: noiseFloorRef.current ?? startingNoiseFloor(settings.noiseFloor, settings.voiceRms),
+        nowMs: performance.now(),
+      });
+      // Paused with the mic card open: the mic stays on for the card's ring,
+      // but nothing reaches the run.
+      if (!running) return;
       // A walkthrough card (steps B/C/D) holds the world still — no pitch
       // frame should reach Run while one is up. The frozen-time offset (see
       // frozenAccumMsRef's comment) keeps Run's own clock continuous.
