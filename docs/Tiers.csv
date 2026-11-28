@@ -11,4 +11,5 @@ Visualizer,Grid + No ref words,Grid + 5 ref words per tone,Grid + All reference 
 Leaderboard,View theoretical rank,Join with Random Name,Join with Custom Name
 Streak card + daily goal (3 runs = +150 XP once a day),—,Yes,Yes
 Weekly headline (most improved tone this week),—,Yes,Yes
+Streak reminder email (opt-in; only when the streak is at risk; max 1 a day),—,Yes,Yes
 Tone compare view (per tone and pair; a week vs an earlier week over Jane),—,Mock-up (example data) + end-of-run teaser from run 3,Yes (own shapes per week)

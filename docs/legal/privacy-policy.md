@@ -1,6 +1,6 @@
 # FlappyTone — Privacy Policy
 
-**Last updated: 23 November 2026**
+**Last updated: 28 November 2026**
 
 This policy explains what personal data FlappyTone ("we", "us") collects, why, and your rights over it. FlappyTone is operated by Pierre Bruyninckx, an independent developer, at [flappytone.com](https://flappytone.com). For any privacy question or request, contact [pierre@pierrebuilds.dev](mailto:pierre@pierrebuilds.dev).
 
@@ -23,6 +23,8 @@ FlappyTone listens to your voice through your device's microphone to drive the g
 - **Gameplay aggregates** stored with your account — best score, run and gate totals, streaks (including the last day you played), the words you have played, and per-tone accuracy statistics.
 - **Your last 5 runs** (free accounts). To show the same recent runs and tone accuracy on every device, we store your 5 most recent runs: when each happened, the game mode, your score, how many gates you flew, how the run ended, and your tone accuracy for the run and per tone (or two-tone combination). Older runs are deleted automatically when a new one is stored. These are numbers derived on your device, **not audio**. They are deleted with your account.
 - **Marketing consent** — whether you opted in to product-update emails, and when.
+- **Streak reminder settings** (only if you answer the reminder question) — whether you turned streak reminder emails on or off and when, where you turned them on (end of a run or Settings), your reminder time, when we last sent you one, and how many reminders in a row went without a run. See "Streak reminder emails" below.
+- **Your time zone** (for example "Asia/Taipei"), as your device reports it with each run, so a reminder reaches you in your evening.
 - **Your "Usage analytics" setting** — whether it is on or off, and when you last changed it, so the same choice applies on every device where you are signed in.
 
 **If you send us feedback or a note:**
@@ -46,7 +48,7 @@ FlappyTone listens to your voice through your device's microphone to drive the g
 ## Legal bases for processing
 
 - **Performance of a contract** — running your account, signing you in (including with Google), syncing your data, and providing paid access.
-- **Consent** — sending you marketing emails. You can withdraw consent at any time.
+- **Consent** — sending you marketing emails and streak reminder emails. You can withdraw consent at any time.
 - **Legitimate interests** — keeping the service secure, preventing cheating/abuse, usage analytics (see above; you can turn it off at any time), and improving the product, balanced against your rights.
 
 ## Who we share data with (processors)
@@ -58,7 +60,7 @@ We don't sell your data or share it publicly, except as needed to run the servic
 - **PostHog** — product analytics (PostHog Cloud, hosted in the United States).
 - **Kit (ConvertKit)** — sending our newsletter / product-update emails to people who opted in.
 - **Vercel** — application hosting and delivery.
-- **Resend** — sending account emails (sign-in codes and links, password resets) for our sign-in provider. Resend states that its primary processing takes place in the United States.
+- **Resend** — sending account emails (sign-in codes and links, password resets) for our sign-in provider, and streak reminder emails if you turned them on. Resend states that its primary processing takes place in the United States.
 - **Cloudflare** — content delivery of the word audio clips (stored in Cloudflare R2 and served by a Cloudflare Worker). Your device's requests for a clip reach Cloudflare with your IP address, which it uses to deliver the clip, to limit abuse and to tie a short-lived play ticket to your connection. These clips are our recordings, not yours.
 - **Google** — only if you choose "Continue with Google" (see above).
 
@@ -71,6 +73,14 @@ FlappyTone uses your browser's **local storage** to keep your game progress and 
 ## Marketing emails
 
 We only send product-update emails if you **opted in** (an unchecked box you tick at signup). Account/service emails (such as sign-in codes, password resets and purchase confirmations) are sent regardless, because they're necessary to provide the service. Every marketing email includes an unsubscribe link, and you can opt out at any time.
+
+## Streak reminder emails
+
+Streak reminders are a separate choice from product-update emails. They are off unless you turn them on (at the end of a run, or in Settings). If you do:
+- We send at most one email a day, only on a day your streak is about to end and you haven't played yet, at around 19:00 in your time zone.
+- If 3 reminders in a row go without a run, we send one last email and pause them.
+- Every reminder has a one-click unsubscribe link. You can also turn them off in Settings. Turning reminders off does not change your product-update emails, and the other way round.
+- Reminders are sent through Resend. They contain no tracking pixel.
 
 ## Data retention
 
