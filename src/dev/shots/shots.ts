@@ -251,6 +251,57 @@ const FLOWS: Record<string, { mic: "fake" | "denied"; run: (c: FlowCtx) => Promi
       await snap("gameover", "Game over", { scrollEnd: true });
     },
   },
+  // Brief 56: the streak-email ask on the end screen, and the Settings toggle.
+  remind: {
+    mic: "fake",
+    run: async ({ page, snap, base }) => {
+      const seed = async (kv: Record<string, string>) => {
+        await page.evaluate((kv) => {
+          for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
+        }, kv);
+      };
+      await page.goto(`${base}shots.html`);
+      await page.locator(".playhome-menu").waitFor();
+      await seed({ "flappytone.devtier": "free", "flappytone.devremind": "ask" });
+      await page.goto(`${base}shots.html`);
+      await page.locator(".playhome-menu").waitFor();
+      await page.evaluate(() => {
+        const t = { gates: 6, accSum: 4.6, unheard: 1, mismatched: 0, mismatchedAs: {}, best: 0.93 };
+        (globalThis as any).__ftShots.gameOver(
+          {
+            score: 1840, hearts: 0, combo: 0, bestMultiplier: 3,
+            perTone: { 1: t, 2: { ...t, accSum: 3.9 }, 3: { ...t, accSum: 3.1 }, 4: { ...t, accSum: 5.2 } },
+            perCombo: {},
+          },
+          { runsToday: 1, goalJustCompleted: false },
+        );
+      });
+      await page.locator(".go-remind").waitFor();
+      await page.waitForTimeout(800);
+      // A first run is always a new best: close that sheet to see the card under it.
+      const close = page.locator('[role="dialog"] button[aria-label="Close"], [role="dialog"] button:has-text("×")');
+      if (await close.count()) await close.first().click();
+      await page.waitForTimeout(400);
+      await page.locator(".go-remind").evaluate((el: any) => el.scrollIntoView({ block: "center" }));
+      await snap("gameover-ask", "End of run: reminder ask");
+      await clickText(page, "Yes, remind me");
+      await page.locator(".go-remind-done").waitFor();
+      await snap("gameover-ask-on", "End of run: reminder on");
+      await page.goto(`${base}shots.html`);
+      await page.locator(".playhome-menu").waitFor();
+      await nav(page, "Settings");
+      await page.locator("#setting-reminders").waitFor();
+      await page.locator("#setting-reminders").scrollIntoViewIfNeeded();
+      await snap("settings-on", "Settings: reminders on");
+      await seed({ "flappytone.devremind": "paused" });
+      await page.goto(`${base}shots.html`);
+      await page.locator(".playhome-menu").waitFor();
+      await nav(page, "Settings");
+      await page.locator("#setting-reminders").waitFor();
+      await page.locator("#setting-reminders").scrollIntoViewIfNeeded();
+      await snap("settings-paused", "Settings: reminders paused");
+    },
+  },
   // Brief 55: streak card states, end-of-run lines/chip/teaser, compare view.
   comeback: {
     mic: "fake",

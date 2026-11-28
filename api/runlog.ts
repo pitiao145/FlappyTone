@@ -21,6 +21,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { json } from "./_json.js";
+import { isTimeZone } from "./_remind.js";
 
 /** Mirrors `api/score.ts`. */
 const MAX_SCORE = 1_000_000;
@@ -323,6 +324,12 @@ export async function POST(request: Request): Promise<Response> {
   if (error) {
     console.error("[runlog] record failed", error);
     return json(502, { error: "Could not record run." });
+  }
+  if (isTimeZone(body.tz)) {
+    // Brief 56: the streak email's clock (19:00 local, "yesterday" in the
+    // player's calendar). Cosmetic for the run: a failure never fails it.
+    const { error: tzError } = await supabase.from("profiles").update({ time_zone: body.tz }).eq("id", user.id);
+    if (tzError) console.error("[runlog] time zone update failed", tzError);
   }
   if (data === true && flags.stats) {
     // Brief 55: the week's per-tone sums for the weekly headline. After

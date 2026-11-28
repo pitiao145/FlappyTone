@@ -46,6 +46,7 @@ async function load(opts: {
   const chain = (row: unknown, count = 0): any => {
     const c: any = {
       select: vi.fn(() => c),
+      update: vi.fn(() => c),
       eq: vi.fn(() => c),
       limit: vi.fn(() => c),
       maybeSingle: vi.fn(async () => ({ data: row, error: null })),
@@ -57,6 +58,7 @@ async function load(opts: {
     entitlements: chain(entitlement),
     adoptions: chain(opts.priorAdoption ?? null),
     run_log: chain(opts.seen ? { run_id: RUN_ID } : null),
+    profiles: chain(null),
   };
   vi.doMock("@supabase/supabase-js", () => ({
     createClient: vi.fn(() => ({
@@ -67,7 +69,7 @@ async function load(opts: {
   }));
   vi.resetModules();
   const mod = await import("./runlog.js");
-  return { ...mod, rpc };
+  return { ...mod, rpc, tables };
 }
 
 describe("POST /api/runlog", () => {
@@ -322,5 +324,13 @@ describe("POST /api/runlog", () => {
     const inflated = await load();
     const bad = { ...adopt, per_key: { "1": { gates: 4, accSum: 4, unheard: 0, best: 1 }, "2": { gates: 4, accSum: 4, unheard: 0, best: 1 } } };
     expect((await inflated.POST(req({ body: { kind: "adopt", adopt: bad } }))).status).toBe(400);
+  });
+  it("stores a valid time zone and ignores a bad one (brief 56)", async () => {
+    const ok = await load();
+    expect((await ok.POST(req({ body: { ...goodBody, tz: "Asia/Taipei" } }))).status).toBe(200);
+    expect(ok.tables.profiles.update).toHaveBeenCalledWith({ time_zone: "Asia/Taipei" });
+    const bad = await load();
+    expect((await bad.POST(req({ body: { ...goodBody, tz: "Not/AZone" } }))).status).toBe(200);
+    expect(bad.tables.profiles.update).not.toHaveBeenCalled();
   });
 });

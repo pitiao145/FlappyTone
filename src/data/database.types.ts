@@ -341,6 +341,7 @@ export type Database = {
           streak_current: number
           streak_last_day: string | null
           synced_at: string | null
+          time_zone: string | null
           total_gates: number
           total_runs: number
           usage_analytics: boolean
@@ -361,6 +362,7 @@ export type Database = {
           streak_current?: number
           streak_last_day?: string | null
           synced_at?: string | null
+          time_zone?: string | null
           total_gates?: number
           total_runs?: number
           usage_analytics?: boolean
@@ -381,6 +383,7 @@ export type Database = {
           streak_current?: number
           streak_last_day?: string | null
           synced_at?: string | null
+          time_zone?: string | null
           total_gates?: number
           total_runs?: number
           usage_analytics?: boolean
@@ -388,6 +391,62 @@ export type Database = {
           words_played?: string[]
         }
         Relationships: []
+      }
+      reminder_prefs: {
+        Row: {
+          created_at: string
+          email_opt_in: boolean
+          ignored_count: number
+          last_sent_at: string | null
+          last_sent_day: string | null
+          opt_in_at: string | null
+          opt_in_source: string | null
+          opt_out_at: string | null
+          paused_at: string | null
+          remind_hour: number
+          unsub_token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_opt_in?: boolean
+          ignored_count?: number
+          last_sent_at?: string | null
+          last_sent_day?: string | null
+          opt_in_at?: string | null
+          opt_in_source?: string | null
+          opt_out_at?: string | null
+          paused_at?: string | null
+          remind_hour?: number
+          unsub_token?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_opt_in?: boolean
+          ignored_count?: number
+          last_sent_at?: string | null
+          last_sent_day?: string | null
+          opt_in_at?: string | null
+          opt_in_source?: string | null
+          opt_out_at?: string | null
+          paused_at?: string | null
+          remind_hour?: number
+          unsub_token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminder_prefs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       run_log: {
         Row: {
@@ -855,6 +914,22 @@ export type Database = {
           p_words: string[]
         }
         Returns: boolean
+      }
+      reminder_candidates: {
+        Args: never
+        Returns: {
+          email: string
+          ignored_count: number
+          last_sent_day: string
+          played_last_sent: boolean
+          remind_hour: number
+          run_days: string[]
+          streak_current: number
+          streak_last_day: string
+          time_zone: string
+          unsub_token: string
+          user_id: string
+        }[]
       }
     }
     Enums: {

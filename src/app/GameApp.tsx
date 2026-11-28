@@ -24,6 +24,7 @@ import { resolveSpeaker } from "../game/voice.ts";
 import { AUTH_TOAST_TEXT, subscribeAuthToast, type AuthToastKind } from "../data/authToast.ts";
 import { getSupabase } from "../data/supabase.ts";
 import { usePurchaseReturn } from "../data/purchaseReturn.ts";
+import { noteReminderClick } from "../data/reminders.ts";
 import {
   averageRangeHalves,
   COOLDOWN_TRACKING_WINDOW,
@@ -555,6 +556,8 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
    * `purchaseReturn.ts`). Read once on mount; the strip effect below removes
    * the param so a reload doesn't re-show the banner.
    */
+  // Brief 56: opened from the streak email's link (?src=remind).
+  useEffect(() => noteReminderClick(), []);
   const [purchaseReturnActive] = useState(() => isPurchaseReturn());
   const purchaseReturnState = usePurchaseReturn(purchaseReturnActive);
   const [purchaseReturnDismissed, setPurchaseReturnDismissed] = useState(false);
