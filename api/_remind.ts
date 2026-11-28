@@ -128,7 +128,7 @@ export function buildEmail(kind: "send" | "pause", streak: number, token: string
   );
   const html = `<!doctype html><html><body style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:16px;line-height:1.5;color:#222;max-width:480px;margin:0 auto;padding:24px 16px">
 ${lines.map((l) => `<p style="margin:0 0 12px">${esc(l)}</p>`).join("\n")}
-<p style="margin:20px 0"><a href="${esc(link.url)}" style="display:inline-block;background:#f5a623;color:#222;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:10px">${esc(link.label)} →</a></p>
+<p style="margin:20px 0"><a href="${esc(link.url)}" style="display:inline-block;background:#1c7a63;color:#f7f1e3;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:999px;border:2px solid #241d15">${esc(link.label)} →</a></p>
 <p style="margin:0 0 24px">Pierre</p>
 <p style="margin:0;font-size:13px;color:#777">${esc(why)} <a href="${esc(unsub)}" style="color:#777">Turn off reminders</a></p>
 </body></html>`;

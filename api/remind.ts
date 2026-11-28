@@ -59,7 +59,7 @@ function unsubToken(url: URL): string | null {
 }
 
 const BTN =
-  "font:inherit;font-weight:700;background:#f5a623;color:#222;border:0;border-radius:10px;padding:12px 22px;cursor:pointer";
+  "font:inherit;font-weight:700;background:#1c7a63;color:#f7f1e3;border:2px solid #241d15;border-radius:999px;padding:12px 22px;cursor:pointer";
 
 function unsubConfirmPage(url: URL): Response {
   const t = unsubToken(url);

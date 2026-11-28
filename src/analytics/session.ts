@@ -504,6 +504,14 @@ export type AnalyticsEvent =
   | { type: "weekly_insight_shown"; tone: number; delta: number; surface: "gameover" | "progress" }
   /** Brief 55: the weekly compare view. `key` "3" (a tone) or "3-2" (a pair), `tone` its first tone. `week` = its Monday (YYYY-MM-DD); `mode` mock = free player's mock-up. */
   | { type: "tone_compare_viewed"; tone: number; key: string; week: string; mode: "pro" | "mock" }
+  /** Brief 56: the streak-email opt-in card was shown (end of a finished run, once per account). */
+  | { type: "reminder_prompt_shown" }
+  /** Brief 56: the player turned the streak email on. */
+  | { type: "reminder_opt_in"; source: "first_run" | "settings" }
+  /** Brief 56: the player turned it off (Settings) or said "Not now" on the card (first_run). Email unsubscribes are server-side. */
+  | { type: "reminder_opt_out"; source: "first_run" | "settings" }
+  /** Brief 56: the app opened from the reminder's link (`?src=remind`). */
+  | { type: "reminder_click" }
   /** Leaderboard.tsx's first successful board resolution per mount. */
   | {
       type: "visualiser_session";
@@ -793,6 +801,10 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   daily_goal_completed: true,
   weekly_insight_shown: true,
   tone_compare_viewed: true,
+  reminder_prompt_shown: true,
+  reminder_opt_in: true,
+  reminder_opt_out: true,
+  reminder_click: true,
   progress_earlybird_pricing_click: true,
   feedback_submitted: true,
   update_banner: true,

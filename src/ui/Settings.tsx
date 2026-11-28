@@ -53,6 +53,7 @@ import { Choice } from "./Choice.tsx";
 import { ThemeSection } from "./ThemeSection.tsx";
 import { MicrophoneIcon } from "./toneIcons.tsx";
 import { Switch } from "./Switch.tsx";
+import { loadReminderPrefs, saveReminderPrefs, type ReminderPrefs } from "../data/reminders.ts";
 import { SPEECH_STYLE_LABEL } from "./speechStyleLabel.ts";
 
 const SHARING = ["on", "off"] as const;
@@ -231,6 +232,18 @@ export function Settings({
     loadShareData() ? "on" : "off",
   );
   const [account, setAccount] = useState<Account | null>(null);
+  /** Brief 56: the streak email. Null until read (or unreadable): the toggle hides. */
+  const [reminder, setReminder] = useState<ReminderPrefs | null>(null);
+  const [reminderSaving, setReminderSaving] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadReminderPrefs().then((p) => {
+      if (live) setReminder(p);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   /**
    * The roster, for deciding whether the switch is worth showing at all. Null
    * while it is still being read — the control renders nothing until then, and
@@ -666,6 +679,30 @@ export function Settings({
           .
         </p>
       </section>
+
+      {reminder && tier !== "guest" && (
+        <section className="setting setting-card" id="setting-reminders">
+          <div className="setting-card-head">
+            <h3>Reminders</h3>
+          </div>
+          <Switch
+            checked={reminder.optIn && !reminder.paused}
+            disabled={reminderSaving}
+            onChange={(on) => {
+              setReminderSaving(true);
+              void saveReminderPrefs(on, "settings").then((saved) => {
+                if (saved) setReminder(saved);
+                setReminderSaving(false);
+              });
+            }}
+            label="Streak reminders (email)"
+            sublabel="Only on days your streak is about to end. Max 1 a day."
+          />
+          {reminder.optIn && reminder.paused && (
+            <p className="param-help">Paused after 3 reminders in a row with no run. Turn it on to start again.</p>
+          )}
+        </section>
+      )}
 
       {account?.status === "permanent" && (
         <section className="setting setting-card">
