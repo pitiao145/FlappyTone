@@ -12,7 +12,8 @@
 --    with the service role (hard rule 11: no client write policy).
 -- 3. reminder_candidates(): the service-role read the hourly send uses:
 --    opted-in, not paused accounts with their email, time zone, streak and
---    the local days they had counted runs in the last 3 UTC days.
+--    the local days they had counted runs in the last 3 UTC days, and
+--    whether they played on the day of the last reminder (the ignored rule).
 --
 -- The hourly pg_cron job is in 0039 (it needs pg_cron + pg_net and a Vault
 -- secret), so this schema can land on its own.
@@ -72,7 +73,8 @@ returns table (
   ignored_count   smallint,
   last_sent_day   date,
   unsub_token     uuid,
-  run_days        date[]
+  run_days        date[],
+  played_last_sent boolean
 )
 language sql stable security definer set search_path = '' as $$
   select r.user_id, u.email::text, p.time_zone, p.streak_current, p.streak_last_day,
@@ -81,7 +83,10 @@ language sql stable security definer set search_path = '' as $$
                      from public.counted_runs c
                     where c.user_id = r.user_id
                       and c.day >= (now() at time zone 'utc')::date - 3
-                      and c.count > 0), '{}'::date[])
+                      and c.count > 0), '{}'::date[]),
+         r.last_sent_day is not null and exists (
+           select 1 from public.counted_runs c
+            where c.user_id = r.user_id and c.day = r.last_sent_day and c.count > 0)
     from public.reminder_prefs r
     join public.profiles p on p.id = r.user_id
     join auth.users u on u.id = r.user_id

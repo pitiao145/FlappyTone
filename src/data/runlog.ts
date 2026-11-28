@@ -20,6 +20,15 @@ async function bearer(): Promise<string | null> {
   return data.session?.access_token ?? null;
 }
 
+/** The device's IANA time zone, or undefined (the server keeps the last one). */
+export function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** A 4xx other than 401 will never succeed: drop it rather than retry forever. */
 export function resultForStatus(status: number): PostResult {
   if (status >= 200 && status < 300) return "done";
@@ -33,7 +42,8 @@ async function postItem(item: OutboxItem): Promise<PostResult> {
   const res = await fetch("/api/runlog", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ day: item.day, run: item.run }),
+    // tz: the streak email's clock (brief 56). The device's zone now, not at play time.
+    body: JSON.stringify({ day: item.day, run: item.run, tz: deviceTimeZone() }),
     keepalive: true,
   });
   if (!res.ok) warn("runlog", `POST failed: ${res.status}`);

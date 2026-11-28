@@ -45,6 +45,7 @@ describe("api/ deploy surface", () => {
     expect(files.filter((f) => !f.startsWith("_")).sort()).toEqual([
       "newsletter.ts",
       "note.ts",
+      "remind.ts",
       "run.ts",
       "runlog.ts",
       "score.ts",
