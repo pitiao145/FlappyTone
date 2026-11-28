@@ -38,7 +38,7 @@ export function HowTo({ onBack }: { onBack: () => void }) {
         </ul>
         <p className="note">
           These curves are measured from a native speaker, not copied from the
-          tone marks. Real tones hold, then move fast: tone 4 sits at the top
+          tone marks. Real tones hold, then move fast: the fourth tone sits at the top
           for most of the syllable before it drops.
         </p>
       </section>

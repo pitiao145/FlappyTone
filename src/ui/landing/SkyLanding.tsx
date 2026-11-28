@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { brand } from "../../brand.ts";
+import { toneName } from "../../site/toneNames.ts";
 import type { Tone } from "../../game/gates.ts";
 import { wordsFromCatalog } from "../../game/words.ts";
 import { DEFAULT_SPEAKER_ID } from "../../data/catalogRows.ts";
@@ -86,7 +87,9 @@ function Wall({ tone, edge }: { tone: Tone; edge: "top" | "bottom" }) {
 }
 
 function toneLabel(tones: number[]): string {
-  return tones.length > 1 ? `Tones ${tones.join(" + ")}` : `Tone ${tones[0]}`;
+  return tones.length > 1
+    ? `${tones.map((t) => toneName(t).replace(" tone", "")).join(" + ")} tones`
+    : toneName(tones[0]);
 }
 
 export function SkyLanding() {
@@ -229,7 +232,7 @@ export function SkyLanding() {
                   <Suspense fallback={<div className="sky-gate-canvas" />}>
                     <GateDemo
                       word={picked.word}
-                      label={`The game's gate for ${picked.word.pinyin}, a corridor shaped like ${toneLabel(picked.word.tones).toLowerCase()}.`}
+                      label={`The game's gate for ${picked.word.pinyin}, a corridor shaped like the ${toneLabel(picked.word.tones)}.`}
                     />
                   </Suspense>
                   <figcaption>

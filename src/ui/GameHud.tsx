@@ -15,6 +15,7 @@ import { sandhiTones } from "../game/sandhi.ts";
 import { TONE_LINE_COLOR } from "./toneColors.ts";
 import { ToneClueSpeakerIcon, ToneMarkIcon } from "./toneMarkIcons.tsx";
 import { HeartIcon, PauseIcon } from "./icons.tsx";
+import { toneName } from "../site/toneNames.ts";
 
 /** "Your turn" flashes while the active gate is in its first stretch. */
 const YOUR_TURN_MAX_T = 0.5;
@@ -24,7 +25,7 @@ export interface OutcomeFlash {
   outcome: GateOutcome;
   points: number;
   hint: UnheardHint | null;
-  /** The gate's own target tone — needed to phrase "not a T{tone}" on a confident mismatch. */
+  /** The gate's own target tone — needed to phrase "not a second tone" on a confident mismatch. */
   tone: Tone;
   /** Set when this collision was forced by a drastic classifier mismatch, not a wall. */
   mismatchedAs: ClassifiedTone | null;
@@ -40,9 +41,10 @@ export interface OutcomeFlash {
 
 /**
  * The confidence bar both classifier-driven toasts key off: below it, the
- * mismatch toast hedges ("that sounded more like a T3") and a correct read
+ * mismatch toast hedges ("that sounded more like a third tone") and a correct read
  * says nothing; at or above it, the mismatch toast states the read plainly
- * ("that was a T3, not a T2") and a correct read gets praised ("nice T1!").
+ * ("that was a third tone, not a second tone") and a correct read gets
+ * praised ("nice first tone!").
  * Matches the confidence bar the player asked for when this shipped
  * (25 Aug 2026): "if a player does a tone 100% accurately... let's say 90+%
  * confidence." Same cutoff `toneClassifierBoostMinConfidence` defaults to,
@@ -285,13 +287,13 @@ export function GameHud({
           {showMismatch && (
             <div key={flash!.atMs} className="toast mismatch-toast">
               {(flash!.mismatchedConfidence ?? 0) >= HIGH_CLASSIFIER_CONFIDENCE
-                ? `that was a T${flash!.mismatchedAs}, not a T${flash!.tone}`
-                : `that sounded more like a T${flash!.mismatchedAs}`}
+                ? `that was a ${toneName(flash!.mismatchedAs as Tone)}, not a ${toneName(flash!.tone)}`
+                : `that sounded more like a ${toneName(flash!.mismatchedAs as Tone)}`}
             </div>
           )}
           {showPraise && (
             <div key={flash!.atMs} className="toast praise-toast">
-              nice T{flash!.classifiedTone}!
+              nice {toneName(flash!.tone)}!
             </div>
           )}
           {hud?.noisy && <div className="hint">it's noisy in here</div>}
