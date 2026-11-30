@@ -11,7 +11,8 @@ import { track } from "../analytics/client.ts";
 import type { MicSurface } from "../analytics/session.ts";
 import { recordMicFailure } from "../lib/micFailure.ts";
 import { queryMicPermission } from "../lib/micPermission.ts";
-import { MicError, micDenial, micErrorName, startMic, type MicSession } from "./mic.ts";
+import { MicError, getChosenMic, micDenial, micErrorName, setChosenMic, startMic, type MicSession } from "./mic.ts";
+import { micOptions, type MicOption } from "./micDevices.ts";
 
 export type FrameSink = (frame: Float32Array, sampleRate: number) => void;
 
@@ -156,6 +157,67 @@ export function getMicSession(): MicSession | null {
  */
 export function getMicLabel(): string | null {
   return session?.trackLabel() ?? null;
+}
+
+/**
+ * The mics the player can pick from (brief 57c), the one in use ticked. Read
+ * fresh each call (Safari can change IDs). Empty with no open session: before
+ * permission the browser gives no names. Never throws, never tracked.
+ */
+export async function listMics(): Promise<MicOption[]> {
+  const s = session;
+  if (!s || typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) return [];
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return micOptions(devices, s.liveMic());
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Plugging a mic in or out. Returns an unsubscribe function. Safari fires it
+ * only once the page has called `enumerateDevices`, which `listMics` does.
+ */
+export function onMicDevicesChange(cb: () => void): () => void {
+  const md = typeof navigator !== "undefined" ? navigator.mediaDevices : undefined;
+  if (!md?.addEventListener) return () => {};
+  md.addEventListener("devicechange", cb);
+  return () => md.removeEventListener("devicechange", cb);
+}
+
+/**
+ * Switches to the mic `deviceId`. **Call it synchronously from the tap**, so
+ * `getUserMedia` sees the gesture (hard rule 4). Resolves true when the
+ * picked mic is now live. On a failure it goes back to the default mic and
+ * resolves false; when no mic opens at all the status goes "lost" and the
+ * usual recovery takes over. Never throws.
+ *
+ * Mid-cue (the game let go of the mic on purpose) it only records the choice:
+ * the cue's own re-acquire opens it, so the iOS route does not flip back to
+ * the earpiece while the cue plays.
+ */
+export async function switchMic(deviceId: string): Promise<boolean> {
+  const s = session;
+  if (!s) return false;
+  if (cueReleaseActive) {
+    setChosenMic(deviceId);
+    return true;
+  }
+  try {
+    await s.switchTo(deviceId);
+    // `requestStream` clears the choice when it fell back to the default mic.
+    return getChosenMic() === deviceId && s.hasStream();
+  } catch {
+    setChosenMic(null);
+    try {
+      await s.acquireStream();
+    } catch {
+      setMicStatus("lost");
+      void recoverMic();
+    }
+    return false;
+  }
 }
 
 /**

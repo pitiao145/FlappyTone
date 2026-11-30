@@ -7,8 +7,14 @@ let lastOnLost: (() => void) | undefined;
 
 vi.mock("../analytics/client.ts", () => ({ track: () => {} }));
 
+let chosen: string | null = null;
+
 vi.mock("./mic.ts", () => ({
   MicError: class extends Error {},
+  getChosenMic: () => chosen,
+  setChosenMic: (id: string | null) => {
+    chosen = id;
+  },
   micErrorName: () => "other",
   micDenial: () => "none",
   startMic: vi.fn(
@@ -24,6 +30,8 @@ const {
   ensureMic,
   getMicLabel,
   getMicSession,
+  acquireMicStream,
+  switchMic,
   getMicStatus,
   MicCancelled,
   recoverMic,
@@ -197,5 +205,66 @@ describe("getMicLabel", () => {
     pendingStarts[0]({ ...makeLiveSession(), trackLabel: () => null });
     await pending;
     expect(getMicLabel()).toBeNull();
+  });
+});
+
+describe("switchMic", () => {
+  beforeEach(() => {
+    pendingStarts.length = 0;
+    chosen = null;
+    stopMic();
+  });
+
+  async function open<T extends Record<string, unknown>>(extra: T) {
+    const pending = ensureMic();
+    const s = { ...makeLiveSession(), ...extra };
+    pendingStarts[0](s);
+    await pending;
+    return s;
+  }
+
+  it("is false with no mic session", async () => {
+    expect(await switchMic("airpods")).toBe(false);
+  });
+
+  it("is true when the picked mic is live", async () => {
+    const s = await open({
+      switchTo: vi.fn(async (id: string) => {
+        chosen = id;
+      }),
+    });
+    expect(await switchMic("airpods")).toBe(true);
+    expect(s.switchTo).toHaveBeenCalledWith("airpods");
+  });
+
+  it("is false when the browser fell back to the default mic", async () => {
+    await open({
+      switchTo: vi.fn(async () => {
+        chosen = null; // requestStream cleared it
+      }),
+    });
+    expect(await switchMic("airpods")).toBe(false);
+  });
+
+  it("goes back to the default mic when the switch fails", async () => {
+    const s = await open({
+      switchTo: vi.fn(async (id: string) => {
+        chosen = id;
+        throw new Error("no mic");
+      }),
+    });
+    expect(await switchMic("airpods")).toBe(false);
+    expect(chosen).toBeNull();
+    expect(s.acquireStream).toHaveBeenCalled();
+    expect(getMicStatus()).toBe("live");
+  });
+
+  it("mid-cue only records the choice; the cue's re-acquire opens it", async () => {
+    const s = await open({ switchTo: vi.fn() });
+    releaseMicStream();
+    expect(await switchMic("airpods")).toBe(true);
+    expect(s.switchTo).not.toHaveBeenCalled();
+    expect(chosen).toBe("airpods");
+    await acquireMicStream();
   });
 });

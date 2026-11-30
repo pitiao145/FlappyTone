@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIC_STATE_LINE, MIC_SWITCH_TIP_DESKTOP, micTips, micUsingLine } from "./micCopy.ts";
+import { MIC_STATE_LINE, MIC_SWITCH_FAILED, MIC_SWITCH_TIP_DESKTOP, micPillLabel, micTips } from "./micCopy.ts";
 
 describe("mic card copy", () => {
   it("has a state line for every state", () => {
@@ -22,8 +22,10 @@ describe("mic card copy", () => {
     expect(micTips("loud", "desktop")).toEqual(["Move a bit away from the mic."]);
   });
 
-  it("names the mic in use, and tells a desktop player where to change it", () => {
-    expect(micUsingLine("MacBook Pro Microphone")).toBe("Using: MacBook Pro Microphone");
+  it("names the mic in use, says when the pill opens a picker, and tells a desktop player where to change it", () => {
+    expect(micPillLabel("MacBook Pro Microphone", false)).toBe("Microphone: MacBook Pro Microphone");
+    expect(micPillLabel("AirPods", true)).toBe("Microphone: AirPods. Change mic");
+    expect(MIC_SWITCH_FAILED).toMatch(/default mic/);
     expect(MIC_SWITCH_TIP_DESKTOP).toMatch(/system sound settings/);
     expect(MIC_SWITCH_TIP_DESKTOP).toMatch(/site settings/);
   });

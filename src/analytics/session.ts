@@ -333,7 +333,8 @@ export type AnalyticsEvent =
    */
   | {
       type: "mic_level_help";
-      action: "amber" | "open" | "check_voice";
+      /** `switch_mic` / `switch_mic_failed`: the picker (brief 57c). Never the mic's name or ID. */
+      action: "amber" | "open" | "check_voice" | "switch_mic" | "switch_mic_failed";
       screen: "game" | "visualiser";
       state: "ok" | "quiet" | "loud" | "noisy";
     }

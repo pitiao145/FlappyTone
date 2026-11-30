@@ -10,12 +10,22 @@ export const MIC_CARD_TITLE = "Your mic";
 export const MIC_CARD_FOOTER = "Changed mic or room? Check your voice again.";
 export const MIC_CARD_BUTTON = "Check my voice";
 
-/** The "which mic" line (brief 57b). The label comes from the browser. */
-export function micUsingLine(label: string): string {
-  return `Using: ${label}`;
+/**
+ * The mic pill (brief 57b/57c): the mic in use, by the browser's name. With
+ * more than one mic it opens the picker.
+ */
+export function micPillLabel(label: string, canPick: boolean): string {
+  return canPick ? `Microphone: ${label}. Change mic` : `Microphone: ${label}`;
 }
 
-/** Desktop only: a phone has one mic. There is no mic picker in the app yet. */
+export const MIC_PICK_TITLE = "Choose a mic";
+export const MIC_SWITCHING = "Switching mic…";
+export const MIC_SWITCH_FAILED = "Couldn't use that mic. Back on your default mic.";
+
+/**
+ * Desktop, when the browser shows only one mic: where to change it. A phone
+ * has one mic, and with more than one the pill does the job.
+ */
 export const MIC_SWITCH_TIP_DESKTOP =
   "To use another mic, change it in your system sound settings or the browser's site settings.";
 

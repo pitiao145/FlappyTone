@@ -11022,17 +11022,83 @@ button.switch-track.switch-on {
   line-height: 1.5;
 }
 
-/* Which mic is in use (brief 57b): muted, and a long device name wraps. */
+/* Which mic is in use (brief 57b), as a pill that opens the picker (57c). */
 .mic-card-device {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 6px;
   font-size: var(--text-sm);
   color: var(--ink-muted);
-  overflow-wrap: anywhere;
 }
 
 .mic-card-device p { margin: 0; }
+
+.mic-card .mic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px 0 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--surface-panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.mic-card .mic-pill.is-static { min-height: 36px; }
+.mic-card button.mic-pill { cursor: pointer; }
+.mic-card button.mic-pill:disabled { cursor: progress; color: var(--ink-muted); }
+
+.mic-pill-chev { flex: none; color: var(--ink-muted); transition: transform 0.15s ease; }
+.mic-pill[aria-expanded="true"] .mic-pill-chev { transform: rotate(180deg); }
+
+/* A long device name wraps rather than hide its end (it often tells two mics apart). */
+.mic-pill-name {
+  min-width: 0;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.mic-card .mic-pick {
+  align-self: stretch;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.mic-card .mic-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mic-card .mic-pick-item:hover { background: rgba(var(--ink-rgb), 0.05); }
+.mic-card .mic-pick-item.is-current { color: var(--accent); font-weight: 700; }
+.mic-pick-tick { flex: none; visibility: hidden; }
+.mic-pick-item.is-current .mic-pick-tick { visibility: visible; }
+
+.mic-card-switch.is-failed { color: var(--warn-strong); font-weight: 700; }
 
 .mic-card-foot {
   margin: 0;

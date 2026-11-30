@@ -13,17 +13,29 @@
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { track } from "../analytics/client.ts";
-import { getMicLabel, getMicStatus, subscribeMicStatus } from "../audio/session.ts";
+import type { MicOption } from "../audio/micDevices.ts";
+import {
+  getMicLabel,
+  getMicStatus,
+  listMics,
+  onMicDevicesChange,
+  subscribeMicStatus,
+  switchMic,
+} from "../audio/session.ts";
 import { chipLabel, type MicMeter, type MicState } from "../game/micMeter.ts";
 import {
   MIC_CARD_BUTTON,
   MIC_CARD_FOOTER,
   MIC_CARD_TITLE,
+  MIC_PICK_TITLE,
   MIC_STATE_LINE,
+  MIC_SWITCH_FAILED,
   MIC_SWITCH_TIP_DESKTOP,
+  MIC_SWITCHING,
   micDevice,
+  micPillLabel,
   micTips,
-  micUsingLine,
+  type MicDevice,
 } from "./micCopy.ts";
 
 type MicScreen = "game" | "visualiser";
@@ -182,6 +194,113 @@ function useMicLabel(): string | null {
   return label;
 }
 
+interface PillProps {
+  label: string;
+  device: MicDevice;
+  screen: MicScreen;
+  state: MicState;
+}
+
+/**
+ * The mic in use as a pill (brief 57c). With more than one mic it opens the
+ * picker: the browser's mics, the one in use ticked. One mic (most phones, or
+ * a Safari that lists only the default): the pill only shows the name.
+ * The list is read fresh on open, on plug/unplug, on a mic-status change and
+ * when the name changes (Safari can change IDs). Names and IDs are never
+ * tracked or stored.
+ */
+function MicPill({ label, device, screen, state }: PillProps) {
+  const [mics, setMics] = useState<MicOption[]>([]);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const alive = useRef(true);
+  const refresh = useRef(() => {
+    void listMics().then((m) => {
+      if (alive.current) setMics(m);
+    });
+  });
+  useEffect(() => {
+    alive.current = true;
+    const offDevices = onMicDevicesChange(refresh.current);
+    const offStatus = subscribeMicStatus(refresh.current);
+    return () => {
+      alive.current = false;
+      offDevices();
+      offStatus();
+    };
+  }, []);
+  // On open, and when the name changes: a switch, or a reconnect elsewhere.
+  useEffect(() => refresh.current(), [label]);
+
+  const canPick = mics.length > 1;
+  const pick = (m: MicOption) => {
+    setOpen(false);
+    if (m.current) return;
+    setBusy(true);
+    setFailed(false);
+    // In the tap, before any await: getUserMedia must see the gesture (hard rule 4).
+    void switchMic(m.deviceId).then((ok) => {
+      track({ type: "mic_level_help", action: ok ? "switch_mic" : "switch_mic_failed", screen, state });
+      if (!alive.current) return;
+      setBusy(false);
+      setFailed(!ok);
+      refresh.current();
+    });
+  };
+
+  return (
+    <div className="mic-card-device">
+      {canPick ? (
+        <button
+          type="button"
+          className="mic-pill"
+          aria-expanded={open}
+          aria-label={micPillLabel(label, true)}
+          disabled={busy}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="mic-pill-name">{busy ? MIC_SWITCHING : label}</span>
+          <svg className="mic-pill-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+      ) : (
+        <p className="mic-pill is-static" aria-label={micPillLabel(label, false)}>
+          <span className="mic-pill-name">{label}</span>
+        </p>
+      )}
+      {open && canPick && (
+        <ul className="mic-pick" aria-label={MIC_PICK_TITLE}>
+          {mics.map((m) => (
+            <li key={m.deviceId}>
+              <button
+                type="button"
+                className={`mic-pick-item${m.current ? " is-current" : ""}`}
+                aria-current={m.current ? "true" : undefined}
+                onClick={() => pick(m)}
+              >
+                <svg className="mic-pick-tick" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12l5 5 9-10" />
+                </svg>
+                <span>{m.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {failed && (
+        <p className="mic-card-switch is-failed" role="status">
+          {MIC_SWITCH_FAILED}
+        </p>
+      )}
+      {device === "desktop" && !canPick && <p className="mic-card-switch">{MIC_SWITCH_TIP_DESKTOP}</p>}
+    </div>
+  );
+}
+
 interface CardProps {
   meter: MicMeter;
   screen: MicScreen;
@@ -214,12 +333,7 @@ export function MicCard({ meter, screen, onCheckVoice }: CardProps) {
           ))}
         </ul>
       )}
-      {label && (
-        <div className="mic-card-device">
-          <p className="mic-card-using">{micUsingLine(label)}</p>
-          {device === "desktop" && <p className="mic-card-switch">{MIC_SWITCH_TIP_DESKTOP}</p>}
-        </div>
-      )}
+      {label && <MicPill label={label} device={device} screen={screen} state={state} />}
       <p className="mic-card-foot">{MIC_CARD_FOOTER}</p>
       <button
         type="button"

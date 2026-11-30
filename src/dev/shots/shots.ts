@@ -464,6 +464,19 @@ const FLOWS: Record<string, { mic: "fake" | "denied"; run: (c: FlowCtx) => Promi
       await page.locator(".mic-card").waitFor();
       await page.waitForTimeout(600);
       await snap("pause-mic", "Paused from the mic chip: mic card", { noNav: true });
+      // Brief 57c: the mic pill opens the picker when the browser lists more
+      // than one mic (headless Chromium's fake devices do); pick another.
+      // The pill can wait for a cue's gap to end; the list loads after it.
+      await page.locator(".mic-pill").waitFor({ timeout: 5000 });
+      await page.waitForTimeout(400);
+      if (await page.locator("button.mic-pill").count()) {
+        await page.locator("button.mic-pill").click();
+        await page.locator(".mic-pick").waitFor();
+        await snap("pause-mic-pick", "Mic card: the mic picker", { noNav: true });
+        await page.locator(".mic-pick-item:not(.is-current)").first().click();
+        await page.waitForTimeout(1200);
+        await snap("pause-mic-picked", "Mic card: after picking another mic", { noNav: true });
+      }
       await page.goto(`${base}shots.html`);
       await page.locator(".playhome-menu").waitFor();
       await nav(page, "Visualiser");
@@ -475,6 +488,14 @@ const FLOWS: Record<string, { mic: "fake" | "denied"; run: (c: FlowCtx) => Promi
       await page.locator(".mic-sheet").waitFor();
       await page.waitForTimeout(600);
       await snap("vis-sheet", "Visualiser: mic sheet", { noNav: true });
+      // The pill can wait for a cue's gap to end; the list loads after it.
+      await page.locator(".mic-pill").waitFor({ timeout: 5000 });
+      await page.waitForTimeout(400);
+      if (await page.locator("button.mic-pill").count()) {
+        await page.locator("button.mic-pill").click();
+        await page.locator(".mic-pick").waitFor();
+        await snap("vis-sheet-pick", "Visualiser: the mic picker", { noNav: true });
+      }
     },
   },
   visualiser: {

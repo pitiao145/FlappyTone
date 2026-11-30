@@ -1,3 +1,4 @@
+import { cleanMicLabel, type LiveMic } from "./micDevices.ts";
 import { isChromeIOS } from "./platform.ts";
 
 export type MicErrorKind =
@@ -147,6 +148,16 @@ export interface MicSession {
    * never sent to analytics or stored, it can identify a device.
    */
   trackLabel: () => string | null;
+  /** The live track's device, group and name, for the picker's tick. Null with no stream. */
+  liveMic: () => LiveMic | null;
+  /**
+   * Swaps to the mic `deviceId` (brief 57c): sets it as the chosen mic, lets
+   * go of this stream and opens that one. **Call it synchronously from the
+   * tap**: it reaches `getUserMedia` before its first `await`. Throws
+   * `MicError` when no mic at all could be opened; a chosen mic that is gone
+   * falls back to the browser's default (see `requestStream`).
+   */
+  switchTo: (deviceId: string) => Promise<void>;
   /** Fully tears down: releases the stream, then closes the context. */
   stop: () => void;
 }
@@ -157,10 +168,41 @@ export interface MicSession {
  * before permission). Pure.
  */
 export function liveTrackLabel(stream: MediaStream | null): string | null {
-  if (!stream) return null;
-  const t = stream.getAudioTracks().find((tr) => tr.readyState === "live");
-  const label = t?.label.trim() ?? "";
+  const t = liveTrack(stream);
+  const label = t ? cleanMicLabel(t.label) : "";
   return label === "" ? null : label;
+}
+
+function liveTrack(stream: MediaStream | null): MediaStreamTrack | undefined {
+  return stream?.getAudioTracks().find((tr) => tr.readyState === "live");
+}
+
+/** The live track as the picker needs it, or null. Pure. */
+export function liveMicOf(stream: MediaStream | null): LiveMic | null {
+  const t = liveTrack(stream);
+  if (!t) return null;
+  let settings: MediaTrackSettings = {};
+  try {
+    settings = t.getSettings?.() ?? {};
+  } catch {
+    // An old WebKit without getSettings: the name still matches.
+  }
+  return { deviceId: settings.deviceId, groupId: settings.groupId, label: t.label };
+}
+
+/**
+ * The mic the player picked in this page load (brief 57c), or null for the
+ * browser's default. Kept in memory only: never stored, never sent. Every
+ * stream request uses it, so a cue's re-acquire and a recovery stay on it.
+ */
+let chosenMicId: string | null = null;
+
+export function getChosenMic(): string | null {
+  return chosenMicId;
+}
+
+export function setChosenMic(deviceId: string | null): void {
+  chosenMicId = deviceId;
 }
 
 const FRAME_SIZE = 2048;
@@ -199,16 +241,34 @@ registerProcessor("capture-processor", CaptureProcessor);
 
 /** The mic stream, with all voice processing off. Throws `MicError`. */
 async function requestStream(): Promise<MediaStream> {
-  try {
-    // Called synchronously up to here, so a caller inside a tap keeps the tap.
-    return await navigator.mediaDevices.getUserMedia({
+  const chosen = chosenMicId;
+  const ask = (deviceId: string | null) =>
+    navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
+        // `exact`: iOS gives AirPods only for their exact ID (an `ideal`
+        // falls back to the iPhone's own mic without a word).
+        ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
       },
     });
+  try {
+    // Called synchronously up to here, so a caller inside a tap keeps the tap.
+    return await ask(chosen);
   } catch (err) {
+    // The chosen mic is gone (unplugged), or Safari gave it a new ID: go
+    // back to the default mic rather than leave the player deaf. A refused
+    // permission is not retried.
+    const name = micErrorName(err);
+    if (chosen && (name === "OverconstrainedError" || name === "NotFoundError")) {
+      if (chosenMicId === chosen) chosenMicId = null;
+      try {
+        return await ask(null);
+      } catch (err2) {
+        throw toMicError(err2, "gum");
+      }
+    }
     throw toMicError(err, "gum");
   }
 }
@@ -416,6 +476,14 @@ export async function startMic(
     ctx,
     hasStream: () => source !== null,
     trackLabel: () => liveTrackLabel(stream),
+    liveMic: () => liveMicOf(stream),
+    switchTo: (deviceId) => {
+      chosenMicId = deviceId;
+      // Never two live streams (the iOS muted-track issue): this one goes
+      // first. `releaseStream` marks it deliberate, so it is not read as a loss.
+      releaseStream();
+      return acquireStream();
+    },
     releaseStream,
     acquireStream,
     stop: () => {
