@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CORRIDOR_WIDTH_LABEL, CORRIDOR_WIDTHS, type CorridorWidth } from "../game/gates.ts";
 import type { CueStyle, RunMode } from "../game/run.ts";
 import type { RunStats } from "../game/scoring.ts";
@@ -40,6 +40,8 @@ interface Props {
   onResume: () => void;
   onRestart: () => void;
   onQuit: () => void;
+  /** Brief 57: the mic card, when the pause came from the mic chip. Shown first. */
+  micCard?: ReactNode;
   onCueStyle?: (style: CueStyle) => void;
   onShowTranslation?: (show: boolean) => void;
   onShowPinyin?: (show: boolean) => void;
@@ -64,6 +66,7 @@ export function PauseMenu({
   onResume,
   onRestart,
   onQuit,
+  micCard,
   onCueStyle,
   onShowTranslation,
   onShowPinyin,
@@ -97,9 +100,12 @@ export function PauseMenu({
         )}
       </div>
 
+      {micCard}
+
       {/* Every mode with stats (game, drill, learn, pairs) — all practice
-          (spec A §4). Renders nothing until a gate has been measured. */}
-      {stats && <ToneAccuracyBreakdown stats={stats} />}
+          (spec A §4). Renders nothing until a gate has been measured.
+          Left out under the mic card, which is what this pause is for. */}
+      {stats && !micCard && <ToneAccuracyBreakdown stats={stats} />}
 
       <button className="primary resume-button" onClick={onResume}>
         <PlayIcon />

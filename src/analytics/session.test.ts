@@ -314,6 +314,7 @@ describe("APP_EVENT_TYPES", () => {
     "update_banner",
     "inapp_prompt",
     "mic_help",
+    "mic_level_help",
     "tool_used",
     "tool_summary",
     "word_page_action",

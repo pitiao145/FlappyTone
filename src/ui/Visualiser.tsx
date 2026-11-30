@@ -43,7 +43,9 @@ import {
   wordsOfCombo,
   wordsOfTone,
 } from "../game/words.ts";
-import { sessionNoiseFor } from "../game/sessionNoise.ts";
+import { sessionNoiseFor, startingNoiseFloor } from "../game/sessionNoise.ts";
+import { MicMeter, peakOf } from "../game/micMeter.ts";
+import { MicCard, MicChip } from "./MicChip.tsx";
 import { makeVisualiserSink } from "../game/visualiserSink.ts";
 import { logFrameGap } from "../dev/frameGaps.ts";
 import { stretchPairsOn } from "../dev/stretchPairs.ts";
@@ -186,6 +188,8 @@ interface Props {
   onArrivalUsed?: () => void;
   /** The one game link a tool arrival gets, after its first attempt. */
   onFlyIt?: () => void;
+  /** Brief 57: "Check my voice" on the mic sheet, into calibration. Absent: no mic chip. */
+  onCheckVoice?: () => void;
 }
 
 /**
@@ -207,7 +211,11 @@ export function Visualiser({
   arrival = null,
   onArrivalUsed,
   onFlyIt,
+  onCheckVoice,
 }: Props) {
+  /** Brief 57: the mic chip's reading, fed from the frame sink. Mutable, read by the chip's rAF (hard rule 1). */
+  const [mic] = useState(() => new MicMeter());
+  const [micSheet, setMicSheet] = useState(false);
   // Tool mode shows the free tier's lists whatever the browser holds: the
   // page never reads the account (brief 53).
   const tier: Tier = tool ? "free" : accountTier;
@@ -651,20 +659,41 @@ export function Visualiser({
     // One measurement per mic session (brief 47): this effect re-runs on every
     // canvas size change, and a resize or rotation must not measure again.
     const noise = sessionNoiseFor(getMicSession() ?? noiseOwnerRef.current, settings.voiceRms);
+    /** The frame's loudest sample, for the mic chip's clipping check; set just before the sink reads it. */
+    let lastPeak = 0;
     const onFrame = makeVisualiserSink({
       settings,
       noise,
       // Deaf while the example plays — otherwise the game's own voice is drawn
       // as the player's contour.
       muted: isCueAudible,
-      onPitch: (chao, voiced, rms) => core.push(chao, voiced, performance.now(), rms),
+      onPitch: (chao, voiced, rms, clarity) => {
+        core.push(chao, voiced, performance.now(), rms);
+        // Brief 57: the mic chip reads how clearly the tracker hears this frame.
+        mic.push({
+          clarity,
+          rms,
+          peak: lastPeak,
+          noiseFloor: noise.floor ?? startingNoiseFloor(settings.noiseFloor, settings.voiceRms),
+          nowMs: performance.now(),
+        });
+      },
     });
+    const feedMic = (frame: Float32Array) => {
+      // The sink drops frames while the example plays; the ring drains meanwhile.
+      if (isCueAudible()) mic.rest(performance.now());
+      lastPeak = peakOf(frame);
+    };
     const sink = import.meta.env.DEV
       ? (frame: Float32Array, sampleRate: number) => {
           logFrameGap(performance.now(), sampleRate);
+          feedMic(frame);
           onFrame(frame, sampleRate);
         }
-      : onFrame;
+      : (frame: Float32Array, sampleRate: number) => {
+          feedMic(frame);
+          onFrame(frame, sampleRate);
+        };
     frameSinkRef.current = sink;
     setFrameSink(sink);
 
@@ -798,7 +827,7 @@ export function Visualiser({
       setFrameSink(null);
       frameSinkRef.current = null;
     };
-  }, [settings, canvasW, canvasH]);
+  }, [settings, canvasW, canvasH, mic]);
 
   // Clean up the loud-cue dance on unmount: drop pending timers, and if we left
   // mid-cue with the mic released, restore the shared stream so the next screen
@@ -996,9 +1025,16 @@ export function Visualiser({
       <span className="vis-band-state">{showBand ? "on" : "off"}</span>
     </button>
   );
+  // Brief 57: the mic chip, next to mute. Not on the public tool page (no
+  // way into calibration there), and not while muted (nothing to show).
+  const micChip =
+    onCheckVoice && !tool && !muted ? (
+      <MicChip meter={mic} screen="visualiser" icon="wave" onOpen={() => setMicSheet(true)} />
+    ) : null;
   const toolButtons = (
     <div className="vis-tools">
       {muteButton}
+      {micChip}
       {bandButton}
     </div>
   );
@@ -1634,6 +1670,27 @@ export function Visualiser({
             {paused && (
               <div className="overlay" onClick={() => resumeRef.current()}>
                 <p>paused, tap to continue</p>
+              </div>
+            )}
+
+            {/* Brief 57: the mic card as a sheet over the canvas. Nothing to
+                pause here; the mic keeps listening so the ring stays live. */}
+            {micSheet && onCheckVoice && (
+              <div className="mic-sheet" role="dialog" aria-modal="true" aria-label="Your mic">
+                <button type="button" className="mic-sheet-backdrop" aria-label="Close" onClick={() => setMicSheet(false)} />
+                <div className="mic-sheet-body">
+                  <MicCard
+                    meter={mic}
+                    screen="visualiser"
+                    onCheckVoice={() => {
+                      setMicSheet(false);
+                      onCheckVoice();
+                    }}
+                  />
+                  <button type="button" className="mic-sheet-close" onClick={() => setMicSheet(false)}>
+                    Close
+                  </button>
+                </div>
               </div>
             )}
           </div>

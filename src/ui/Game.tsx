@@ -60,6 +60,8 @@ import {
   type CalibrationSettings,
 } from "../game/settings.ts";
 import { sessionNoiseMeter, startingNoiseFloor } from "../game/sessionNoise.ts";
+import { MicMeter, peakOf } from "../game/micMeter.ts";
+import { MicCard } from "./MicChip.tsx";
 import { DEFAULT_CONFIG, PitchTracker } from "../pitch/PitchTracker.ts";
 import { scaleForDpr } from "../render/canvas.ts";
 import { drawWorld, refreshMotionPreference, refreshThemePreference } from "../render/world.ts";
@@ -114,6 +116,12 @@ interface Props {
    * it). `snap` is null when the run never started. The caller unmounts this.
    */
   onAbandon?: (snap: RunSnapshot | null) => void;
+  /**
+   * Brief 57: "Check my voice" on the pause menu's mic card. Ends the run
+   * like a quit (`run_end` "quit"), then the host opens calibration. Called
+   * inside the tap. Absent: the mic card has no way out, so no mic chip.
+   */
+  onCheckVoice?: (snap: RunSnapshot | null) => void;
   /** The word `mode: "single"` flies. Ignored otherwise. */
   singleWord?: Word;
   /** The fixed tone `mode: "drill"` flies every gate from. Ignored otherwise. */
@@ -176,6 +184,7 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
   onOver,
   onQuit,
   onAbandon,
+  onCheckVoice,
   singleWord,
   drillTone,
   pairCombo,
@@ -218,6 +227,16 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
    * a plain pause still offers a way in.
    */
   const [optionsOpen, setOptionsOpen] = useState(false);
+  /**
+   * Brief 57: the pause came from the mic chip, so the menu shows the mic
+   * card. The mic stays live while it is open (the card's ring moves), but
+   * the run hears nothing (`onFrame` skips `tickAudio` while not running).
+   * The ref mirrors it for `pause()`, which must suspend the mic it left on.
+   */
+  const [micOpen, setMicOpen] = useState(false);
+  const micOpenRef = useRef(false);
+  /** The mic chip's reading: one mutable object for the life of this screen (hard rule 1). */
+  const [mic] = useState(() => new MicMeter());
   // Read once on mount and then owned by React, so the pause menu's toggle
   // reaches the HUD without a re-run. Unlike speed and width, this changes no
   // geometry, so applying it mid-gate is safe.
@@ -284,7 +303,7 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
    * The argument is what the resulting menu opens on — the gear pauses and
    * shows the options, the pause button pauses and does not.
    */
-  const pauseRef = useRef<(withOptions?: boolean) => void>(() => {});
+  const pauseRef = useRef<(withOptions?: boolean, withMic?: boolean) => void>(() => {});
   /** The run in flight, so the pause menu can toggle the demo live. */
   const runRef = useRef<Run | null>(null);
   /** Set by the effect so the tutorial card's button can begin the run. */
@@ -440,6 +459,8 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
     if (audio && audio.state === "suspended") void audio.resume();
     setPaused(false);
     setOptionsOpen(false);
+    micOpenRef.current = false;
+    setMicOpen(false);
     setHud(null);
     setFlash(null);
     setRunIndex((n) => n + 1);
@@ -573,6 +594,10 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
     track({ type: "run_start", mode, corridor, cue: cueStyle });
     let tracker: PitchTracker | null = null;
     noiseFloorRef.current = null;
+    mic.reset();
+    // Dev only (hard rule 7): the screenshot harness forces the chip's
+    // states (`mic` flow in src/dev/shots/shots.ts).
+    if (import.meta.env.DEV) (globalThis as { __ftMicMeter?: MicMeter }).__ftMicMeter = mic;
     let rafId = 0;
     let running = true;
     let finished = false;
@@ -618,7 +643,11 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
     const measureNoise = sessionNoiseMeter(settings.voiceRms);
     const onFrame = (frame: Float32Array, sampleRate: number) => {
       // Deaf while the game itself is talking — the cue would drive the dot.
-      if (isCueAudible()) return;
+      // The mic chip's ring drains to rest meanwhile.
+      if (isCueAudible()) {
+        mic.rest(performance.now());
+        return;
+      }
       if (!tracker) {
         const grid = ruler ? rulerGrid(ruler) : null;
         tracker = new PitchTracker({
@@ -633,12 +662,25 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
           rangeDownSemitones: grid ? grid.down : settings.rangeDownSemitones,
         });
       }
-      const measured = measureNoise(frame, sampleRate);
+      // Not while paused with the mic card open: the player is talking to
+      // test the mic, and a room measurement then would take their voice.
+      const measured = running ? measureNoise(frame, sampleRate) : null;
       if (measured !== null) {
         tracker.setNoiseFloor(measured);
         noiseFloorRef.current = measured;
       }
       const pitch = tracker.push(frame);
+      // The mic chip (brief 57): how clearly the tracker reads this frame.
+      mic.push({
+        clarity: pitch.clarity,
+        rms: pitch.rms,
+        peak: peakOf(frame),
+        noiseFloor: noiseFloorRef.current ?? startingNoiseFloor(settings.noiseFloor, settings.voiceRms),
+        nowMs: performance.now(),
+      });
+      // Paused with the mic card open: the mic stays on for the card's ring,
+      // but nothing reaches the run.
+      if (!running) return;
       // A walkthrough card (steps B/C/D) holds the world still — no pitch
       // frame should reach Run while one is up. The frozen-time offset (see
       // frozenAccumMsRef's comment) keeps Run's own clock continuous.
@@ -716,8 +758,12 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
       // One setState per resolved gate, not per frame — the rAF loop stays
       // the owner of the canvas, React just hears about outcomes.
       const resolved = snap.lastOutcome;
+      // The run's own noisy flag, for the mic card's state line.
+      mic.noisy = snap.noisy;
       if (resolved && resolved.atMs !== lastFlashedAtMs) {
         lastFlashedAtMs = resolved.atMs;
+        // Repeated "couldn't hear that" turns the mic chip amber. Never a score.
+        mic.gate(resolved.outcome);
         // Sync the numbers on the same beat. Otherwise the heart that just
         // broke is still counted by the polled HUD for up to 250ms, and the
         // score lands visibly after the gate that earned it.
@@ -822,11 +868,16 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
     // They must do the same thing — a run that keeps scrolling behind a menu,
     // or an AudioContext left running while the phone is in a pocket, are the
     // two bugs this shape exists to prevent.
-    const pause = (withOptions = false) => {
+    const pause = (withOptions = false, withMic = false) => {
       // Still set the menu's shape when already stopped: tapping the gear
       // while the tab-hidden pause is showing should open the options, not
       // silently do nothing.
       setOptionsOpen(withOptions);
+      // The mic card (brief 57) keeps the mic live. Any later pause without
+      // it (the tab going away, a nav tab) suspends the mic it left on.
+      const micWasOpen = micOpenRef.current;
+      micOpenRef.current = withMic;
+      setMicOpen(withMic);
       // A pause (or a nav away, which calls this) during the warm-up hold has
       // to cancel it, or the run would start under whatever the player went
       // to look at once the clip landed. Resume re-enters `beginWhenWarm`.
@@ -844,11 +895,14 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
         setPaused(true);
         return;
       }
-      if (!running) return;
+      if (!running) {
+        if (micWasOpen && !withMic) void getMicSession()?.ctx.suspend();
+        return;
+      }
       running = false;
       cancelAnimationFrame(rafId);
       clearInterval(hudTimer);
-      void getMicSession()?.ctx.suspend();
+      if (!withMic) void getMicSession()?.ctx.suspend();
       releaseWakeLock();
       setPaused(true);
     };
@@ -944,6 +998,8 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
       // `onFrame`'s comment above. A no-op if nothing else claimed it.
       setFrameSink(onFrame);
       setPaused(false);
+      micOpenRef.current = false;
+      setMicOpen(false);
       if (finished) return;
       // Only a pause that interrupted the hold resumes back into it. An
       // ordinary mid-run pause goes straight back to the loop — see
@@ -1067,6 +1123,8 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
     runGen,
     reportGates,
     reportRunEnd,
+    // Stable for the life of the screen (a lazy useState), so it never rebuilds a run.
+    mic,
   ]);
 
   /**
@@ -1215,6 +1273,8 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
           showToneMarks={showToneMarks}
           showPause={walkthroughStep === null && !paused && !warming}
           onPause={() => pauseRef.current(false)}
+          mic={onCheckVoice ? mic : undefined}
+          onMic={() => pauseRef.current(false, true)}
         />
 
         {/* The warm-up hold. Honest about what it is waiting for, and short:
@@ -1343,6 +1403,11 @@ export const Game = forwardRef<GameHandle, Props>(function Game({
               onResume={() => resumeRef.current()}
               onRestart={restart}
               onQuit={exitRun(onQuit)}
+              micCard={
+                micOpen && onCheckVoice ? (
+                  <MicCard meter={mic} screen="game" onCheckVoice={exitRun(onCheckVoice)} />
+                ) : null
+              }
               onCueStyle={(style) => runRef.current?.setCueStyle(style)}
               onShowTranslation={setShowTranslation}
               onShowPinyin={setShowPinyin}

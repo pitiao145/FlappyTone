@@ -441,6 +441,63 @@ const FLOWS: Record<string, { mic: "fake" | "denied"; run: (c: FlowCtx) => Promi
       await snap("mic-help", "Mic blocked", { scrollEnd: true });
     },
   },
+  // Brief 57: the mic chip next to Pause, its amber bubble, the pause menu's
+  // mic card, and the Visualiser's chip and sheet.
+  mic: {
+    mic: "fake",
+    run: async ({ page, snap, base }) => {
+      await page.goto(`${base}shots.html`);
+      await page.locator(".playhome-menu").waitFor();
+      await page.locator(".playhome-menu button.primary").click();
+      await passGates(page, null, ".hud");
+      await page.locator(".mic-chip").waitFor({ timeout: 20000 });
+      await page.waitForTimeout(5000);
+      await snap("game-chip", "In game: mic chip", { noNav: true });
+      await page.evaluate(() => {
+        const m = (globalThis as any).__ftMicMeter;
+        m?.gate("unheard");
+        m?.gate("unheard");
+      });
+      await page.locator(".mic-chip-bubble").waitFor({ timeout: 5000 });
+      await snap("game-chip-quiet", "In game: mic too quiet", { noNav: true });
+      await page.locator(".mic-chip").click();
+      await page.locator(".mic-card").waitFor();
+      await page.waitForTimeout(600);
+      await snap("pause-mic", "Paused from the mic chip: mic card", { noNav: true });
+      // Brief 57c: the mic pill opens the picker when the browser lists more
+      // than one mic (headless Chromium's fake devices do); pick another.
+      // The pill can wait for a cue's gap to end; the list loads after it.
+      await page.locator(".mic-pill").waitFor({ timeout: 5000 });
+      await page.waitForTimeout(400);
+      if (await page.locator("button.mic-pill").count()) {
+        await page.locator("button.mic-pill").click();
+        await page.locator(".mic-pick").waitFor();
+        await snap("pause-mic-pick", "Mic card: the mic picker", { noNav: true });
+        await page.locator(".mic-pick-item:not(.is-current)").first().click();
+        await page.waitForTimeout(1200);
+        await snap("pause-mic-picked", "Mic card: after picking another mic", { noNav: true });
+      }
+      await page.goto(`${base}shots.html`);
+      await page.locator(".playhome-menu").waitFor();
+      await nav(page, "Visualiser");
+      await passGates(page, null, ".visualiser-screen");
+      await page.locator(".vis-tools .mic-chip").first().waitFor({ timeout: 15000 });
+      await page.waitForTimeout(3000);
+      await snap("vis-chip", "Visualiser: mic chip by mute");
+      await page.locator(".vis-tools .mic-chip").first().click();
+      await page.locator(".mic-sheet").waitFor();
+      await page.waitForTimeout(600);
+      await snap("vis-sheet", "Visualiser: mic sheet", { noNav: true });
+      // The pill can wait for a cue's gap to end; the list loads after it.
+      await page.locator(".mic-pill").waitFor({ timeout: 5000 });
+      await page.waitForTimeout(400);
+      if (await page.locator("button.mic-pill").count()) {
+        await page.locator("button.mic-pill").click();
+        await page.locator(".mic-pick").waitFor();
+        await snap("vis-sheet-pick", "Visualiser: the mic picker", { noNav: true });
+      }
+    },
+  },
   visualiser: {
     mic: "fake",
     run: async ({ page, snap, base }) => {

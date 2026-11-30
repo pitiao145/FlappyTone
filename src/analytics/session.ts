@@ -326,6 +326,18 @@ export type AnalyticsEvent =
        */
       help_variant?: MicHelpVariantValue;
     }
+  /**
+   * Brief 57: the mic chip. "amber" when it turns amber (once per turn),
+   * "open" on a tap, "check_voice" on the card's button. `state` is a coarse
+   * label of how the mic hears the player, never a level, pitch or number.
+   */
+  | {
+      type: "mic_level_help";
+      /** `switch_mic` / `switch_mic_failed`: the picker (brief 57c). Never the mic's name or ID. */
+      action: "amber" | "open" | "check_voice" | "switch_mic" | "switch_mic_failed";
+      screen: "game" | "visualiser";
+      state: "ok" | "quiet" | "loud" | "noisy";
+    }
   | { type: "calib_step"; step: CalibStep }
   | { type: "calib_done" }
   | { type: "calib_abandoned"; step: CalibStep }
@@ -760,6 +772,7 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   mic_unanswered: true,
   mic_reacquire: true,
   mic_help: true,
+  mic_level_help: true,
   calib_step: true,
   calib_done: true,
   calib_abandoned: true,

@@ -95,14 +95,10 @@ export function PlayHome({
           )}
           <h1>{brand.name}</h1>
           {tutorialDone && <p className="prompt">Nice, ready to play?</p>}
-          {!calibrated && (
-            <p className="note">
-              First run starts with a short calibration: talk normally, then a
-              few practice gates to find your range.
-            </p>
-          )}
           {/* Brief 55: the streak, one line above Play. Calibrated players
-              only: a first visit has the calibration note here instead. */}
+              only. (Brief 57 dropped the "First run starts with a short
+              calibration" note: new players pick a voice now, and
+              calibration is reached from Settings or the mic chip.) */}
           {calibrated && <StreakCard />}
           <div className="menu playhome-menu">
             <button className="primary" onClick={() => onStart("game")}>

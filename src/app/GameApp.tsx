@@ -855,6 +855,50 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
    */
   /** Brief 50: which tuner view Settings opened ("full" calibration or "adjust" one part). */
   const [tunerStart, setTunerStart] = useState<"full" | "adjust">("full");
+  /**
+   * Brief 57: where calibration's Done and Cancel lead. Settings opens it by
+   * default; the mic card's "Check my voice" opens it from a run (back to
+   * Play) or from the Visualiser (back there).
+   */
+  const tunerReturnRef = useRef<"settings" | "play" | "visualiser">("settings");
+
+  /**
+   * "Check my voice" (brief 57): the full calibration, room first. Called
+   * inside the card's tap, so the cue-playback context resumes in-gesture
+   * (the 媽 / 馬 examples) and the mic, already open, stays open.
+   */
+  const openTunerFrom = useCallback((from: "play" | "visualiser") => {
+    void ensurePlaybackCtx();
+    const audio = getMicSession()?.ctx;
+    if (audio && audio.state === "suspended") void audio.resume();
+    pendingRef.current = null;
+    tunerReturnRef.current = from;
+    setTunerStart("full");
+    setScreen(tuning().playerRulerV2 ? "tuner" : "calibrate");
+  }, []);
+
+  /** The run ends like a quit (recorded and counted the same), then calibration. */
+  const onRunCheckVoice = useCallback((snap: RunSnapshot | null) => {
+    if (
+      snap &&
+      (lastModeRef.current === "game" ||
+        lastModeRef.current === "drill" ||
+        lastModeRef.current === "pairs")
+    ) {
+      recordRun(snap, "quit");
+      recordCountedRun(snap.stats);
+    }
+    navRef.current += 1;
+    setGameAlive(false);
+    openTunerFrom("play");
+  }, [openTunerFrom]);
+
+  const leaveTuner = useCallback(() => {
+    const to = tunerReturnRef.current;
+    tunerReturnRef.current = "settings";
+    if (to === "play") goHome();
+    else setScreen(to);
+  }, [goHome]);
   /** The options of the start that the voice choice interrupted (Drill tone, Pairs combo). */
   const pendingOptsRef = useRef<{ drillTone?: Tone; pairCombo?: Tone[] | null } | undefined>(undefined);
 
@@ -1541,11 +1585,13 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             settings={settings}
             onRecalibrate={() => {
               pendingRef.current = null;
+              tunerReturnRef.current = "settings";
               setTunerStart("full");
               setScreen(tuning().playerRulerV2 ? "tuner" : "calibrate");
             }}
             onAdjust={() => {
               pendingRef.current = null;
+              tunerReturnRef.current = "settings";
               setTunerStart("adjust");
               setScreen("tuner");
             }}
@@ -1585,6 +1631,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             arrival={arrival}
             onArrivalUsed={() => setArrival(null)}
             onFlyIt={() => onNavigate("play")}
+            onCheckVoice={() => openTunerFrom("visualiser")}
           />
         )}
 
@@ -1634,8 +1681,10 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
           />
         )}
 
-        {/* Brief 50: calibration as a tuner, from Settings only. A new
-            calibration (full or one part) re-seeds the learned scale. */}
+        {/* Brief 50: calibration as a tuner, from Settings (and, brief 57,
+            the mic card's "Check my voice"). A new calibration (full or one
+            part) re-seeds the learned scale. Done and Cancel go back to
+            where it was opened from (`leaveTuner`). */}
         {screen === "tuner" && (
           <VoiceTuner
             settings={settings}
@@ -1646,9 +1695,9 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
               resetRecalTracking();
               if (room) saveRoom({ verdict: room, atMs: Date.now() });
               setSettings(s);
-              setScreen("settings");
+              leaveTuner();
             }}
-            onCancel={() => setScreen("settings")}
+            onCancel={leaveTuner}
           />
         )}
 
@@ -1713,6 +1762,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             canvasHeight={GAME_CANVAS_H}
             onOver={onRunOver}
             onQuit={onRunQuit}
+            onCheckVoice={onRunCheckVoice}
             onAbandon={onRunAbandon}
             runNumber={gameRunNumberRef.current}
           />
@@ -1723,7 +1773,6 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             stats={stats}
             busy={false}
             onRetry={retry}
-            onFineTune={() => setScreen("finetune")}
             onVisualiser={() => onNavigate("visualiser")}
             settings={settings}
             suggestion={recalSuggestion}

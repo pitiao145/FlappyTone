@@ -818,9 +818,10 @@
   }
 }
 
+/* Brief 57: hearts sit with the score on the left; the mic chip and Pause
+   take the right (`.hud-controls` carries the auto margin). */
 .hud-top .hearts {
   color: var(--danger);
-  margin-left: auto;
   display: inline-flex;
   gap: 2px;
 }
@@ -4945,9 +4946,9 @@ div.hero-cards {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  /* No gap: the two buttons' own padding already separates the marks by 16px,
-     and adding to that pushed them apart far enough to read as unrelated. */
-  gap: 0;
+  margin-left: auto;
+  /* Brief 57: the mic chip and Pause, two round pills side by side. */
+  gap: 8px;
   /* .hud is pointer-events: none so the canvas stays clickable; the controls
      inside it have to opt back in. */
   pointer-events: auto;
@@ -10873,4 +10874,287 @@ button.switch-track.switch-on {
   .streak-week-num {
     font-size: 1.5rem;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Mic chip and mic card (brief 57, proposal B "Level ring"). The ring fills
+   with the voice, painted from the chip's own rAF (MicChip.tsx). Amber with a
+   bubble only when the mic hears the player badly; never a penalty colour on
+   the score row itself. Two-class selectors throughout: `.screen button` is
+   a class + an element and would otherwise win. */
+.mic-chip-wrap {
+  position: relative;
+  display: flex;
+  pointer-events: auto;
+}
+
+.mic-chip-wrap .mic-chip {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(var(--surface-rgb), 0.86);
+  box-shadow: 0 1px 3px rgba(36, 29, 21, 0.18);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mic-chip-wrap .mic-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mic-chip-wrap .mic-chip.is-quiet,
+.mic-chip-wrap .mic-chip.is-loud {
+  background: #f6e3c8;
+  color: var(--warn-strong);
+}
+
+.mic-ring { display: block; }
+.mic-ring-track { stroke: rgba(var(--ink-rgb), 0.15); }
+.mic-ring-fill { stroke: var(--good); }
+.is-quiet .mic-ring-fill { stroke: var(--warn); }
+.is-loud .mic-ring-fill { stroke: var(--danger); }
+
+/* Drops below the chip so the score row never shifts. The top row makes room
+   for it while it shows, so it never covers the word card under the row. */
+.hud-top:has(.mic-chip-bubble) {
+  margin-bottom: 52px;
+}
+
+.mic-chip-wrap .mic-chip-bubble {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  right: -6px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d9b37a;
+  border-radius: var(--radius-pill);
+  background: #f6e3c8;
+  color: var(--warn-strong);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(36, 29, 21, 0.18);
+  animation: mic-bubble-in 220ms ease-out;
+}
+
+.mic-chip-wrap .mic-chip-bubble::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: 20px;
+  width: 10px;
+  height: 10px;
+  background: #f6e3c8;
+  border-left: 1px solid #d9b37a;
+  border-top: 1px solid #d9b37a;
+  transform: rotate(45deg);
+}
+
+@keyframes mic-bubble-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-chip-wrap .mic-chip-bubble { animation: none; }
+}
+
+/* In the Visualiser's tool row: the same chrome as the mute button. */
+.vis-tools .mic-chip-wrap .mic-chip {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.mic-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: left;
+}
+
+.mic-card-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mic-card-ring { display: flex; color: var(--ink); }
+.mic-card.is-quiet .mic-card-ring,
+.mic-card.is-loud .mic-card-ring { color: var(--warn-strong); }
+
+.mic-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.mic-card-state {
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+}
+
+.mic-card.is-quiet .mic-card-state,
+.mic-card.is-loud .mic-card-state,
+.mic-card.is-noisy .mic-card-state {
+  color: var(--warn-strong);
+  font-weight: 700;
+}
+
+.mic-card-tips {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Which mic is in use (brief 57b), as a pill that opens the picker (57c). */
+.mic-card-device {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.mic-card-device p { margin: 0; }
+
+.mic-card .mic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 12px 0 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 22px;
+  background: var(--surface-panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.mic-card .mic-pill.is-static { min-height: 36px; }
+.mic-card button.mic-pill { cursor: pointer; }
+.mic-card button.mic-pill:disabled { cursor: progress; color: var(--ink-muted); }
+
+.mic-pill-chev { flex: none; color: var(--ink-muted); transition: transform 0.15s ease; }
+.mic-pill[aria-expanded="true"] .mic-pill-chev { transform: rotate(180deg); }
+
+/* A long device name wraps rather than hide its end (it often tells two mics apart). */
+.mic-pill-name {
+  min-width: 0;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.mic-card .mic-pick {
+  align-self: stretch;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.mic-card .mic-pick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.mic-card .mic-pick-item:hover { background: rgba(var(--ink-rgb), 0.05); }
+.mic-card .mic-pick-item.is-current { color: var(--accent); font-weight: 700; }
+.mic-pick-tick { flex: none; visibility: hidden; }
+.mic-pick-item.is-current .mic-pick-tick { visibility: visible; }
+
+.mic-card-switch.is-failed { color: var(--warn-strong); font-weight: 700; }
+
+.mic-card-foot {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.mic-card .mic-card-check {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The Visualiser's mic sheet: the card over a dimmed screen. */
+.mic-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.mic-sheet .mic-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: rgba(var(--ink-rgb), 0.35);
+  cursor: pointer;
+}
+
+.mic-sheet-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel);
+  box-shadow: 0 12px 32px rgba(36, 29, 21, 0.25);
+}
+
+.mic-sheet-body .mic-sheet-close {
+  align-self: center;
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: var(--ink-muted);
 }

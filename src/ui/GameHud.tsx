@@ -15,6 +15,8 @@ import { sandhiTones } from "../game/sandhi.ts";
 import { TONE_LINE_COLOR } from "./toneColors.ts";
 import { ToneClueSpeakerIcon, ToneMarkIcon } from "./toneMarkIcons.tsx";
 import { HeartIcon, PauseIcon } from "./icons.tsx";
+import { MicChip } from "./MicChip.tsx";
+import type { MicMeter } from "../game/micMeter.ts";
 import { toneName } from "../site/toneNames.ts";
 
 /** "Your turn" flashes while the active gate is in its first stretch. */
@@ -80,6 +82,10 @@ interface Props {
   /** The pause button, hidden while a card or menu is up. */
   showPause: boolean;
   onPause: () => void;
+  /** Brief 57: the live mic reading for the mic chip. Absent (the demo-video renderer): no chip. */
+  mic?: MicMeter;
+  /** Tap on the mic chip: pause with the mic card open. */
+  onMic?: () => void;
 }
 
 export function GameHud({
@@ -92,6 +98,8 @@ export function GameHud({
   showToneMarks,
   showPause,
   onPause,
+  mic,
+  onMic,
 }: Props) {
   // Show the *active* gate's tone while flying it — showing the next gate's
   // tone mid-gate would teach the wrong contour (this matters most in the
@@ -177,11 +185,12 @@ export function GameHud({
           {scored && (hud?.comboMult ?? 1) > 1 && (
             <span className="combo">×{hud?.comboMult}</span>
           )}
-          {/* In the row rather than absolutely positioned over it: floated
-              top-right it sat on top of the hearts, which are also
-              right-aligned. */}
+          {/* In the row rather than absolutely positioned over it. Brief 57:
+              score and hearts on the left, the mic chip and Pause on the
+              right (`margin-left: auto` on .hud-controls). */}
           {showPause && (
             <div className="hud-controls">
+              {mic && onMic && <MicChip meter={mic} screen="game" onOpen={onMic} />}
               <button
                 className="hud-button"
                 onClick={onPause}

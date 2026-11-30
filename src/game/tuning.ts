@@ -737,6 +737,22 @@ export interface Tuning {
   roomQuietRms: number;
   roomNoisyRms: number;
 
+  /** Mic chip (brief 57): "couldn't hear" gates in a row that turn the chip amber with "Mic too quiet? Tap". */
+  micUnheardStreak: number;
+  /** Mic chip: a sample at or over this (|x|, full scale 1) counts as clipped. */
+  micClipPeak: number;
+  /** Mic chip: clipped frames inside `micClipWindowMs` that read as "too loud". */
+  micClipFrames: number;
+  /** Mic chip: how far back clipped frames count, and how long "too loud" holds (ms). */
+  micClipWindowMs: number;
+  /**
+   * Mic chip ring = pitch clarity while speaking (brief 57). Empty at
+   * `micClarityEmpty`, full at `micClarityFull`; the tracker's own threshold
+   * (0.7) sits just under half. Close, clean speech reads 0.95-0.99.
+   */
+  micClarityEmpty: number;
+  micClarityFull: number;
+
   /**
    * Per-tone gate length in seconds.
    *
@@ -955,6 +971,12 @@ export const DEFAULT_TUNING: Readonly<Tuning> = Object.freeze({
   roomListenMs: 2000,
   roomQuietRms: 0.0005,
   roomNoisyRms: 0.0015,
+  micUnheardStreak: 2,
+  micClipPeak: 0.99,
+  micClipFrames: 3,
+  micClipWindowMs: 1500,
+  micClarityEmpty: 0.5,
+  micClarityFull: 0.95,
   gateDurationS: Object.freeze({ 1: 0.55, 2: 1.07, 3: 1.25, 4: 0.6 }),
   polylines: DEFAULT_POLYLINES,
   voiceMatchF0Hz: 160,

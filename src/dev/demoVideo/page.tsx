@@ -93,7 +93,6 @@ function EndView({ screen, snap, shareUrl }: { screen: EndScreen; snap: RunSnaps
         stats={snap.stats}
         busy={false}
         onRetry={noop}
-        onFineTune={noop}
         onVisualiser={noop}
         settings={null}
         suggestion={null}
