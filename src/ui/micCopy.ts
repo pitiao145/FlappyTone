@@ -10,6 +10,15 @@ export const MIC_CARD_TITLE = "Your mic";
 export const MIC_CARD_FOOTER = "Changed mic or room? Check your voice again.";
 export const MIC_CARD_BUTTON = "Check my voice";
 
+/** The "which mic" line (brief 57b). The label comes from the browser. */
+export function micUsingLine(label: string): string {
+  return `Using: ${label}`;
+}
+
+/** Desktop only: a phone has one mic. There is no mic picker in the app yet. */
+export const MIC_SWITCH_TIP_DESKTOP =
+  "To use another mic, change it in your system sound settings or the browser's site settings.";
+
 export const MIC_STATE_LINE: Record<MicState, string> = {
   ok: "The game hears you well.",
   quiet: "Your mic hears you quietly.",

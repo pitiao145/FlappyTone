@@ -11022,6 +11022,18 @@ button.switch-track.switch-on {
   line-height: 1.5;
 }
 
+/* Which mic is in use (brief 57b): muted, and a long device name wraps. */
+.mic-card-device {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.mic-card-device p { margin: 0; }
+
 .mic-card-foot {
   margin: 0;
   font-size: var(--text-sm);

@@ -141,8 +141,26 @@ export interface MicSession {
    * permission was already granted for this document.
    */
   acquireStream: () => Promise<void>;
+  /**
+   * The name the browser gives the mic in use ("MacBook Pro Microphone"), or
+   * null with no live stream or an empty label. Shown in the mic card only:
+   * never sent to analytics or stored, it can identify a device.
+   */
+  trackLabel: () => string | null;
   /** Fully tears down: releases the stream, then closes the context. */
   stop: () => void;
+}
+
+/**
+ * The label of `stream`'s first live audio track, or null when there is no
+ * stream, no live track, or the label is empty (some browsers give none
+ * before permission). Pure.
+ */
+export function liveTrackLabel(stream: MediaStream | null): string | null {
+  if (!stream) return null;
+  const t = stream.getAudioTracks().find((tr) => tr.readyState === "live");
+  const label = t?.label.trim() ?? "";
+  return label === "" ? null : label;
 }
 
 const FRAME_SIZE = 2048;
@@ -397,6 +415,7 @@ export async function startMic(
     sampleRate: ctx.sampleRate,
     ctx,
     hasStream: () => source !== null,
+    trackLabel: () => liveTrackLabel(stream),
     releaseStream,
     acquireStream,
     stop: () => {

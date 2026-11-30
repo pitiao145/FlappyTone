@@ -13,14 +13,17 @@
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { track } from "../analytics/client.ts";
+import { getMicLabel, getMicStatus, subscribeMicStatus } from "../audio/session.ts";
 import { chipLabel, type MicMeter, type MicState } from "../game/micMeter.ts";
 import {
   MIC_CARD_BUTTON,
   MIC_CARD_FOOTER,
   MIC_CARD_TITLE,
   MIC_STATE_LINE,
+  MIC_SWITCH_TIP_DESKTOP,
   micDevice,
   micTips,
+  micUsingLine,
 } from "./micCopy.ts";
 
 type MicScreen = "game" | "visualiser";
@@ -153,6 +156,32 @@ export function MicChip({ meter, screen, icon = "mic", onOpen }: ChipProps) {
   );
 }
 
+/** How often the open card re-reads the mic's name. */
+const LABEL_POLL_MS = 500;
+
+/**
+ * Which mic the browser uses, for the card's "Using:" line. Read when the card
+ * opens, on each mic-status change (a reconnect can land on another device),
+ * and every `LABEL_POLL_MS`: the game lets go of the mic for a cue and takes
+ * it back without a status change, even while paused. Through that gap (no
+ * live track, status still "live") the last name stays. Shown only, never
+ * tracked or stored: it can identify a device.
+ */
+function useMicLabel(): string | null {
+  const [label, setLabel] = useState(getMicLabel);
+  useEffect(() => {
+    const read = () =>
+      setLabel((prev) => getMicLabel() ?? (getMicStatus() === "live" ? prev : null));
+    const id = window.setInterval(read, LABEL_POLL_MS);
+    const unsubscribe = subscribeMicStatus(read);
+    return () => {
+      window.clearInterval(id);
+      unsubscribe();
+    };
+  }, []);
+  return label;
+}
+
 interface CardProps {
   meter: MicMeter;
   screen: MicScreen;
@@ -165,6 +194,7 @@ export function MicCard({ meter, screen, onCheckVoice }: CardProps) {
   const [state, setState] = useState<MicState>("ok");
   useMeterLoop(meter, fillRef, 72, 6, setState);
   const [device] = useState(micDevice);
+  const label = useMicLabel();
   const tips = micTips(state, device);
   return (
     <section className={`mic-card is-${state}`} aria-label={MIC_CARD_TITLE}>
@@ -183,6 +213,12 @@ export function MicCard({ meter, screen, onCheckVoice }: CardProps) {
             <li key={t}>{t}</li>
           ))}
         </ul>
+      )}
+      {label && (
+        <div className="mic-card-device">
+          <p className="mic-card-using">{micUsingLine(label)}</p>
+          {device === "desktop" && <p className="mic-card-switch">{MIC_SWITCH_TIP_DESKTOP}</p>}
+        </div>
       )}
       <p className="mic-card-foot">{MIC_CARD_FOOTER}</p>
       <button

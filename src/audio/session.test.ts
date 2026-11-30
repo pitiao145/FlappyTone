@@ -22,6 +22,7 @@ vi.mock("./mic.ts", () => ({
 
 const {
   ensureMic,
+  getMicLabel,
   getMicSession,
   getMicStatus,
   MicCancelled,
@@ -169,5 +170,32 @@ describe("mic status & recovery", () => {
     // The cue-release flag must stop recovery from re-acquiring mid-cue (which
     // on iOS would flip the route back to the earpiece while the cue plays).
     expect(s.acquireStream).not.toHaveBeenCalled();
+  });
+});
+
+describe("getMicLabel", () => {
+  beforeEach(() => {
+    pendingStarts.length = 0;
+    stopMic();
+  });
+
+  it("is null with no mic session", () => {
+    expect(getMicLabel()).toBeNull();
+  });
+
+  it("gives the session's track label, and null again after stop", async () => {
+    const pending = ensureMic();
+    pendingStarts[0]({ ...makeLiveSession(), trackLabel: () => "MacBook Pro Microphone" });
+    await pending;
+    expect(getMicLabel()).toBe("MacBook Pro Microphone");
+    stopMic();
+    expect(getMicLabel()).toBeNull();
+  });
+
+  it("is null when the session has no label", async () => {
+    const pending = ensureMic();
+    pendingStarts[0]({ ...makeLiveSession(), trackLabel: () => null });
+    await pending;
+    expect(getMicLabel()).toBeNull();
   });
 });

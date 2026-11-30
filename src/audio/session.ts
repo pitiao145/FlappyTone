@@ -150,6 +150,15 @@ export function getMicSession(): MicSession | null {
 }
 
 /**
+ * The name of the mic in use, for the mic card's "Using:" line, or null with
+ * no session or no label. Never sent to analytics or stored (it can identify
+ * a device).
+ */
+export function getMicLabel(): string | null {
+  return session?.trackLabel() ?? null;
+}
+
+/**
  * True while the mic is *deliberately* released for a cue. The recovery
  * coordinator reads `!hasStream()` to spot a dead mic, but a cue release makes
  * that true by design — this flag tells the two apart, so a visibility change
