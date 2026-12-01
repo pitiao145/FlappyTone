@@ -9,6 +9,26 @@ const SPARK_H = 26;
 /** Where the half-third stops following the 3rd-tone dip and stays low. */
 const HALF3_LOW_T = 0.55;
 
+/** The spark's polyline points ("x,y x,y ...") in a `width` x `height` box. */
+export function sparkPoints(
+  tone: Tone | Extract<SandhiTone, "half3">,
+  width = SPARK_W,
+  height = SPARK_H,
+): string {
+  return Array.from({ length: SPARK_STEPS + 1 }, (_, i) => {
+    const t = i / SPARK_STEPS;
+    // Half-third: the 3rd tone's own dip, held low where the rise would start.
+    const chao =
+      tone === "half3"
+        ? corridorChaoAt(shapeForTone(3), Math.min(t, HALF3_LOW_T))
+        : corridorChaoAt(shapeForTone(tone), t);
+    const x = 2 + t * (width - 4);
+    // chao 1 at the bottom, 5 at the top.
+    const y = height - 3 - ((chao - 1) / 4) * (height - 6);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+}
+
 /**
  * The tone's shape, drawn from the same polyline the corridor is drawn from.
  *
@@ -29,18 +49,7 @@ export function ContourSpark({
   width?: number;
   height?: number;
 }) {
-  const points = Array.from({ length: SPARK_STEPS + 1 }, (_, i) => {
-    const t = i / SPARK_STEPS;
-    // Half-third: the 3rd tone's own dip, held low where the rise would start.
-    const chao =
-      tone === "half3"
-        ? corridorChaoAt(shapeForTone(3), Math.min(t, HALF3_LOW_T))
-        : corridorChaoAt(shapeForTone(tone), t);
-    const x = 2 + t * (width - 4);
-    // chao 1 at the bottom, 5 at the top.
-    const y = height - 3 - ((chao - 1) / 4) * (height - 6);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
+  const points = sparkPoints(tone, width, height);
   return (
     <svg
       className="contour-spark"

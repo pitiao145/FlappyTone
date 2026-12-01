@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { ContourSpark } from "../../ui/ContourSpark.tsx";
+import { ContourSpark, sparkPoints } from "../../ui/ContourSpark.tsx";
 import { TONE_LINE_COLOR } from "../../ui/toneColors.ts";
 import { phraseSandhiTones, type SandhiTone } from "../../game/sandhi.ts";
 import { captureGameEvent } from "../../analytics/posthog.ts";
@@ -108,20 +108,6 @@ function colored(input: string, f: (s: PinyinSyllable) => string): ReactNode {
   );
 }
 
-/**
- * How a changed syllable says "spoken ≠ written". Three variations for Pierre
- * to pick from (brief 58); `?cue=a|b|c` switches them, default "a".
- *   a: a small "said ˊ" tag under the shape.
- *   b: the written shape as a faint dashed ghost behind the spoken one.
- *   c: a dot in the corner, the change in the tooltip.
- */
-type Cue = "a" | "b" | "c";
-const CUE: Cue = (() => {
-  if (typeof location === "undefined") return "a";
-  const c = new URLSearchParams(location.search).get("cue");
-  return c === "b" || c === "c" ? c : "a";
-})();
-
 const SAID_MARK: Record<Exclude<SandhiTone, 0>, string> = {
   1: "ˉ",
   2: "ˊ",
@@ -141,7 +127,7 @@ function ShapeCell({ s, spoken }: { s: PinyinSyllable; spoken: SandhiTone }) {
       title={changed ? `Written ${markSyllable(s)}, said with ${said}` : undefined}
     >
       <span className="tm-spark">
-        {changed && CUE === "b" && s.tone !== 0 && (
+        {changed && s.tone !== 0 && (
           <span className="tm-ghost" style={{ color: TONE_LINE_COLOR[s.tone] }}>
             <ContourSpark tone={s.tone} width={44} height={22} />
           </span>
@@ -153,16 +139,109 @@ function ShapeCell({ s, spoken }: { s: PinyinSyllable; spoken: SandhiTone }) {
         ) : (
           <ContourSpark tone={spoken} width={44} height={22} />
         )}
-        {changed && CUE === "c" && <span className="tm-dot" aria-hidden="true" />}
       </span>
       <span className="tm-shape-pinyin">{markSyllable(s)}</span>
       <span className="tm-shape-zhuyin" lang="zh-Hant-TW">
         {zhuyinSyllable(s)}
       </span>
       {changed && (
-        <span className={CUE === "a" ? "tm-said" : "tm-sr"}>said {said}</span>
+        <span className="tm-sr">written {markSyllable(s)}, said {said}</span>
       )}
     </li>
+  );
+}
+
+/**
+ * The shapes row as a standalone SVG (spoken shape, dashed written ghost,
+ * pinyin), for "Copy image". Same points as `ContourSpark`.
+ */
+export function shapesSvg(syllables: PinyinSyllable[], spoken: SandhiTone[]): string {
+  const cell = 64;
+  const sw = 44;
+  const sh = 22;
+  const scale = 2;
+  const pad = 12;
+  const w = (pad * 2 + syllables.length * cell) * scale;
+  const changed = spoken.some((t, i) => t !== syllables[i].tone);
+  const h = (pad * 2 + 52 + (changed ? 20 : 0)) * scale;
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const cells = syllables
+    .map((s, i) => {
+      const said = spoken[i];
+      const x = pad + i * cell + (cell - sw) / 2;
+      const color = TONE_LINE_COLOR[said === "half3" ? 3 : said];
+      const ghost =
+        said !== s.tone && s.tone !== 0
+          ? `<polyline points="${sparkPoints(s.tone, sw, sh)}" stroke="${TONE_LINE_COLOR[s.tone]}" stroke-dasharray="3 3" opacity="0.4"/>`
+          : "";
+      const line =
+        said === 0
+          ? `<circle cx="${sw / 2}" cy="${sh / 2}" r="2.5" fill="${color}" stroke="none"/>`
+          : `<polyline points="${sparkPoints(said, sw, sh)}" stroke="${color}"/>`;
+      return `<g transform="translate(${x} ${pad})" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${ghost}${line}</g><text x="${pad + i * cell + cell / 2}" y="${pad + sh + 22}" fill="${color}" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="700" font-size="15">${esc(markSyllable(s))}</text>`;
+    })
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w / scale} ${h / scale}"><rect width="100%" height="100%" fill="#fffdf7"/>${cells}${changed ? legend(pad, pad + 70) : ""}</svg>`;
+}
+
+/** "— said ┄ written", the image's own key to the dashed ghost. */
+function legend(x: number, y: number): string {
+  const ink = "#8a8a8a";
+  const text = (dx: number, t: string) =>
+    `<text x="${x + dx}" y="${y + 4}" fill="${ink}" font-family="system-ui, sans-serif" font-size="11">${t}</text>`;
+  return `<g stroke="${ink}" stroke-width="2" stroke-linecap="round"><line x1="${x}" y1="${y}" x2="${x + 18}" y2="${y}"/><line x1="${x + 62}" y1="${y}" x2="${x + 80}" y2="${y}" stroke-dasharray="3 3"/></g>${text(24, "said")}${text(86, "written")}`;
+}
+
+async function svgToPng(svg: string): Promise<Blob> {
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width;
+  canvas.height = img.height;
+  canvas.getContext("2d")?.drawImage(img, 0, 0);
+  return new Promise((ok, fail) =>
+    canvas.toBlob((b) => (b ? ok(b) : fail(new Error("no png"))), "image/png"),
+  );
+}
+
+/** Copies the shapes row as a PNG; downloads it where the clipboard takes no images. */
+function CopyImageButton({ syllables, spoken }: { syllables: PinyinSyllable[]; spoken: SandhiTone[] }) {
+  const [done, setDone] = useState("");
+  const flash = (v: string) => {
+    setDone(v);
+    setTimeout(() => setDone(""), 1500);
+  };
+  return (
+    <button
+      type="button"
+      className="tm-copy"
+      aria-label="Copy tone shapes as image"
+      onClick={() => {
+        // The promise goes into ClipboardItem directly so Safari keeps the gesture.
+        const png = svgToPng(shapesSvg(syllables, spoken));
+        const write =
+          typeof ClipboardItem !== "undefined" && navigator.clipboard?.write
+            ? navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
+            : Promise.reject(new Error("no image clipboard"));
+        write
+          .then(() => flash("Copied"))
+          .catch(() =>
+            png
+              .then((b) => {
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(b);
+                a.download = "tone-shapes.png";
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                flash("Saved");
+              })
+              .catch(() => {}),
+          );
+      }}
+    >
+      {done || "Copy image"}
+    </button>
   );
 }
 
@@ -242,18 +321,25 @@ function Converter() {
         />
         {syllables.length > 0 && (
           <>
-            <div className="tm-result-label tm-shapes-label">
-              Spoken tone shape of each syllable
+            <div className="tm-shapes-head">
+              <div className="tm-result-label tm-shapes-label">
+                Tone shapes, as spoken
+              </div>
+              <CopyImageButton syllables={shown} spoken={spoken} />
             </div>
-            <ul className={`tm-shapes tm-cue-${CUE}`}>
+            <ul className="tm-shapes">
               {shown.map((s, i) => (
                 <ShapeCell key={i} s={s} spoken={spoken[i]} />
               ))}
             </ul>
-            <p className="tm-shapes-note">
-              Shapes show the tone as it is said (tone changes like nǐ hǎo →
-              ní hǎo). The pinyin stays as written.
-            </p>
+            {spoken.some((t, i) => t !== shown[i].tone) && (
+              <p className="tm-legend" aria-hidden="true">
+                <svg width="22" height="8"><line x1="1" y1="4" x2="21" y2="4" /></svg>
+                said
+                <svg width="22" height="8"><line className="tm-legend-dash" x1="1" y1="4" x2="21" y2="4" /></svg>
+                written
+              </p>
+            )}
           </>
         )}
       </div>
