@@ -9,6 +9,7 @@
  */
 import { cacheFromServer, type ServerRunRow, type ServerStats } from "../game/runHistory.ts";
 import { cacheStreakFromServer } from "../game/streak.ts";
+import { hasPendingRuns } from "./runOutbox.ts";
 import { cacheComeBackFromServer, type ServerDayRow, type ServerWeekRow } from "../game/comeBack.ts";
 import { displayName } from "./leaderboard.ts";
 import { bumpSessionVersion } from "./sessionVersion.ts";
@@ -163,6 +164,11 @@ export async function fetchServerStats(): Promise<(AccountStats & { userId: stri
 export async function refreshServerStats(): Promise<{ ok: boolean; displayName: string | null }> {
   const [stats, comeBack] = await Promise.all([fetchServerStats(), fetchComeBackRows()]);
   if (!stats) return { ok: false, displayName: null };
+  // A run still in the outbox is not in the server's numbers yet, but the
+  // device's cache already counts it (the optimistic writes at run end).
+  // Keep the cache until the outbox is empty, so a streak or daily-goal run
+  // never disappears from the screen during a network failure.
+  if (hasPendingRuns(stats.userId)) return { ok: true, displayName: stats.displayName };
   cacheFromServer(stats, stats.userId);
   if (comeBack.days) cacheComeBackFromServer(comeBack.days, comeBack.weeks);
   cacheStreakFromServer({ current: stats.streakCurrent, best: stats.streakBest, lastDay: stats.streakLastDay });

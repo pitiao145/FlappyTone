@@ -29,10 +29,15 @@ export function deviceTimeZone(): string | undefined {
   }
 }
 
-/** A 4xx other than 401 will never succeed: drop it rather than retry forever. */
+/**
+ * Drop a run only when the server answered for it (2xx) or said it can never
+ * succeed: 400 (bad body) or 403 (a guest session). Anything else (404 when
+ * the API is missing or misrouted, 401, 429, 5xx, no network) keeps it in the
+ * outbox for the next load, so a run is never lost to a passing failure.
+ */
 export function resultForStatus(status: number): PostResult {
   if (status >= 200 && status < 300) return "done";
-  if (status >= 400 && status < 500 && status !== 401 && status !== 429) return "done";
+  if (status === 400 || status === 403) return "done";
   return "retry";
 }
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { drainOutbox, enqueueRun, loadOutbox, MAX_ITEMS, type OutboxItem } from "./runOutbox.ts";
+import { drainOutbox, enqueueRun, hasPendingRuns, loadOutbox, MAX_ITEMS, type OutboxItem } from "./runOutbox.ts";
 import { resultForStatus } from "./runlog.ts";
 
 vi.mock("./supabase.ts", () => ({ getSupabase: vi.fn(), currentSession: vi.fn(), warn: vi.fn() }));
@@ -75,5 +75,20 @@ describe("run outbox (brief 05)", () => {
     expect(resultForStatus(429)).toBe("retry");
     expect(resultForStatus(502)).toBe("retry");
     expect(resultForStatus(503)).toBe("retry");
+  });
+});
+
+describe("a run is never lost to a passing failure", () => {
+  it("keeps the run on 404, 401, 429, 5xx; drops it only on 2xx, 400, 403", () => {
+    for (const s of [404, 401, 413, 429, 500, 502, 503]) expect(resultForStatus(s)).toBe("retry");
+    for (const s of [200, 202, 400, 403]) expect(resultForStatus(s)).toBe("done");
+  });
+
+  it("a 404 drain leaves the run waiting", async () => {
+    enqueueRun(item("a"));
+    const removed = await drainOutbox("u1", async () => resultForStatus(404));
+    expect(removed).toBe(0);
+    expect(hasPendingRuns("u1")).toBe(true);
+    expect(hasPendingRuns("u2")).toBe(false);
   });
 });

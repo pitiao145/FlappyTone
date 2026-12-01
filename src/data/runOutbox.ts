@@ -46,6 +46,11 @@ function saveOutbox(items: OutboxItem[]): void {
   }
 }
 
+/** True while any run of `userId` still waits to reach the server. */
+export function hasPendingRuns(userId: string): boolean {
+  return loadOutbox().some((i) => i.userId === userId);
+}
+
 /** Adds a run unless one with the same `runId` is already waiting. */
 export function enqueueRun(item: OutboxItem): void {
   const items = loadOutbox();
