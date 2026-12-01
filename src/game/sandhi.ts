@@ -117,3 +117,27 @@ export function spokenTones(word: SandhiWord & { spokenTones?: Tone[] }): Tone[]
   if (word.spokenTones && word.spokenTones.length === word.tones.length) return [...word.spokenTones];
   return sandhiTones(word).map((t) => (t === "half3" ? 3 : t)) as Tone[];
 }
+
+/**
+ * Spoken tones for a run of pinyin syllables with no hanzi (the tone-marks
+ * tool). Each syllable is judged with `sandhiTones` against its right
+ * neighbour's citation tone, so the same Rules A–D apply; the last syllable
+ * is phrase-final and keeps its tone.
+ *
+ * Pinyin only, so 一/不 are inferred from the syllable: `yi1` is read as 一
+ * and `bu4` as 不. Homophones (衣 yi1, 步 bu4) can't be told apart and get
+ * the 一/不 rule too. No word boundaries either, so a 3+3+3 run resolves
+ * left to right as 2+2+3 (展覽館 zhǎn lǎn guǎn → zhán lán guǎn).
+ */
+export function phraseSandhiTones(syllables: { stem: string; tone: Tone | 0 }[]): SandhiTone[] {
+  return syllables.map((s, i) => {
+    const next = syllables[i + 1];
+    if (!next) return s.tone;
+    const first = s.stem === "yi" && s.tone === 1 ? "一" : s.stem === "bu" && s.tone === 4 ? "不" : "字";
+    return sandhiTones({
+      tones: [s.tone, next.tone],
+      pinyin: `${s.stem}${s.tone || 5} ${next.stem}${next.tone || 5}`,
+      hanzi: `${first}字`,
+    })[0];
+  });
+}

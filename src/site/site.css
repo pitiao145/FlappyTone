@@ -1323,6 +1323,44 @@ html:has(.sky-nav-bar) { scroll-padding-top: 88px; }
   font-size: 1.8rem;
 }
 
+.tm-spark {
+  position: relative;
+  display: inline-block;
+  height: 22px;
+}
+
+.tm-ghost {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+}
+
+.tm-ghost .contour-spark polyline {
+  stroke-dasharray: 3 3;
+}
+
+.tm-dot {
+  position: absolute;
+  top: -2px;
+  right: -6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tm-said {
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.tm-shapes-note {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  margin: var(--space-2) 0 0;
+}
+
 .tm-notes {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2284,4 +2322,13 @@ html:has(.sky-nav-bar) { scroll-padding-top: 88px; }
 .say-page .say-secondary-link {
   font-weight: 700;
   color: var(--ink);
+}
+
+.tm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

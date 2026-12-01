@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ContourSpark } from "../../ui/ContourSpark.tsx";
 import { TONE_LINE_COLOR } from "../../ui/toneColors.ts";
+import { phraseSandhiTones, type SandhiTone } from "../../game/sandhi.ts";
 import { captureGameEvent } from "../../analytics/posthog.ts";
 import type { AnalyticsEvent } from "../../analytics/session.ts";
 import { absoluteUrl, type SiteRoute } from "../routes.ts";
@@ -107,7 +108,65 @@ function colored(input: string, f: (s: PinyinSyllable) => string): ReactNode {
   );
 }
 
-const EXAMPLES = ["ni3 hao3", "xie4xie5", "lv4 cha2", "Zhong1guo2", "nǐ hǎo"];
+/**
+ * How a changed syllable says "spoken ≠ written". Three variations for Pierre
+ * to pick from (brief 58); `?cue=a|b|c` switches them, default "a".
+ *   a: a small "said ˊ" tag under the shape.
+ *   b: the written shape as a faint dashed ghost behind the spoken one.
+ *   c: a dot in the corner, the change in the tooltip.
+ */
+type Cue = "a" | "b" | "c";
+const CUE: Cue = (() => {
+  if (typeof location === "undefined") return "a";
+  const c = new URLSearchParams(location.search).get("cue");
+  return c === "b" || c === "c" ? c : "a";
+})();
+
+const SAID_MARK: Record<Exclude<SandhiTone, 0>, string> = {
+  1: "ˉ",
+  2: "ˊ",
+  3: "ˇ",
+  4: "ˋ",
+  half3: "half ˇ",
+};
+
+function ShapeCell({ s, spoken }: { s: PinyinSyllable; spoken: SandhiTone }) {
+  const changed = spoken !== s.tone;
+  const colorTone = spoken === "half3" ? 3 : spoken;
+  const said = spoken === 0 ? "neutral" : SAID_MARK[spoken];
+  return (
+    <li
+      style={{ color: TONE_LINE_COLOR[colorTone] }}
+      className={changed ? "tm-changed" : undefined}
+      title={changed ? `Written ${markSyllable(s)}, said with ${said}` : undefined}
+    >
+      <span className="tm-spark">
+        {changed && CUE === "b" && s.tone !== 0 && (
+          <span className="tm-ghost" style={{ color: TONE_LINE_COLOR[s.tone] }}>
+            <ContourSpark tone={s.tone} width={44} height={22} />
+          </span>
+        )}
+        {spoken === 0 ? (
+          <span className="tm-neutral" aria-hidden="true">
+            ·
+          </span>
+        ) : (
+          <ContourSpark tone={spoken} width={44} height={22} />
+        )}
+        {changed && CUE === "c" && <span className="tm-dot" aria-hidden="true" />}
+      </span>
+      <span className="tm-shape-pinyin">{markSyllable(s)}</span>
+      <span className="tm-shape-zhuyin" lang="zh-Hant-TW">
+        {zhuyinSyllable(s)}
+      </span>
+      {changed && (
+        <span className={CUE === "a" ? "tm-said" : "tm-sr"}>said {said}</span>
+      )}
+    </li>
+  );
+}
+
+const EXAMPLES = ["hao3 jiu3 bu4 jian4", "ni3 hao3", "xie4xie5", "lv4 cha2", "Zhong1guo2", "nǐ hǎo"];
 
 /** The converter: numbered or marked pinyin in, marks, numbers and 注音 out. */
 function Converter() {
@@ -116,6 +175,8 @@ function Converter() {
   report.current ??= makeToolUsedReporter(captureGameEvent);
   const syllables = syllablesOf(input);
   const toNumbersMode = inputDirection(input) === "to-numbers";
+  const shown = syllables.slice(0, 40);
+  const spoken = phraseSandhiTones(shown.map((s) => ({ stem: s.base, tone: s.tone })));
   const change = (next: string) => {
     setInput(next);
     report.current?.(next);
@@ -182,25 +243,17 @@ function Converter() {
         {syllables.length > 0 && (
           <>
             <div className="tm-result-label tm-shapes-label">
-              Tone shape of each syllable
+              Spoken tone shape of each syllable
             </div>
-            <ul className="tm-shapes">
-              {syllables.slice(0, 40).map((s, i) => (
-                <li key={i} style={{ color: TONE_LINE_COLOR[s.tone] }}>
-                  {s.tone === 0 ? (
-                    <span className="tm-neutral" aria-hidden="true">
-                      ·
-                    </span>
-                  ) : (
-                    <ContourSpark tone={s.tone} width={44} height={22} />
-                  )}
-                  <span className="tm-shape-pinyin">{markSyllable(s)}</span>
-                  <span className="tm-shape-zhuyin" lang="zh-Hant-TW">
-                    {zhuyinSyllable(s)}
-                  </span>
-                </li>
+            <ul className={`tm-shapes tm-cue-${CUE}`}>
+              {shown.map((s, i) => (
+                <ShapeCell key={i} s={s} spoken={spoken[i]} />
               ))}
             </ul>
+            <p className="tm-shapes-note">
+              Shapes show the tone as it is said (tone changes like nǐ hǎo →
+              ní hǎo). The pinyin stays as written.
+            </p>
           </>
         )}
       </div>

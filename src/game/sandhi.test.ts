@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { sandhiTones, spokenTones, type SandhiWord } from "./sandhi.ts";
+import { phraseSandhiTones, sandhiTones, spokenTones, type SandhiWord } from "./sandhi.ts";
+
+describe("phraseSandhiTones (pinyin-only phrases)", () => {
+  const p = (s: string) =>
+    s.split(" ").map((x) => ({ stem: x.slice(0, -1), tone: Number(x.slice(-1)) as 0 | 1 | 2 | 3 | 4 }));
+  it.each([
+    ["hao3 jiu3 bu4 jian4", [2, "half3", 2, 4]],
+    ["ni3 hao3", [2, 3]],
+    ["yi1 ge4", [2, 4]],
+    ["yi1 tian1", [4, 1]],
+    ["bu4 yao4", [2, 4]],
+    ["bu4 hao3", [4, 3]],
+    ["zhan3 lan3 guan3", [2, 2, 3]],
+    ["hao3 ma0", ["half3", 0]],
+    ["ma1", [1]],
+  ] as const)("%s", (input, expected) => {
+    expect(phraseSandhiTones(p(input))).toEqual([...expected]);
+  });
+});
 
 function w(hanzi: string, pinyin: string, tones: SandhiWord["tones"]): SandhiWord {
   return { hanzi, pinyin, tones };
