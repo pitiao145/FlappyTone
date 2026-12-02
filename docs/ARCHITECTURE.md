@@ -243,9 +243,13 @@ One analytics consequence: **`landed` means "the game opened" (past the `/app` l
 
 **`VITE_CLIPS_BASE_URL` is the clips Worker's origin** (`https://clips.flappytone.com` in prod; `npm run dev` uses the same live Worker — there is no local Worker-in-the-loop dev flow; `npm run worker:dev` runs the Worker standalone against `.dev.vars`, not wired into Vite). Absent, every cue falls back to the synthetic sweep — a valid build, just an audibly worse one. Must be set in `.env.local` and in Vercel Production + Preview.
 
+**`npm run dev:api` = Vite in front, functions-only `vercel dev` behind** (`scripts/dev-api.sh`). Vite serves the app as in `npm run dev` (HTTPS, HMR, LAN); its `server.proxy` sends only `/api/*` to `vercel dev` on `127.0.0.1:3001` (`FT_API_PORT`). `vercel dev` runs with `-A vercel.dev.json` (framework off, no dev command), so it starts no second Vite. One origin for app and API, so localStorage (run outbox, streak) is not split. Ctrl+C stops both; if one dies the other stops too. Extra args go to Vite (`npm run dev:api -- --port 5190`).
+
 **`dev:api` sources `.env.local` itself**, because this repo's repo-style Vercel link means `vercel dev` doesn't pick up `.env.local` on its own — every function would see an empty `process.env` and 503. Values with spaces or `#` need quoting (shell sourcing, not a dotenv parser).
 
-**The two dev servers are mutually exclusive on TLS, deliberately.** `npm run dev` serves HTTPS (`basicSsl()`, needed for `getUserMedia` and for on-phone LAN testing); `vercel dev` proxies Vite over plain HTTP, so `dev:api` sets `FT_NO_SSL=1` to drop the plugin. Neither command exercises `api/` from a phone — use a Vercel preview deploy for that.
+**`api/` from a phone:** same Wi-Fi, open the `Network: https://<LAN-IP>:<port>/app` URL Vite prints. The phone talks only to Vite; the proxy runs on the Mac. The cert is self-signed: on iPhone Safari tap "Show Details" → "visit this website" once per IP/port. Email-code sign-in works on any origin; magic-link and Google sign-in return to that origin only if `https://<LAN-IP>:<port>/**` is in Supabase Auth → URL Configuration → Redirect URLs (otherwise they land on the Site URL).
+
+**`FT_NO_SSL=1`** drops `basicSsl()` (plain HTTP), for headless browser checks only.
 
 ## Landing page demo clips
 

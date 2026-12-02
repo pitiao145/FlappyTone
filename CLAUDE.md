@@ -69,7 +69,7 @@ React 19 + TypeScript + Vite. Canvas 2D. Web Audio (`AudioWorklet`). Plain CSS t
 
 ```bash
 npm run dev            # vite dev server, over HTTPS — use for anything not touching api/
-npm run dev:api        # vercel dev: the only way to exercise api/ (score submission)
+npm run dev:api        # Vite (HTTPS, LAN) + /api proxied to a functions-only vercel dev; the only way to run api/ locally
 npm run worker:dev     # wrangler dev, for workers/clips (the clips Worker) — separate toolchain, npm -w workers/clips
 npm run worker:deploy  # wrangler deploy — pushes workers/clips to clips.flappytone.com
 npm run worker:test    # workers/clips' own vitest suite (npm -w workers/clips test)
@@ -79,7 +79,7 @@ npm run typecheck
 npm run build           # also gates dev-tooling exclusion, see hard rule 7
 ```
 
-`npm run dev` is HTTPS; `npm run dev:api` (vercel dev, plain HTTP) is the only way to run `api/` locally. Env setup and quirks: ARCHITECTURE.md, "Dev environment". `npm run` lists every script.
+Both are HTTPS and reachable from a phone on the LAN. Env setup and quirks: ARCHITECTURE.md, "Dev environment". `npm run` lists every script.
 
 ## Testing
 

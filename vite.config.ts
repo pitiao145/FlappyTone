@@ -11,13 +11,13 @@ import { dropDevFixtures } from './src/dev/dropDevFixtures.ts'
 // getUserMedia works when testing on a phone over the LAN — browsers
 // only allow mic access in a secure context.
 //
-// Except under `vercel dev` (npm run dev:api), which runs Vite as a child and
-// proxies it over plain HTTP: an HTTPS upstream behind that proxy fails with
-// ERR_SSL_PROTOCOL_ERROR before anything renders. Dropping the cert there
-// costs nothing on desktop, because `localhost` is already a secure context
-// and the mic works without TLS. The tradeoff is real but narrow: testing the
-// api/ functions *from a phone* is the one thing this cannot do.
-const underVercelDev = process.env.FT_NO_SSL === "1"
+// FT_NO_SSL=1 drops the cert (plain HTTP), for headless browser checks.
+const noSsl = process.env.FT_NO_SSL === "1"
+
+// npm run dev:api starts a functions-only `vercel dev` on this port
+// (scripts/dev-api.sh) and Vite proxies /api to it, so the app and the API
+// share one origin (one localStorage) and a phone on the LAN only needs Vite.
+const apiPort = process.env.FT_API_PORT
 
 export default defineConfig({
   // prerenderLanding writes the landing copy into index.html so a crawler (and
@@ -26,13 +26,16 @@ export default defineConfig({
   // rewrites in production, so a link never has to spell the .html filename.
   plugins: [
     react(),
-    ...(underVercelDev ? [] : [basicSsl()]),
+    ...(noSsl ? [] : [basicSsl()]),
     prerenderLanding(),
     prettyUrls(),
     dropDevFixtures(),
   ],
   // Reachable from the phone on the LAN, for on-device testing.
-  server: { host: true },
+  server: {
+    host: true,
+    proxy: apiPort ? { '/api': `http://127.0.0.1:${apiPort}` } : undefined,
+  },
   build: {
     rollupOptions: {
       input: {
