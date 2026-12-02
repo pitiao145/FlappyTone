@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { brand } from "../../brand.ts";
 import { toneName } from "../../site/toneNames.ts";
@@ -124,6 +124,19 @@ export function SkyLanding() {
       .then((mod) => setOverlay({ mod, mode }))
       .catch(() => go(cta, location, mode === "pairs" ? "pairs" : undefined));
   };
+  /**
+   * `/?demo` (or `?demo=pairs` / `?demo=drill`) opens the demo on load: a
+   * shareable link for launches (Product Hunt). The one URL-only exception
+   * to hard rule 13; the mic still waits for the demo's own start tap (rule 4).
+   */
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (!q.has("demo")) return;
+    const v = q.get("demo");
+    const mode: DemoMode = v === "pairs" || v === "drill" ? v : "game";
+    openDemo(mode, "url_demo", q.get("ref") ?? "url");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const logIn = () => capturePostHogEvent("landing_cta_clicked", { cta: "login", location: "hero" }, { instant: true });
 
   return (
