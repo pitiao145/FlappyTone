@@ -1473,9 +1473,10 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     if (!import.meta.env.DEV) return;
     const w = window as unknown as { __ftShots?: unknown };
     w.__ftShots = {
-      gameOver: (s: RunStats, goal?: CountedRunResult) => {
+      gameOver: (s: RunStats, goal?: CountedRunResult, coach?: CoachResult) => {
         setGameAlive(false);
         setStats(s);
+        setCoachResult(coach ?? null);
         setDailyGoal(goal ?? null);
         setScreen("gameover");
       },
