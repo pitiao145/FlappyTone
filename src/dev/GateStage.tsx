@@ -13,6 +13,7 @@ import { birdXFrac, type RunSnapshot } from "../game/run.ts";
 import type { CalibrationSettings } from "../game/settings.ts";
 import { classifyTone } from "../game/toneClassifier.ts";
 import { tuning } from "../game/tuning.ts";
+import { judgeAttempt } from "../game/coach.ts";
 import type { Word } from "../game/words.ts";
 import { BACKDROP, chaoToY, drawChaoGrid, drawPip } from "../render/scene.ts";
 import { drawGate } from "../render/world.ts";
@@ -272,6 +273,19 @@ export function GateStage({ word, settings, corridorWidth, showCitation = false 
             <dt>Tone accuracy</dt>
             <dd>{entry.toneAccuracy === null ? "n/a" : `${Math.round(entry.toneAccuracy * 100)}%`}</dd>
           </div>
+          {entry.coach && (
+            <div>
+              <dt>Coach zones (b/m/e Δchao)</dt>
+              <dd>
+                {entry.coach.deltas.map((d) => (d >= 0 ? "+" : "") + d.toFixed(2)).join(" / ")}{" "}
+                <span className="result-sub">
+                  {judgeAttempt(entry.coach.deltas, entry.tone, entry.speechStyle)
+                    .map((v) => `${v.zone} too ${v.dir}`)
+                    .join(", ") || "all OK"}
+                </span>
+              </dd>
+            </div>
+          )}
           {recognized && (
             <div>
               <dt>Recognised as</dt>

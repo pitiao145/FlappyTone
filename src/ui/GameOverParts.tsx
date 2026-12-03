@@ -6,6 +6,8 @@ import {
   type ToneBreakdownEntry,
 } from "../game/scoring.ts";
 import { ToneMarkIcon, TONE_SHORT_LABEL } from "./toneIcons.tsx";
+import type { CoachResult } from "../game/coach.ts";
+import { coachCue, coachHeadline } from "../game/coachCopy.ts";
 
 /**
  * Parts of the game-over screen shared by the real `GameOver` and the
@@ -93,6 +95,74 @@ export function CoachCard({
       </h3>
       <p className="go-coach-body">{takeaway(breakdown)}</p>
       {children}
+    </section>
+  );
+}
+
+/** Brief 59: the three fits of card C, for Pierre to pick. */
+export type CoachCardVariant = "steps" | "line" | "compact";
+
+/**
+ * Brief 59, game over direction C: the habit holding the player back and a
+ * 3-step fix (hear it → practise 5 words → beat N%). Replaces `CoachCard` in
+ * place, no taller than it. Falls back to `takeaway()` when no zone verdict
+ * cleared the bar.
+ */
+export function CoachFixCard({
+  coach,
+  breakdown,
+  variant = "line",
+  onStart,
+}: {
+  coach: CoachResult & { tone: NonNullable<CoachResult["tone"]> };
+  breakdown: ToneBreakdownEntry[];
+  variant?: CoachCardVariant;
+  onStart: () => void;
+}) {
+  const tone = coach.tone;
+  const pct = coach.pct ?? 0;
+  const target = Math.min(100, pct + 10);
+  const words = Math.max(1, coach.words.length);
+  const cue = coachCue(tone, coach.habit) ?? takeaway(breakdown);
+  const before = coach.before && coach.before.tone === tone ? coach.before : null;
+  const moved = coach.before ? coach.perTone[coach.before.tone - 1]?.pct : null;
+  return (
+    <section className={`go-card go-coach go-coach-c go-coach-${variant}`}>
+      <div className="go-coach-head">
+        <span className="go-coach-mark">
+          <ToneMarkIcon tone={tone} className="go-coach-icon" />
+        </span>
+        <span className="go-coach-eyebrow">Coach · fix first</span>
+        {coach.before && moved != null && (
+          <span className="go-coach-delta">
+            T{coach.before.tone}: {coach.before.pct}% → {moved}%
+          </span>
+        )}
+      </div>
+      <h3 className="go-coach-title">{coachHeadline(tone, coach.habit)}</h3>
+      {variant !== "compact" && <p className="go-coach-body">{cue}</p>}
+      {variant === "steps" && (
+        <ol className="go-coach-steps">
+          <li>Hear it</li>
+          <li>Practise {words} {words === 1 ? "word" : "words"}</li>
+          <li>Beat {before ? before.pct : pct}%</li>
+        </ol>
+      )}
+      {variant === "line" && (
+        <p className="go-coach-stepline">
+          Hear it → practise {words} {words === 1 ? "word" : "words"} → beat {pct}%
+        </p>
+      )}
+      <div className="go-coach-actions">
+        <button type="button" className="go-btn-primary" onClick={onStart}>
+          Start the fix
+        </button>
+        {variant === "compact" && (
+          <span className="go-coach-stepline">
+            {words} {words === 1 ? "word" : "words"} · beat {pct}% → {target}%
+          </span>
+        )}
+      </div>
     </section>
   );
 }

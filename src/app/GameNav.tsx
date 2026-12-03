@@ -1,6 +1,11 @@
 import { SITE_HREF } from "../ui/appLink.ts";
 
-export type NavTab = "play" | "toneder" | "visualiser" | "progress" | "profile" | "settings";
+/**
+ * Brief 59: five tabs (Play · Coach · Visualiser · Progress · Profile).
+ * "toneder" and "settings" stay navigation targets (TONEder from Play,
+ * Settings from Profile), with no tab of their own.
+ */
+export type NavTab = "play" | "coach" | "toneder" | "visualiser" | "progress" | "profile" | "settings";
 
 interface Props {
   active: NavTab;
@@ -31,7 +36,7 @@ function IconVisualiser() {
 }
 
 /** Two stacked cards, the front one tilted: a swipe deck. */
-function IconToneder() {
+export function IconToneder() {
   return (
     <svg className="game-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
       <rect x="4" y="5" width="11" height="15" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -46,6 +51,22 @@ function IconToneder() {
         stroke="currentColor"
         strokeWidth="2"
       />
+    </svg>
+  );
+}
+
+/** A whistle-free coach: a speech bubble with a check. */
+function IconCoach() {
+  return (
+    <svg className="game-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4 5h16v11H10l-5 4v-4H4z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 10.5l2.5 2.5 4.5-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -81,7 +102,7 @@ function IconProfile() {
 }
 
 /** Traced from `src/ui/icons/gear.svg`. */
-function IconSettings() {
+export function IconSettings() {
   return (
     <svg className="game-nav-icon" viewBox="0 0 256 256" aria-hidden="true">
       <circle
@@ -113,11 +134,10 @@ const ITEMS: {
   soon?: boolean;
 }[] = [
   { tab: "play", label: "Play", icon: IconPlay },
-  { tab: "toneder", label: "TONEder", icon: IconToneder },
+  { tab: "coach", label: "Coach", icon: IconCoach },
   { tab: "visualiser", label: "Visualiser", icon: IconVisualiser },
   { tab: "progress", label: "Progress", icon: IconProgress },
   { tab: "profile", label: "Profile", icon: IconProfile },
-  { tab: "settings", label: "Settings", icon: IconSettings },
 ];
 
 /**

@@ -555,7 +555,17 @@ export type AnalyticsEvent =
        * first visit; absent otherwise.
        */
       arrivalTarget?: string;
+      /** Brief 59: what opened the visualiser ("coach" = the coach's practise flow). */
+      source?: "coach" | "nav" | "gameover" | "tool";
     }
+  /** Brief 59: the game over coach card rendered (tone + the habit's zone, "none" when it fell back). */
+  | { type: "coach_shown"; tone: number; zone: "beginning" | "middle" | "end" | "whole" | "none"; dir: "high" | "low" | "none" }
+  /** Brief 59: "Start the fix" (or the Coach tab's button) opened practise. */
+  | { type: "coach_practise_started"; tone: number; from: "gameover" | "coach_tab"; words: number }
+  /** Brief 59: a practise word reached 3 tries in the zone. */
+  | { type: "coach_word_done"; tone: number; tries: number }
+  /** Brief 59: the practise flow's "Play a tone-N drill". */
+  | { type: "coach_fix_drill_started"; tone: number }
   /**
    * A "what's new" banner in the game (the landing page's banner sends its own
    * `landing_cta_clicked`). `shown` once per mount while visible.
@@ -731,6 +741,7 @@ export type TrackedScreen =
   | "visualiser"
   | "progress"
   | "profile"
+  | "coach"
   | "resetPassword"
   | "toneder"
   /** Brief 50: the quick start's voice choice and the Settings tuner. */
@@ -784,6 +795,10 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   run_end: true,
   cue_fallback: true,
   visualiser_session: true,
+  coach_shown: true,
+  coach_practise_started: true,
+  coach_word_done: true,
+  coach_fix_drill_started: true,
   landed: true,
   share_clicked: true,
   challenge_landed: true,

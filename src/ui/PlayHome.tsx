@@ -26,6 +26,8 @@ interface Props {
   onStart: (intent: PlayIntent) => void;
   /** Opens the Modes picker. No mic needed — only starting a run there does. */
   onModes: () => void;
+  /** Brief 59: TONEder moved off the nav, next to Modes. */
+  onToneder?: () => void;
   /** Matches the size Game/Calibration will actually open at — see GameApp's computeCanvasSize. */
   canvasWidth: number;
   canvasHeight: number;
@@ -52,6 +54,7 @@ export function PlayHome({
   error: externalError,
   onStart,
   onModes,
+  onToneder,
   canvasWidth,
   canvasHeight,
   challengeScore,
@@ -104,9 +107,12 @@ export function PlayHome({
             <button className="primary" onClick={() => onStart("game")}>
               Play
             </button>
-            <button onClick={onModes}>
-              Modes
-            </button>
+            <div className="playhome-row">
+              <button onClick={onModes}>
+                Modes
+              </button>
+              {onToneder && <button onClick={onToneder}>TONEder</button>}
+            </div>
             <button onClick={() => onStart("tutorial")}>Tutorial</button>
           </div>
           {error && <p className="error">{error}</p>}

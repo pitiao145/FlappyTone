@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { levelFor, playerXpFrom, runXp } from "../game/xp.ts";
 import { streakStatus } from "../game/streak.ts";
 import {
@@ -39,7 +39,8 @@ import { useTier } from "../data/tier.ts";
 import type { AnalyticsEvent } from "../analytics/session.ts";
 import { saveSettings, type CalibrationSettings } from "../game/settings.ts";
 import type { RangeHalves } from "../pitch/calibration.ts";
-import { CoachCard, GameOverHeader, weakestTone } from "./GameOverParts.tsx";
+import { CoachCard, CoachFixCard, GameOverHeader, weakestTone, type CoachCardVariant } from "./GameOverParts.tsx";
+import type { CoachResult } from "../game/coach.ts";
 import { ShareIcon } from "./icons.tsx";
 import { renderShareCard } from "../share/renderCard.ts";
 import { downloadShareCard, shareRunResult } from "../share/share.ts";
@@ -81,6 +82,12 @@ interface Props {
   onEarlyBird?: (feature: string) => void;
   /** Opens Progress at the tone accuracy card (the weekly line's CTA). */
   onToneStats?: () => void;
+  /** Brief 59: this run's coach read. Absent: the old coach card. */
+  coach?: CoachResult | null;
+  /** Brief 59: "Start the fix" → the coach's practise in the visualiser. */
+  onStartFix?: () => void;
+  /** Brief 59: which fit of card C (Pierre picks one). */
+  coachVariant?: CoachCardVariant;
 }
 
 export function GameOver({
@@ -99,6 +106,9 @@ export function GameOver({
   dailyGoal = null,
   onEarlyBird,
   onToneStats,
+  coach = null,
+  onStartFix,
+  coachVariant = "line",
 }: Props) {
   const breakdown = toneBreakdown(stats);
   const tier = useTier();
@@ -180,6 +190,18 @@ export function GameOver({
 
   /** The coach card's weak tone (`weakestTone`); null hides the card. */
   const weakest = useMemo(() => weakestTone(breakdown), [breakdown]);
+  // Brief 59: one `coach_shown` per game over.
+  const coachShownRef = useRef(false);
+  useEffect(() => {
+    if (coachShownRef.current || !coach?.tone || !onStartFix) return;
+    coachShownRef.current = true;
+    track({
+      type: "coach_shown",
+      tone: coach.tone,
+      zone: coach.habit?.zone ?? "none",
+      dir: coach.habit?.dir ?? "none",
+    });
+  }, [coach, onStartFix]);
 
   /**
    * Read once on mount, same rationale as `history` above: GameApp's
@@ -569,7 +591,14 @@ export function GameOver({
       <div className="go-grid">
         {/* ---- 3. coach card */}
         <div className="go-col">
-          {weakest && (
+          {weakest && coach?.tone && onStartFix ? (
+            <CoachFixCard
+              coach={{ ...coach, tone: coach.tone }}
+              breakdown={breakdown}
+              variant={coachVariant}
+              onStart={onStartFix}
+            />
+          ) : weakest && (
             <CoachCard weakest={weakest} breakdown={breakdown}>
               <button type="button" className="go-btn-primary" onClick={onVisualiser}>
                 Practise in visualiser →
