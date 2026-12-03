@@ -98,6 +98,10 @@ const GROUPS: Array<{ title: string; note: string; knobs: Knob[] }> = [
         help: "An attempt moving less than this on a moving tone scores near 0, whatever its correlation." },
       { key: "toneAccFlatAttemptMax", label: "flat attempt max", min: 0, max: 0.5, step: 0.01,
         help: "The most a near-flat attempt on a moving tone can score." },
+      { key: "coachZoneTolChao", label: "coach zone tolerance", min: 0.2, max: 1.5, step: 0.05,
+        help: "Brief 59: a zone (beginning/middle/end) further than this from the reference is too high / too low." },
+      { key: "coachLevelTolChao", label: "coach T1 level tolerance", min: 0.2, max: 1.5, step: 0.05,
+        help: "Brief 59: Tone 1 is judged as one level; further than this (whole line, or the end) is too high / too low." },
     ],
   },
   {
