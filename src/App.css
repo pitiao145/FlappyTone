@@ -11683,3 +11683,61 @@ button.switch-track.switch-on {
 .coach-trend-main {
   text-align: left;
 }
+
+/* brief 59: coach word chips, over the global button styles */
+.coach-practise .coach-word {
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.coach-practise .coach-word.active {
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.coach-word-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+@media (max-width: 719px) {
+  /* Inset from the screen edges, like the cards elsewhere. */
+  .coach-practise-mobile {
+    margin-inline: var(--space-3);
+  }
+
+  /* All words on one row, equal widths: hanzi on top, pinyin · score under. */
+  .coach-practise .coach-practise-words {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .coach-practise .coach-word {
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+    padding: 4px 2px;
+  }
+
+  .coach-practise .coach-word-hanzi {
+    font-size: var(--text-lg);
+    line-height: 1.15;
+  }
+
+  .coach-word-meta {
+    flex-direction: row;
+    gap: 3px;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .coach-practise .coach-word-pinyin,
+  .coach-practise .coach-word-score {
+    font-size: 0.68rem;
+  }
+}

@@ -99,8 +99,10 @@ export function CoachPractisePanel({
               aria-label={`${w.hanzi} ${w.pinyin}, ${h} of ${TRIES_TO_DONE} good tries`}
             >
               <span className="coach-word-hanzi">{w.hanzi}</span>
-              <span className="coach-word-pinyin">{w.pinyin}</span>
-              <span className="coach-word-score">{done ? "✓" : `${h}/${TRIES_TO_DONE}`}</span>
+              <span className="coach-word-meta">
+                <span className="coach-word-pinyin">{w.pinyin}</span>{" "}
+                <span className="coach-word-score">{done ? "✓" : `${h}/${TRIES_TO_DONE}`}</span>
+              </span>
             </button>
           );
         })}
