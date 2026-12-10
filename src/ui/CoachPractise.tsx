@@ -3,6 +3,7 @@ import type { Direction, Habit, ZoneKey } from "../game/coach.ts";
 import { coachCue, coachHeadline, habitWhy, zoneName } from "../game/coachCopy.ts";
 import type { Word } from "../game/words.ts";
 import { ToneMarkIcon } from "./toneIcons.tsx";
+import { toneName } from "../site/toneNames.ts";
 
 /** Brief 59: what "Start the fix" hands the visualiser. */
 export interface CoachPlan {
@@ -116,7 +117,7 @@ export function CoachPractisePanel({
             <strong>All {words.length} words done.</strong> Now try it at game speed.
           </p>
           <button type="button" className="go-btn-primary" onClick={onDrill}>
-            Play a Tone {plan.tone} drill
+            Play a {toneName(plan.tone)} drill
           </button>
         </div>
       ) : current ? (

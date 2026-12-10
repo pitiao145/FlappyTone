@@ -98,6 +98,7 @@ Ground truth is the Praat scorecard: `npm run bench` scores Jane's 829 local cat
 - **Tune in the Lab, ship from the diff.** `npm run dev` → title → `lab`; "copy diff as TS" prints the fields that moved. A value that has not been flown is not tuned. After a tuning change, run the fixture tests and report which golden snapshots moved.
 - Ask before adding a dependency. Never push or deploy unless Pierre asks.
 - Public copy says "the bird" or FlappyTone, never "Pip", and does not name Jane ("our native speaker").
+- Player-facing copy names tones "first tone" … "fourth tone", never "Tone 3" or "T3": use `toneName()` (`src/site/toneNames.ts`). Full rule: `docs/BRAND.md` → "Copy rule: tone names".
 - When code changes behavior described in ARCHITECTURE.md or PRD.md, update that doc in the same commit. Keep this file short: add a line here only if every session needs it.
 
 ## Not built yet (current state, not limits)

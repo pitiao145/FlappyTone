@@ -136,7 +136,7 @@ export function CoachFixCard({
         <span className="go-coach-eyebrow">Coach · fix first</span>
         {coach.before && moved != null && (
           <span className="go-coach-delta">
-            T{coach.before.tone}: {Math.round(coach.before.pct)}% → {moved}%
+            {toneName(coach.before.tone, true)}: {Math.round(coach.before.pct)}% → {moved}%
           </span>
         )}
       </div>

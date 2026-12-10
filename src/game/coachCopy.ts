@@ -7,11 +7,12 @@
  */
 
 import type { Tone } from "./gates.ts";
+import { toneName } from "../site/toneNames.ts";
 import type { Direction, Habit, ZoneKey, ShapeMiss } from "./coach.ts";
 
 type CueKey = `${Tone}:${ZoneKey}:${Direction}`;
 
-/** The habit, short, for the headline: "Tone 4: it ends too high". */
+/** The habit, short, for the headline: "Fourth tone: it ends too high". */
 export const HABIT_SHORT: Partial<Record<CueKey, string>> = {
   "1:whole:low": "it sits too low",
   "1:whole:high": "it sits too high",
@@ -79,13 +80,13 @@ export function tryLine(missed: { zone: ZoneKey; dir: Direction } | null, n: num
 }
 
 /**
- * Headline: "Tone 4: it ends too high". Shorter than the brief's "Tone 4 is
+ * Headline: "Fourth tone: it ends too high". Shorter than the brief's "Tone 4 is
  * holding you back: …" so it fits one line at 390px and the card stays no
  * taller than the old one (measured 10 Dec 2026).
  */
 export function coachHeadline(tone: Tone, habit: Habit | null): string {
   const short = habit ? HABIT_SHORT[`${tone}:${habit.zone}:${habit.dir}`] : null;
-  return short ? `Tone ${tone}: ${short}` : `Tone ${tone} is holding you back`;
+  return short ? `${toneName(tone, true)}: ${short}` : `${toneName(tone, true)} is holding you back`;
 }
 
 /** The cue for a habit, or null (the card then falls back to `takeaway()`). */
@@ -127,14 +128,14 @@ export function shapeChip(shape: ShapeMiss): string {
 
 export function shapeLine(tone: Tone, shape: ShapeMiss): string {
   if (tone === 1) return "Keep it flat: hold one high note, no slide.";
-  if (tone === 3) return "That sounded like Tone 2. Go lower first, and only come back up a little.";
+  if (tone === 3) return "That sounded like a second tone. Go lower first, and only come back up a little.";
   if (tone === 2) {
     return shape === "wrongWay"
-      ? "That went down. Tone 2 goes up, like a surprised 'What?'"
+      ? "That went down. The second tone goes up, like a surprised 'What?'"
       : "That stayed too flat. Start in the middle and climb all the way to the top.";
   }
   return shape === "wrongWay"
-    ? "That went up. Tone 4 falls, like a firm 'No!'"
+    ? "That went up. The fourth tone falls, like a firm 'No!'"
     : "That stayed too flat. Start at the top and drop fast to the bottom.";
 }
 
@@ -148,13 +149,13 @@ export function zoneName(tone: Tone, zone: ZoneKey): string {
 }
 
 /**
- * Why this fix, from the run: "In your last run, 3 of 4 Tone 2 words went too
+ * Why this fix, from the run: "In your last run, 3 of 4 second tone words went too
  * high at the end." Null when no habit (the cue alone then).
  */
 export function habitWhy(tone: Tone, habit: Habit | null): string | null {
   if (!habit) return null;
   const how = habit.dir === "high" ? "too high" : "too low";
-  return `In your last run, ${habit.gates} of ${habit.of} Tone ${tone} words went ${how} ${zonePhrase(habit.zone)}.`;
+  return `In your last run, ${habit.gates} of ${habit.of} ${toneName(tone)} words went ${how} ${zonePhrase(habit.zone)}.`;
 }
 
 /** Where the "land here" marker goes, as a 0..1 span of the line. */
@@ -170,5 +171,5 @@ export function habitShort(tone: Tone, habit: { zone: ZoneKey; dir: Direction })
 /** Brief 60, Pro game over: one short line when this run fixed a habit. */
 export function fixedLine(tone: Tone, habit: { zone: ZoneKey; dir: Direction }): string {
   const h = habitShort(tone, habit);
-  return h ? `Fixed ✓ Tone ${tone}: "${h}" is gone` : `Fixed ✓ Tone ${tone}`;
+  return h ? `Fixed ✓ ${toneName(tone, true)}: "${h}" is gone` : `Fixed ✓ ${toneName(tone, true)}`;
 }

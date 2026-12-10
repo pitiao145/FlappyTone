@@ -6,6 +6,7 @@ import { fetchCoachHistory, uploadLocalCoachHistoryOnce, type CoachMemory } from
 import { useTier } from "../data/tier.ts";
 import { track } from "../analytics/client.ts";
 import { ToneMarkIcon } from "./toneIcons.tsx";
+import { toneName } from "../site/toneNames.ts";
 
 interface Props {
   /** Into practise with the last run's plan. */
@@ -94,7 +95,7 @@ function FreeCoach({
               {judged.map((t) => (
                 <li key={t.tone}>
                   <ToneMarkIcon tone={t.tone} className="go-coach-icon" />
-                  <strong>Tone {t.tone}</strong>
+                  <strong>{toneName(t.tone, true)}</strong>
                   <span className="coach-tone-pct">{Math.round(t.pct ?? 0)}%</span>
                   <span className="note">
                     {t.habit ? HABIT_SHORT[`${t.tone}:${t.habit.zone}:${t.habit.dir}`] : t.gates < 2 ? "not enough gates" : "no habit, nice"}
@@ -113,9 +114,9 @@ function FreeCoach({
         </div>
         <p className="note">With Pro, it remembers every run and tracks your habits over weeks.</p>
         <div className="coach-pro-blur" aria-hidden="true">
-          <span>T4 fall: 55% → 80%</span>
-          <span>T3 low: fixed ✓</span>
-          <span>T2 start: 3 weeks</span>
+          <span>Fourth tone fall: 55% → 80%</span>
+          <span>Third tone low: fixed ✓</span>
+          <span>Second tone start: 3 weeks</span>
         </div>
         <button type="button" className="go-subtle-link" onClick={onPricing}>
           See Pro →
@@ -137,7 +138,7 @@ function TrendRow({ trend }: { trend: ToneTrend }) {
       <ToneMarkIcon tone={tone} className="go-coach-icon" />
       <div className="coach-trend-main">
         <div className="coach-trend-top">
-          <strong>Tone {tone}</strong>
+          <strong>{toneName(tone, true)}</strong>
           <span className="coach-trend-pcts" title={pcts.map((p) => `${p}%`).join(" → ")}>
             {pcts.length > 1 ? `${first}% → ${last}%` : `${last}%`}
           </span>
