@@ -7,7 +7,7 @@ import {
 } from "../game/scoring.ts";
 import { ToneMarkIcon, TONE_SHORT_LABEL } from "./toneIcons.tsx";
 import type { CoachResult } from "../game/coach.ts";
-import { coachCue, coachHeadline } from "../game/coachCopy.ts";
+import { coachCue, coachHeadline, fixedLine } from "../game/coachCopy.ts";
 
 /**
  * Parts of the game-over screen shared by the real `GameOver` and the
@@ -126,6 +126,7 @@ export function CoachFixCard({
   const cue = coachCue(tone, coach.habit) ?? takeaway(breakdown);
   const movedRaw = coach.before ? coach.perTone[coach.before.tone - 1]?.pct : null;
   const moved = movedRaw == null ? null : Math.round(movedRaw);
+  const fixed = coach.fixed ? fixedLine(coach.fixed.tone, coach.fixed.habit) : null;
   return (
     <section className={`go-card go-coach go-coach-c go-coach-v-${variant}`}>
       <div className="go-coach-head">
@@ -140,7 +141,9 @@ export function CoachFixCard({
         )}
       </div>
       <h3 className="go-coach-title">{coachHeadline(tone, coach.habit)}</h3>
-      {variant !== "compact" && <p className="go-coach-body">{cue}</p>}
+      {/* Brief 60, Pro: a just-fixed habit takes the cue's line, so the card never grows. */}
+      {variant !== "compact" &&
+        (fixed ? <p className="go-coach-body go-coach-fixed">{fixed}</p> : <p className="go-coach-body">{cue}</p>)}
       {variant === "steps" && (
         <ol className="go-coach-steps">
           <li>Hear it</li>
@@ -157,7 +160,8 @@ export function CoachFixCard({
             Hear it → practise {words} → beat {pct}%
           </span>
         )}
-        {variant === "compact" && (
+        {variant === "compact" && fixed && <span className="go-coach-stepline go-coach-fixed">{fixed}</span>}
+        {variant === "compact" && !fixed && (
           <span className="go-coach-stepline">
             {words} {words === 1 ? "word" : "words"} · beat {pct}% → {target}%
           </span>

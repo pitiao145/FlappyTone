@@ -7,7 +7,8 @@ import { track, trackFirstSeoTouch, trackSpeechStyle } from "../analytics/client
 import { seoSource } from "../site/pageAnalytics.ts";
 import { detectInAppBrowser } from "../lib/inAppBrowser";
 import { InAppBrowserPrompt } from "../ui/InAppBrowserPrompt";
-import { useTier } from "../data/tier.ts";
+import { getTier, useTier } from "../data/tier.ts";
+import { postCoachRun, uploadLocalCoachHistoryOnce } from "../data/coachRuns.ts";
 import type { MicSurface, TrackedScreen } from "../analytics/session.ts";
 import { adoptInventory, inventorySpeaker, loadInventory } from "../audio/inventory";
 import { getPlayTicket, invalidatePlayTicket } from "../audio/clipToken";
@@ -76,7 +77,7 @@ import { Coach } from "../ui/Coach.tsx";
 import type { CoachPlan, PractiseState } from "../ui/CoachPractise.tsx";
 import { weakestTone, type CoachCardVariant } from "../ui/GameOverParts.tsx";
 import type { CoachResult } from "../game/coach.ts";
-import { appendCoachHistory, coachForRun, saveFix, saveLastCoach } from "../game/coachStore.ts";
+import { appendCoachHistory, coachForRun, habitJustFixed, loadCoachHistory, saveFix, saveLastCoach } from "../game/coachStore.ts";
 import { toneBreakdown } from "../game/scoring.ts";
 import { Progress } from "../ui/Progress.tsx";
 import { ResetPassword } from "../ui/ResetPassword.tsx";
@@ -393,6 +394,10 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   // can split by it even for players who never open Settings.
   useEffect(() => {
     trackSpeechStyle(effectiveSpeechStyle(tier));
+  }, [tier]);
+  // Brief 60: a Pro player's local coach history goes to the server once.
+  useEffect(() => {
+    if (tier === "pro") void uploadLocalCoachHistoryOnce();
   }, [tier]);
   // The note-from-Pierre card: the Play home asks the server whether this
   // player has a note (api/note.ts): a targeted note Pierre wrote for this
@@ -1172,9 +1177,12 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
       const breakdown = toneBreakdown(snap.stats);
       const weak = weakestTone(breakdown);
       const coach = coachForRun(snap.gateLog, breakdown, weak ? { tone: weak.tone, pct: weak.pct } : null);
+      // Brief 60, Pro: did this run fix a habit (gone 3 runs)? Read before appending.
+      if (getTier() === "pro") coach.fixed = habitJustFixed(loadCoachHistory(), coach);
       setCoachResult(coach);
       if (coach.tone !== null) saveLastCoach(coach);
       appendCoachHistory(coach);
+      void postCoachRun(coach);
     }
     if (challengeScoreState != null) {
       track({

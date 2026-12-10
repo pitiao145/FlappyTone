@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CoachToneLine, Habit } from "./coach.ts";
 import type { Tone } from "./gates.ts";
-import { toneTrends, type CoachHistoryEntry } from "./coachStore.ts";
+import { fixNext, habitJustFixed, toneTrends, type CoachHistoryEntry } from "./coachStore.ts";
 
 const end: Habit = { zone: "end", dir: "high", gates: 3, of: 4 };
 /** One run: tone 4 at `pct` with or without the habit; other tones unjudged. */
@@ -29,5 +29,47 @@ describe("toneTrends (Pro coach memory)", () => {
     const trends = toneTrends([run(50, end), run(60, null), run(65, null)]);
     expect(trends).toHaveLength(1);
     expect(trends[0].status).toEqual({ kind: "none" });
+  });
+});
+
+describe("fixNext (Pro: from the whole history)", () => {
+  const start: Habit = { zone: "beginning", dir: "low", gates: 2, of: 2 };
+  /** One run: tone 2 and tone 4 lines. */
+  const run2 = (t2: [number, Habit | null], t4: [number, Habit | null]): CoachHistoryEntry => ({
+    atMs: 0,
+    perTone: [
+      { tone: 1, pct: null, gates: 0, habit: null },
+      { tone: 2, pct: t2[0], gates: 3, habit: t2[1] },
+      { tone: 3, pct: null, gates: 0, habit: null },
+      { tone: 4, pct: t4[0], gates: 3, habit: t4[1] },
+    ],
+  });
+
+  it("a persistent habit beats a worse one-off in the last run", () => {
+    const h = [
+      run2([60, start], [90, null]),
+      run2([62, start], [88, null]),
+      run2([65, start], [92, null]),
+      run2([80, null], [30, end]), // the last run's weakest is tone 4, once
+    ];
+    expect(fixNext(h)).toEqual({ tone: 2, habit: start, runs: 3, of: 4 });
+  });
+
+  it("works with 1 run", () => {
+    expect(fixNext([run(55, end)])).toEqual({ tone: 4, habit: end, runs: 1, of: 1 });
+    expect(fixNext([run(90, null)])).toBeNull();
+  });
+
+  it("skips a habit already fixed (gone 3 runs)", () => {
+    expect(fixNext([run(50, end), run(70, null), run(75, null), run(80, null)])).toBeNull();
+  });
+});
+
+describe("habitJustFixed (Pro game over)", () => {
+  it("fires on the 3rd clean run, not before and not after", () => {
+    const h = [run(50, end), run(60, null), run(65, null)];
+    expect(habitJustFixed(h.slice(0, 2), h[2])).toBeNull();
+    expect(habitJustFixed(h, run(70, null))).toEqual({ tone: 4, habit: end });
+    expect(habitJustFixed([...h, run(70, null)], run(72, null))).toBeNull();
   });
 });

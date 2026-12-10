@@ -566,6 +566,10 @@ export type AnalyticsEvent =
   | { type: "coach_word_done"; tone: number; tries: number }
   /** Brief 59: the practise flow's "Play a tone-N drill". */
   | { type: "coach_fix_drill_started"; tone: number }
+  /** Brief 60: the Pro Coach tab's memory rendered (tones with a trend, runs remembered). */
+  | { type: "coach_pro_viewed"; tones: number; runs: number }
+  /** Brief 60: a Pro game over where a habit just turned "fixed" (gone 3 runs). */
+  | { type: "coach_habit_fixed"; tone: number; zone: "beginning" | "middle" | "end" | "whole" }
   /**
    * A "what's new" banner in the game (the landing page's banner sends its own
    * `landing_cta_clicked`). `shown` once per mount while visible.
@@ -799,6 +803,8 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   coach_practise_started: true,
   coach_word_done: true,
   coach_fix_drill_started: true,
+  coach_pro_viewed: true,
+  coach_habit_fixed: true,
   landed: true,
   share_clicked: true,
   challenge_landed: true,

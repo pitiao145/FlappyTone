@@ -161,3 +161,14 @@ export function habitWhy(tone: Tone, habit: Habit | null): string | null {
 export function zoneSpan(zone: ZoneKey): [number, number] {
   return zone === "beginning" ? [0, 1 / 3] : zone === "middle" ? [1 / 3, 2 / 3] : zone === "end" ? [2 / 3, 1] : [0, 1];
 }
+
+/** Brief 60, Pro: the habit as a short label, "" when there is no line for it. */
+export function habitShort(tone: Tone, habit: { zone: ZoneKey; dir: Direction }): string {
+  return HABIT_SHORT[`${tone}:${habit.zone}:${habit.dir}`] ?? "";
+}
+
+/** Brief 60, Pro game over: one short line when this run fixed a habit. */
+export function fixedLine(tone: Tone, habit: { zone: ZoneKey; dir: Direction }): string {
+  const h = habitShort(tone, habit);
+  return h ? `Fixed ✓ Tone ${tone}: "${h}" is gone` : `Fixed ✓ Tone ${tone}`;
+}

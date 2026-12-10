@@ -201,6 +201,8 @@ export function GameOver({
       zone: coach.habit?.zone ?? "none",
       dir: coach.habit?.dir ?? "none",
     });
+    // Brief 60, Pro: this run fixed a habit.
+    if (coach.fixed) track({ type: "coach_habit_fixed", tone: coach.fixed.tone, zone: coach.fixed.habit.zone });
   }, [coach, onStartFix]);
 
   /**

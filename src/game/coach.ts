@@ -227,6 +227,8 @@ export interface CoachResult {
   perTone: CoachToneLine[];
   /** Set by the practise flow: the tone's % before the fix, shown on the next game over. */
   before?: { tone: Tone; pct: number } | null;
+  /** Brief 60, Pro: a habit this run just fixed (gone 3 runs), for one line on the game over card. */
+  fixed?: { tone: Tone; habit: Habit } | null;
 }
 
 const MAX_WORDS = 5;

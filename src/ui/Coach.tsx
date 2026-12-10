@@ -1,8 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CoachResult } from "../game/coach.ts";
-import { coachCue, coachHeadline, HABIT_SHORT } from "../game/coachCopy.ts";
-import { loadCoachHistory, loadLastCoach, toneTrends, type ToneTrend } from "../game/coachStore.ts";
+import { coachCue, coachHeadline, habitShort, HABIT_SHORT } from "../game/coachCopy.ts";
+import { fixNext, loadLastCoach, toneTrends, type CoachHistoryEntry, type FixNext, type ToneTrend } from "../game/coachStore.ts";
+import { fetchCoachHistory, uploadLocalCoachHistoryOnce, type CoachMemory } from "../data/coachRuns.ts";
 import { useTier } from "../data/tier.ts";
+import { track } from "../analytics/client.ts";
 import { ToneMarkIcon } from "./toneIcons.tsx";
 
 interface Props {
@@ -23,15 +25,34 @@ export function Coach({ onStartFix, onPlay, onPricing }: Props) {
   const coach = useMemo(() => loadLastCoach(), []);
   const judged = coach?.perTone.filter((t) => t.pct !== null) ?? [];
   const isPro = useTier() === "pro";
-  // Runs from before the memory existed: the last run alone is a start.
-  const history = useMemo(() => {
-    const h = loadCoachHistory();
-    return h.length > 0 ? h : coach ? [{ atMs: coach.atMs, perTone: coach.perTone }] : [];
-  }, [coach]);
-  const trends = useMemo(() => toneTrends(history), [history]);
   return (
     <div className="screen profile-screen coach-screen">
       <p className="profile-hero-eyebrow">COACH</p>
+      {isPro ? (
+        <ProCoach last={coach} onStartFix={onStartFix} onPlay={onPlay} />
+      ) : (
+        <FreeCoach coach={coach} judged={judged} onStartFix={onStartFix} onPlay={onPlay} onPricing={onPricing} />
+      )}
+    </div>
+  );
+}
+
+/** The free tab, exactly as brief 59 shipped it. */
+function FreeCoach({
+  coach,
+  judged,
+  onStartFix,
+  onPlay,
+  onPricing,
+}: {
+  coach: CoachResult | null;
+  judged: CoachResult["perTone"];
+  onStartFix: (coach: CoachResult) => void;
+  onPlay: () => void;
+  onPricing: () => void;
+}) {
+  return (
+    <>
       {!coach || coach.tone === null ? (
         <section className="progress-card coach-empty">
           <h3>Your coach is ready</h3>
@@ -85,28 +106,6 @@ export function Coach({ onStartFix, onPlay, onPricing }: Props) {
         </>
       )}
 
-      {isPro ? (
-        <section className="progress-card coach-pro-memory">
-          <div className="progress-card-header">
-            <h3>Your habits over time</h3>
-            <span className="badge">PRO</span>
-          </div>
-          {trends.length === 0 ? (
-            <p className="note">Play a run: your coach starts remembering from there.</p>
-          ) : (
-            <>
-              <p className="note">
-                Your coach remembers {history.length} {history.length === 1 ? "run" : "runs"} on this device.
-              </p>
-              <ul className="coach-trend-list">
-                {trends.map((t) => (
-                  <TrendRow key={t.tone} trend={t} />
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      ) : (
       <section className="progress-card coach-pro">
         <div className="progress-card-header">
           <h3>Your coach forgets after each run</h3>
@@ -122,8 +121,7 @@ export function Coach({ onStartFix, onPlay, onPricing }: Props) {
           See Pro →
         </button>
       </section>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -133,15 +131,16 @@ function TrendRow({ trend }: { trend: ToneTrend }) {
   const first = pcts[0];
   const last = pcts[pcts.length - 1];
   const delta = pcts.length > 1 ? last - first : null;
-  const habitText = (h: { zone: string; dir: string }) =>
-    HABIT_SHORT[`${tone}:${h.zone}:${h.dir}` as keyof typeof HABIT_SHORT] ?? "";
+  const habitText = (h: Parameters<typeof habitShort>[1]) => habitShort(tone, h);
   return (
     <li className="coach-trend">
       <ToneMarkIcon tone={tone} className="go-coach-icon" />
       <div className="coach-trend-main">
         <div className="coach-trend-top">
           <strong>Tone {tone}</strong>
-          <span className="coach-trend-pcts">{pcts.map((p) => `${p}%`).join(" → ")}</span>
+          <span className="coach-trend-pcts" title={pcts.map((p) => `${p}%`).join(" → ")}>
+            {pcts.length > 1 ? `${first}% → ${last}%` : `${last}%`}
+          </span>
           {delta !== null && delta !== 0 && (
             <span className={delta > 0 ? "coach-trend-delta up" : "coach-trend-delta down"}>
               {delta > 0 ? "+" : ""}
@@ -158,5 +157,138 @@ function TrendRow({ trend }: { trend: ToneTrend }) {
         </span>
       </div>
     </li>
+  );
+}
+
+/**
+ * Pro (brief 60): the coach that remembers every run, on every device. Reads
+ * the server memory (last ~60 runs); on failure, this device's history.
+ */
+function ProCoach({
+  last,
+  onStartFix,
+  onPlay,
+}: {
+  last: CoachResult | null;
+  onStartFix: (coach: CoachResult) => void;
+  onPlay: () => void;
+}) {
+  const [memory, setMemory] = useState<CoachMemory | null>(null);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      await uploadLocalCoachHistoryOnce();
+      const m = await fetchCoachHistory();
+      if (live) setMemory(m);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  // Runs from before any memory existed: the last run alone is a start.
+  const runs: CoachHistoryEntry[] = useMemo(() => {
+    const h = memory?.runs ?? [];
+    return h.length > 0 ? h : last ? [{ atMs: last.atMs, perTone: last.perTone }] : [];
+  }, [memory, last]);
+  const trends = useMemo(() => toneTrends(runs), [runs]);
+  const next = useMemo(() => fixNext(runs), [runs]);
+  const viewedRef = useRef(false);
+  useEffect(() => {
+    if (!memory || viewedRef.current) return;
+    viewedRef.current = true;
+    track({ type: "coach_pro_viewed", tones: trends.length, runs: runs.length });
+  }, [memory, trends.length, runs.length]);
+
+  if (!memory) return <p className="note coach-based-on">Loading your coach…</p>;
+  if (trends.length === 0) {
+    return (
+      <section className="progress-card coach-empty">
+        <h3>Your coach is ready</h3>
+        <p className="note">Play one run. Your coach remembers every run from there, on every device.</p>
+        <button type="button" className="primary" onClick={onPlay}>
+          Play a run
+        </button>
+      </section>
+    );
+  }
+  return (
+    <>
+      <p className="note coach-based-on">
+        Based on your last {runs.length} {runs.length === 1 ? "run" : "runs"}
+        {memory.source === "local" ? " on this device" : ""}
+      </p>
+      {next ? (
+        <FixNextCard next={next} last={last} onStartFix={onStartFix} />
+      ) : (
+        <section className="go-card go-coach coach-fix">
+          <div className="go-coach-head">
+            <span className="go-coach-eyebrow">Fix next</span>
+          </div>
+          <h3 className="go-coach-title">No habit left to fix. Nice.</h3>
+          <p className="go-coach-body">Keep flying: your coach watches every run.</p>
+        </section>
+      )}
+      <section className="progress-card coach-pro-memory">
+        <div className="progress-card-header">
+          <h3>Your habits over time</h3>
+          <span className="badge">PRO</span>
+        </div>
+        <ul className="coach-trend-list">
+          {trends.map((t) => (
+            <TrendRow key={t.tone} trend={t} />
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+/** Pro: the most persistent habit, with "Start the fix" into the practise flow. */
+function FixNextCard({
+  next,
+  last,
+  onStartFix,
+}: {
+  next: FixNext;
+  last: CoachResult | null;
+  onStartFix: (coach: CoachResult) => void;
+}) {
+  // Words come from the last run when it flew this tone's fix; else the
+  // practise flow opens without a word list.
+  const words = last?.tone === next.tone ? last.words : [];
+  const plan: CoachResult = {
+    atMs: last?.atMs ?? 0,
+    tone: next.tone,
+    pct: last?.perTone[next.tone - 1]?.pct ?? null,
+    habit: next.habit,
+    words,
+    perTone: last?.perTone ?? [],
+  };
+  const cue = coachCue(next.tone, next.habit);
+  return (
+    <section className="go-card go-coach coach-fix">
+      <div className="go-coach-head">
+        <ToneMarkIcon tone={next.tone} className="go-coach-icon" />
+        <span className="go-coach-eyebrow">Fix next</span>
+        <span className="go-coach-delta">
+          {next.runs} of last {next.of} {next.of === 1 ? "run" : "runs"}
+        </span>
+      </div>
+      <h3 className="go-coach-title">{coachHeadline(next.tone, next.habit)}</h3>
+      {cue && <p className="go-coach-body">{cue}</p>}
+      {words.length > 0 && (
+        <div className="coach-practise-words">
+          {words.map((w) => (
+            <span key={w.wordId} className="coach-word">
+              <span className="coach-word-hanzi">{w.hanzi}</span>
+              <span className="coach-word-pinyin">{w.pinyin}</span>
+            </span>
+          ))}
+        </div>
+      )}
+      <button type="button" className="go-btn-primary" onClick={() => onStartFix(plan)}>
+        Start the fix
+      </button>
+    </section>
   );
 }

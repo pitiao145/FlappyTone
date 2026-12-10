@@ -178,3 +178,109 @@ export function toneTrends(history: CoachHistoryEntry[]): ToneTrend[] {
     return [{ tone, pcts, status }];
   });
 }
+
+/** "Fix next" (Pro): the habit most persistent over the last runs. */
+export interface FixNext {
+  tone: Tone;
+  habit: Habit;
+  /** Runs (of the last `of` that judged this tone) that showed it. */
+  runs: number;
+  of: number;
+}
+
+/** How many recent runs "fix next" weighs. */
+const FIX_NEXT_RUNS = 10;
+
+/**
+ * Pro: the tone + habit to fix next, from the whole remembered history (last
+ * 10 runs), not just the last run. Score = runs that showed it × the mean
+ * miss on those runs (100 − that tone's %), so a habit seen 4 times beats a
+ * one-off, even a bad one-off. A habit already fixed (gone 3 runs) is skipped.
+ * Null when no habit was ever seen.
+ */
+export function fixNext(history: CoachHistoryEntry[]): FixNext | null {
+  const recent = history.slice(-FIX_NEXT_RUNS);
+  const fixed = new Set(
+    toneTrends(recent)
+      .filter((t) => t.status.kind === "fixed")
+      .map((t) => t.tone),
+  );
+  let best: (FixNext & { score: number; lastIdx: number }) | null = null;
+  for (const tone of [1, 2, 3, 4] as Tone[]) {
+    if (fixed.has(tone)) continue;
+    const lines = recent
+      .map((h, i) => ({ l: h.perTone[tone - 1], i }))
+      .filter((x): x is { l: CoachToneLine; i: number } => !!x.l && x.l.pct !== null);
+    const tally = new Map<string, { habit: Habit; runs: number; miss: number; lastIdx: number }>();
+    for (const { l, i } of lines) {
+      if (!l.habit) continue;
+      const key = `${l.habit.zone}:${l.habit.dir}`;
+      const t = tally.get(key) ?? { habit: l.habit, runs: 0, miss: 0, lastIdx: -1 };
+      t.runs += 1;
+      t.miss += 100 - (l.pct ?? 0);
+      t.lastIdx = i;
+      t.habit = l.habit;
+      tally.set(key, t);
+    }
+    for (const t of tally.values()) {
+      const score = t.runs * (t.miss / t.runs);
+      if (!best || score > best.score || (score === best.score && t.lastIdx > best.lastIdx)) {
+        best = { tone, habit: t.habit, runs: t.runs, of: lines.length, score, lastIdx: t.lastIdx };
+      }
+    }
+  }
+  return best ? { tone: best.tone, habit: best.habit, runs: best.runs, of: best.of } : null;
+}
+
+/**
+ * Pro game over: the habit this run just fixed (it is "fixed" now and was not
+ * before this run), or null. `before` is the history without this run.
+ */
+export function habitJustFixed(before: CoachHistoryEntry[], run: CoachHistoryEntry): { tone: Tone; habit: Habit } | null {
+  const was = new Map(toneTrends(before).map((t) => [t.tone, t.status.kind]));
+  for (const t of toneTrends([...before, run])) {
+    if (t.status.kind === "fixed" && was.get(t.tone) !== "fixed" && run.perTone[t.tone - 1]?.pct != null) {
+      return { tone: t.tone, habit: t.status.habit };
+    }
+  }
+  return null;
+}
+
+/** One `coach_runs` row as the client reads it. */
+export interface CoachRunRow {
+  run_at: string;
+  tone: number;
+  pct: number;
+  gates: number;
+  habit_zone: string | null;
+  habit_dir: string | null;
+  habit_gates: number | null;
+  habit_of: number | null;
+}
+
+/** Server rows (any order) → the history `toneTrends` reads, oldest first. */
+export function rowsToHistory(rows: CoachRunRow[]): CoachHistoryEntry[] {
+  const byRun = new Map<number, CoachHistoryEntry>();
+  for (const r of rows) {
+    const atMs = Date.parse(r.run_at);
+    if (!Number.isFinite(atMs) || r.tone < 1 || r.tone > 4) continue;
+    const tone = r.tone as Tone;
+    const entry =
+      byRun.get(atMs) ??
+      ({
+        atMs,
+        perTone: ([1, 2, 3, 4] as Tone[]).map((t): CoachToneLine => ({ tone: t, pct: null, gates: 0, habit: null })),
+      } satisfies CoachHistoryEntry);
+    entry.perTone[tone - 1] = {
+      tone,
+      pct: r.pct,
+      gates: r.gates,
+      habit:
+        r.habit_zone && r.habit_dir
+          ? { zone: r.habit_zone as Habit["zone"], dir: r.habit_dir as Habit["dir"], gates: r.habit_gates ?? 0, of: r.habit_of ?? 0 }
+          : null,
+    };
+    byRun.set(atMs, entry);
+  }
+  return [...byRun.values()].sort((a, b) => a.atMs - b.atMs);
+}

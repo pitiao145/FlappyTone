@@ -291,6 +291,53 @@ export type Database = {
         }
         Relationships: []
       }
+      coach_runs: {
+        Row: {
+          created_at: string
+          gates: number
+          habit_dir: string | null
+          habit_gates: number | null
+          habit_of: number | null
+          habit_zone: string | null
+          pct: number
+          run_at: string
+          tone: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          gates: number
+          habit_dir?: string | null
+          habit_gates?: number | null
+          habit_of?: number | null
+          habit_zone?: string | null
+          pct: number
+          run_at: string
+          tone: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          gates?: number
+          habit_dir?: string | null
+          habit_gates?: number | null
+          habit_of?: number | null
+          habit_zone?: string | null
+          pct?: number
+          run_at?: string
+          tone?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_tone_shapes: {
         Row: {
           count: number

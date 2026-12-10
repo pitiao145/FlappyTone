@@ -281,6 +281,8 @@ describe("APP_EVENT_TYPES", () => {
     "coach_practise_started",
     "coach_word_done",
     "coach_fix_drill_started",
+    "coach_pro_viewed",
+    "coach_habit_fixed",
     "landed",
     "share_clicked",
     "challenge_landed",
