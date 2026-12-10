@@ -124,10 +124,9 @@ export function CoachFixCard({
   const target = Math.min(100, pct + 10);
   const words = Math.max(1, coach.words.length);
   const cue = coachCue(tone, coach.habit) ?? takeaway(breakdown);
-  const before = coach.before && coach.before.tone === tone ? coach.before : null;
   const moved = coach.before ? coach.perTone[coach.before.tone - 1]?.pct : null;
   return (
-    <section className={`go-card go-coach go-coach-c go-coach-${variant}`}>
+    <section className={`go-card go-coach go-coach-c go-coach-v-${variant}`}>
       <div className="go-coach-head">
         <span className="go-coach-mark">
           <ToneMarkIcon tone={tone} className="go-coach-icon" />
@@ -144,19 +143,19 @@ export function CoachFixCard({
       {variant === "steps" && (
         <ol className="go-coach-steps">
           <li>Hear it</li>
-          <li>Practise {words} {words === 1 ? "word" : "words"}</li>
-          <li>Beat {before ? before.pct : pct}%</li>
+          <li>Practise {words}</li>
+          <li>Beat {pct}%</li>
         </ol>
-      )}
-      {variant === "line" && (
-        <p className="go-coach-stepline">
-          Hear it → practise {words} {words === 1 ? "word" : "words"} → beat {pct}%
-        </p>
       )}
       <div className="go-coach-actions">
         <button type="button" className="go-btn-primary" onClick={onStart}>
           Start the fix
         </button>
+        {variant === "line" && (
+          <span className="go-coach-stepline">
+            Hear it → practise {words} → beat {pct}%
+          </span>
+        )}
         {variant === "compact" && (
           <span className="go-coach-stepline">
             {words} {words === 1 ? "word" : "words"} · beat {pct}% → {target}%

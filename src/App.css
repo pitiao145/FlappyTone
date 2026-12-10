@@ -1751,7 +1751,8 @@
 .go-coach-steps li {
   counter-increment: coach-step;
   flex: 1;
-  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+  padding: 2px var(--space-1);
   border: 2px solid var(--ink);
   border-radius: var(--radius-sm);
   background: #fff;
@@ -1777,12 +1778,15 @@
   gap: var(--space-3);
 }
 
-.go-coach-compact .go-coach-actions {
+.go-coach-v-line .go-coach-actions,
+.go-coach-v-compact .go-coach-actions {
   justify-content: space-between;
 }
 
 .go-coach-c .go-btn-primary {
   margin-top: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .go-coach .go-subtle-link {

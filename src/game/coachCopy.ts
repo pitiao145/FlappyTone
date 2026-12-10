@@ -11,7 +11,7 @@ import type { Direction, Habit, ZoneKey } from "./coach.ts";
 
 type CueKey = `${Tone}:${ZoneKey}:${Direction}`;
 
-/** The habit, short, for the headline: "Tone 4 is holding you back: it ends too high". */
+/** The habit, short, for the headline: "Tone 4: it ends too high". */
 export const HABIT_SHORT: Partial<Record<CueKey, string>> = {
   "1:whole:low": "it sits too low",
   "1:whole:high": "it sits too high",
@@ -77,10 +77,14 @@ export function tryLine(missed: { zone: ZoneKey; dir: Direction } | null, n: num
   return `${TRY_AGAIN[missed.dir].replace(" there.", "")} ${ZONE_WORD[missed.zone]}`.trim() + ".";
 }
 
-/** Headline: "Tone 4 is holding you back: it ends too high". */
+/**
+ * Headline: "Tone 4: it ends too high". Shorter than the brief's "Tone 4 is
+ * holding you back: …" so it fits one line at 390px and the card stays no
+ * taller than the old one (measured 10 Dec 2026).
+ */
 export function coachHeadline(tone: Tone, habit: Habit | null): string {
   const short = habit ? HABIT_SHORT[`${tone}:${habit.zone}:${habit.dir}`] : null;
-  return short ? `Tone ${tone} is holding you back: ${short}` : `Tone ${tone} is holding you back`;
+  return short ? `Tone ${tone}: ${short}` : `Tone ${tone} is holding you back`;
 }
 
 /** The cue for a habit, or null (the card then falls back to `takeaway()`). */
