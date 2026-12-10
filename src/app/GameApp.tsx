@@ -73,7 +73,7 @@ import { armNote, checkNote, takeNoteCheck, type NoteCopy } from "../data/note.t
 import type { Tone } from "../game/gates.ts";
 import { Profile } from "../ui/Profile.tsx";
 import { Coach } from "../ui/Coach.tsx";
-import type { CoachPlan } from "../ui/CoachPractise.tsx";
+import type { CoachPlan, PractiseState } from "../ui/CoachPractise.tsx";
 import { weakestTone, type CoachCardVariant } from "../ui/GameOverParts.tsx";
 import type { CoachResult } from "../game/coach.ts";
 import { coachForRun, saveFix, saveLastCoach } from "../game/coachStore.ts";
@@ -934,6 +934,9 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     const saved = loadVoiceStart();
     return saved ? applyQuickStart(saved) : null;
   }, [settings, applyQuickStart]);
+  /** Dev shots (brief 59) call this from an effect set up earlier. */
+  const settingsOrQuickStartRef = useRef(settingsOrQuickStart);
+  settingsOrQuickStartRef.current = settingsOrQuickStart;
 
   const startPlay = useCallback(
     (intent: StartIntent, opts?: { drillTone?: Tone; pairCombo?: Tone[] | null }) => {
@@ -1101,6 +1104,8 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   const [coachResult, setCoachResult] = useState<CoachResult | null>(null);
   /** Brief 59: the practise plan the visualiser opens with; null = plain visualiser. */
   const [coachPlan, setCoachPlan] = useState<CoachPlan | null>(null);
+  /** Brief 59, dev shots only: a practise state to open on. */
+  const [coachInitial, setCoachInitial] = useState<PractiseState | null>(null);
   /** Brief 59: the visualiser visit's source, for `visualiser_session.source`. */
   const visualiserSourceRef = useRef<"coach" | "nav" | "gameover">("nav");
 
@@ -1480,6 +1485,15 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
         setDailyGoal(goal ?? null);
         setScreen("gameover");
       },
+      // Brief 59: the coach's practise screen without a mic (headless shots).
+      practise: (plan: CoachPlan, state?: PractiseState) => {
+        setGameAlive(false);
+        setSettings((s) => s ?? settingsOrQuickStartRef.current());
+        setCoachPlan(plan);
+        setCoachInitial(state ?? null);
+        setVisualiserMicReady(true);
+        setScreen("visualiser");
+      },
     };
     return () => {
       delete w.__ftShots;
@@ -1514,7 +1528,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   const startFix = useCallback(
     (coach: CoachResult, from: "gameover" | "coach_tab") => {
       if (coach.tone === null) return;
-      saveFix({ tone: coach.tone, pct: coach.pct ?? 0 });
+      saveFix({ tone: coach.tone, pct: Math.round(coach.pct ?? 0) });
       setCoachPlan({ tone: coach.tone, habit: coach.habit, wordIds: coach.words.map((w) => w.wordId) });
       visualiserSourceRef.current = "coach";
       track({ type: "coach_practise_started", tone: coach.tone, from, words: coach.words.length });
@@ -1694,6 +1708,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             onCheckVoice={() => openTunerFrom("visualiser")}
             key={coachPlan ? `coach-${coachPlan.tone}` : "plain"}
             coachPlan={coachPlan}
+            coachInitial={import.meta.env.DEV ? coachInitial : null}
             source={visualiserSourceRef.current}
             onCoachExit={() => setCoachPlan(null)}
             onCoachDrill={(tone) => {

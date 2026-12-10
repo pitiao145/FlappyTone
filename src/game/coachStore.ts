@@ -18,7 +18,15 @@ export function loadLastCoach(): CoachResult | null {
     const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as CoachResult;
-    return v && Array.isArray(v.perTone) ? v : null;
+    if (!v || !Array.isArray(v.perTone)) return null;
+    // Results saved before rounding existed: round them on load too.
+    const r = (n: number | null | undefined) => (n == null ? null : Math.round(n));
+    return {
+      ...v,
+      pct: r(v.pct),
+      perTone: v.perTone.map((t) => ({ ...t, pct: r(t.pct) })),
+      before: v.before ? { ...v.before, pct: Math.round(v.before.pct) } : v.before,
+    };
   } catch {
     return null;
   }
@@ -84,11 +92,16 @@ export function coachForRun(
   weak: { tone: Tone; pct: number } | null,
 ): CoachResult {
   const pctByTone: Partial<Record<Tone, number | null>> = {};
-  for (const b of breakdown) pctByTone[b.tone] = b.pct;
-  const result = coachRun(coachGatesOf(log, "textbook"), weak, pctByTone);
+  // Whole percents only: the coach is not that precise.
+  for (const b of breakdown) pctByTone[b.tone] = b.pct === null ? null : Math.round(b.pct);
+  const result = coachRun(
+    coachGatesOf(log, "textbook"),
+    weak ? { tone: weak.tone, pct: Math.round(weak.pct) } : null,
+    pctByTone,
+  );
   const fix = loadFix();
   if (fix && pctByTone[fix.tone] != null) {
-    result.before = { tone: fix.tone, pct: fix.pct };
+    result.before = { tone: fix.tone, pct: Math.round(fix.pct) };
     saveFix(null);
   }
   return result;

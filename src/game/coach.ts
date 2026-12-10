@@ -73,6 +73,12 @@ const JUDGED: Record<Tone, Zone[]> = {
   4: ["beginning", "end"],
 };
 
+/** The zones a tone is judged on (T1: its level, as one). For the per-try chips. */
+export function judgedZones(tone: Tone, style: SpeechStyle = "textbook"): ZoneKey[] {
+  if (tone === 1) return ["whole", "end"];
+  return JUDGED[tone].filter((z) => !(tone === 3 && style === "natural" && z === "end"));
+}
+
 const dirOf = (d: number, tol: number): Direction | null => (d > tol ? "high" : d < -tol ? "low" : null);
 
 /**

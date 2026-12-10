@@ -79,6 +79,12 @@ export interface VisualiserScene {
    * scoring never sees it. Set by Visualiser.tsx behind `import.meta.env.DEV`.
    */
   stretchToTarget?: boolean;
+  /**
+   * Brief 59, coach practise: the part of the target the player keeps
+   * missing (0..1 of the word's own clock), drawn bold on the line with a
+   * short label ("stop at the top"). Null = plain visualiser.
+   */
+  coachZone?: { from: number; to: number; label: string } | null;
 }
 
 /** Samples used to trace the target contour. */
@@ -157,6 +163,50 @@ export function drawVisualiser(
     : xFor(0, scene.spanMs, width);
   // Pass canvas width so drawPip picks the mobile height fraction below 720px.
   drawPip(ctx, height, scene.chao, dotX, 0, "flying", scene.voiced, performance.now(), Infinity, true, width);
+  if (scene.coachZone && head && scene.voiced) drawLiveGuide(ctx, width, height, scene, head.tMs, dotX);
+}
+
+/**
+ * Brief 59, coach practise: while the player speaks, a pill by the bird says
+ * which way to move right now: "↑ higher", "↓ lower" or "✓". It reads the
+ * target band at this moment of the word, so it teaches voice control live,
+ * not only after the try.
+ */
+function drawLiveGuide(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  scene: VisualiserScene,
+  tMs: number,
+  dotX: number,
+): void {
+  if (scene.tone === null) return;
+  const shape = targetShape(scene);
+  const durationMs = shape.durationS * 1000;
+  const t = tMs / durationMs;
+  if (t < 0 || t > 1) return;
+  const { tolChao, widenScale } = visualiserTolerance(scene.word ? scene.word.tones : [scene.tone], scene.corridor);
+  const band = targetBand(shape, tolChao, widenScale);
+  const b = band.reduce((best, x) => (Math.abs(x.t - t) < Math.abs(best.t - t) ? x : best), band[0]);
+  const off = scene.chao - b.centre;
+  const text = off > b.half ? "↓ lower" : off < -b.half ? "↑ higher" : "✓";
+  const good = text === "✓";
+  const fontPx = Math.max(13, Math.round(height * 0.026));
+  ctx.save();
+  ctx.font = `800 ${fontPx}px system-ui, sans-serif`;
+  const padX = fontPx * 0.6;
+  const w = ctx.measureText(text).width + padX * 2;
+  const h = fontPx * 1.7;
+  const y = chaoToY(scene.chao, height) - h - fontPx;
+  const x = Math.min(width - w - 4, Math.max(4, dotX - w / 2));
+  ctx.fillStyle = good ? rgba("good", 1) : rgba("danger", 0.92);
+  ctx.beginPath();
+  ctx.roundRect(x, Math.max(4, y), w, h, h / 2);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + padX, Math.max(4, y) + h / 2);
+  ctx.restore();
 }
 
 /**
@@ -203,6 +253,62 @@ function drawTarget(
     else ctx.lineTo(x, y);
   });
   ctx.stroke();
+  ctx.restore();
+  if (scene.coachZone) drawCoachZone(ctx, height, band, durationMs, xAt, scene.coachZone);
+}
+
+/**
+ * Brief 59: the zone the coach wants fixed, bold on the target line, with a
+ * label pill above it. On the same clock as the target, so it sits exactly
+ * on the part of the line it talks about.
+ */
+function drawCoachZone(
+  ctx: CanvasRenderingContext2D,
+  height: number,
+  band: readonly BandSample[],
+  durationMs: number,
+  xAt: (tMs: number) => number,
+  zone: { from: number; to: number; label: string },
+): void {
+  const inZone = band.filter((b) => b.t >= zone.from - 1e-6 && b.t <= zone.to + 1e-6);
+  if (inZone.length < 2) return;
+  ctx.save();
+  // A soft glow behind, then the bold line.
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [w, a] of [[16, 0.18], [6, 0.95]] as const) {
+    ctx.strokeStyle = rgba("accent", a);
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    inZone.forEach((b, i) => {
+      const x = xAt(b.t * durationMs);
+      const y = chaoToY(b.centre, height);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+  // The label sits by the bold part's middle, on the side its arrow points
+  // from: "↓ lower" above the line (come down to it), "↑ higher" below it.
+  const mid = inZone[Math.floor(inZone.length / 2)];
+  const midY = chaoToY(mid.centre, height);
+  const fontPx = Math.max(12, Math.round(height * 0.022));
+  ctx.font = `700 ${fontPx}px system-ui, sans-serif`;
+  const padX = fontPx * 0.7;
+  const w = ctx.measureText(zone.label).width + padX * 2;
+  const h = fontPx * 1.7;
+  const canvasW = ctx.canvas.width / (ctx.getTransform().a || 1);
+  const x = Math.min(canvasW - w - 4, Math.max(4, xAt(mid.t * durationMs) - w / 2));
+  const above = zone.label.startsWith("↓");
+  let y = above ? midY - h - 14 : midY + 14;
+  y = Math.min(height - h - 4, Math.max(4, y));
+  ctx.fillStyle = rgba("accent", 1);
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.textBaseline = "middle";
+  ctx.fillText(zone.label, x + padX, y + h / 2);
   ctx.restore();
 }
 

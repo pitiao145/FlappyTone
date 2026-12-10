@@ -60,8 +60,8 @@ export const TRY_GOOD = ["Yes, that's it!", "Good, again like that.", "Nice, tha
 
 /** After one practise try: the habit zone still missed, by direction. */
 export const TRY_AGAIN: Record<Direction, string> = {
-  high: "Better, a bit lower there.",
-  low: "Better, a bit higher there.",
+  high: "Not yet: a bit lower there.",
+  low: "Not yet: a bit higher there.",
 };
 
 const ZONE_WORD: Record<ZoneKey, string> = {
@@ -90,6 +90,43 @@ export function coachHeadline(tone: Tone, habit: Habit | null): string {
 /** The cue for a habit, or null (the card then falls back to `takeaway()`). */
 export function coachCue(tone: Tone, habit: Habit | null): string | null {
   return habit ? (CUE[`${tone}:${habit.zone}:${habit.dir}`] ?? null) : null;
+}
+
+/** The pill drawn on the target line, over the zone to fix. Short: it sits on the canvas. */
+export function zoneLabel(tone: Tone, habit: Habit): string {
+  if (habit.zone === "whole") return habit.dir === "low" ? "↑ higher, and flat" : "↓ a bit lower";
+  if (tone === 1) return habit.dir === "low" ? "↑ don't let it sag" : "↓ don't let it climb";
+  const special: Partial<Record<CueKey, string>> = {
+    "2:end:high": "↓ stop at the top",
+    "2:end:low": "↑ rise all the way",
+    "3:middle:high": "↓ go down here",
+    "4:end:high": "↓ drop all the way",
+    "4:beginning:low": "↑ start up here",
+  };
+  return special[`${tone}:${habit.zone}:${habit.dir}`] ?? (habit.dir === "high" ? "↓ lower here" : "↑ higher here");
+}
+
+/** "at the end", "in the middle"…, for sentences. */
+export function zonePhrase(zone: ZoneKey): string {
+  return zone === "whole" ? "the whole way" : ZONE_WORD[zone];
+}
+
+/** Chip names for the per-try read: Start · Middle · End. */
+export const ZONE_NAME: Record<ZoneKey, string> = {
+  beginning: "Start",
+  middle: "Middle",
+  end: "End",
+  whole: "Height",
+};
+
+/**
+ * Why this fix, from the run: "In your last run, 3 of 4 Tone 2 words went too
+ * high at the end." Null when no habit (the cue alone then).
+ */
+export function habitWhy(tone: Tone, habit: Habit | null): string | null {
+  if (!habit) return null;
+  const how = habit.dir === "high" ? "too high" : "too low";
+  return `In your last run, ${habit.gates} of ${habit.of} Tone ${tone} words went ${how} ${zonePhrase(habit.zone)}.`;
 }
 
 /** Where the "land here" marker goes, as a 0..1 span of the line. */

@@ -120,11 +120,12 @@ export function CoachFixCard({
   onStart: () => void;
 }) {
   const tone = coach.tone;
-  const pct = coach.pct ?? 0;
+  const pct = Math.round(coach.pct ?? 0);
   const target = Math.min(100, pct + 10);
   const words = Math.max(1, coach.words.length);
   const cue = coachCue(tone, coach.habit) ?? takeaway(breakdown);
-  const moved = coach.before ? coach.perTone[coach.before.tone - 1]?.pct : null;
+  const movedRaw = coach.before ? coach.perTone[coach.before.tone - 1]?.pct : null;
+  const moved = movedRaw == null ? null : Math.round(movedRaw);
   return (
     <section className={`go-card go-coach go-coach-c go-coach-v-${variant}`}>
       <div className="go-coach-head">
@@ -134,7 +135,7 @@ export function CoachFixCard({
         <span className="go-coach-eyebrow">Coach · fix first</span>
         {coach.before && moved != null && (
           <span className="go-coach-delta">
-            T{coach.before.tone}: {coach.before.pct}% → {moved}%
+            T{coach.before.tone}: {Math.round(coach.before.pct)}% → {moved}%
           </span>
         )}
       </div>

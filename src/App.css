@@ -11220,17 +11220,19 @@ button.switch-track.switch-on {
   color: var(--ink-muted);
 }
 
-/* ---- brief 59: coach practise panel over the visualiser */
+/* ---- brief 59: coach practise panel over the visualiser.
+   Mobile: above the canvas, compact. Desktop: the side panel's main card. */
 .coach-practise {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 2px solid var(--accent);
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--accent) 10%, #fff);
+  background: color-mix(in srgb, var(--accent) 8%, #fff);
   box-shadow: 4px 4px 0 var(--accent);
   text-align: left;
+  flex: 0 0 auto;
 }
 
 .coach-practise-head {
@@ -11239,9 +11241,19 @@ button.switch-track.switch-on {
   gap: var(--space-2);
 }
 
-.coach-practise-exit {
+.coach-practise-count {
   margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.coach-practise-exit {
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
   font-size: var(--text-lg);
   line-height: 1;
@@ -11252,50 +11264,61 @@ button.switch-track.switch-on {
 .coach-practise-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-base);
+  font-size: var(--text-lg);
   color: var(--ink);
 }
 
-.coach-practise-cue,
-.coach-practise-progress {
+.coach-practise-why {
   margin: 0;
   font-size: var(--text-xs);
   color: var(--ink-muted);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+}
+
+.coach-practise-cue {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .coach-practise-words {
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
+  padding-bottom: 2px;
 }
 
 .coach-word {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 52px;
+  gap: 1px;
+  min-width: 56px;
   padding: var(--space-1) var(--space-2);
   border: 2px solid var(--ink);
   border-radius: var(--radius-sm);
   background: #fff;
+  color: var(--ink);
   cursor: pointer;
+  font: inherit;
 }
 
 .coach-word.active {
   border-color: var(--accent);
-  box-shadow: 2px 2px 0 var(--accent);
+  box-shadow: 3px 3px 0 var(--accent);
 }
 
 .coach-word.done {
-  background: color-mix(in srgb, var(--accent) 25%, #fff);
+  background: color-mix(in srgb, var(--accent) 18%, #fff);
 }
 
 .coach-word-hanzi {
   font-size: var(--text-lg);
-  color: var(--ink);
+  line-height: 1.2;
 }
 
 .coach-word-pinyin {
@@ -11303,47 +11326,174 @@ button.switch-track.switch-on {
   color: var(--ink-muted);
 }
 
-.coach-dots {
-  display: inline-flex;
-  gap: 4px;
+.coach-word-score {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent);
 }
 
-.coach-dot {
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--accent);
-  border-radius: 50%;
+.coach-practise-now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.coach-dot.on {
-  background: var(--accent);
+.coach-practise-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink);
 }
 
-.coach-practise-drill {
-  align-self: center;
-}
-
-.coach-land {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-inline: 2px dashed var(--accent);
-}
-
-.coach-land-label {
-  position: absolute;
-  top: var(--space-2);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 2px var(--space-2);
+.coach-hear {
+  flex: 0 0 auto;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--ink);
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coach-practise-how {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.coach-try {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 8%, #fff);
+}
+
+.coach-try.good {
+  background: color-mix(in srgb, var(--accent) 16%, #fff);
+}
+
+.coach-try-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.coach-zone-chip {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
   font-size: var(--text-xs);
   font-weight: 700;
-  white-space: nowrap;
+}
+
+.coach-zone-chip.ok {
+  background: var(--accent);
+  color: #fff;
+}
+
+.coach-zone-chip.miss {
+  background: var(--danger);
+  color: #fff;
+}
+
+.coach-try-line {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.coach-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.coach-progress-bar {
+  flex: 0 0 72px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 18%, #fff);
+  overflow: hidden;
+}
+
+.coach-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.coach-practise-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.coach-practise-done p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* The word rail repeats the coach's words: hidden while coaching. */
+.vis-side-panel.is-coach {
+  display: none;
+}
+
+/* Mobile: tighter, so the canvas keeps its room. */
+@media (max-width: 719px) {
+  .coach-practise {
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+    box-shadow: 3px 3px 0 var(--accent);
+  }
+
+  .coach-practise-title {
+    font-size: var(--text-base);
+  }
+
+  .coach-practise-why {
+    display: none;
+  }
+
+  .coach-practise-cue {
+    padding: 4px var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .coach-word {
+    flex-direction: row;
+    gap: 6px;
+    min-width: 0;
+    padding: 2px var(--space-2);
+  }
+
+  .coach-word-hanzi {
+    font-size: var(--text-base);
+  }
+
+  .coach-practise-desktop {
+    display: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .coach-practise-mobile {
+    display: none;
+  }
+
+  .coach-practise-words {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 }
 
 /* ---- brief 59: Coach tab */
@@ -11429,4 +11579,39 @@ button.switch-track.switch-on {
 
 .playhome-row > button {
   flex: 1;
+}
+
+/* brief 59: coach practise, specificity over the global button styles */
+.coach-practise .coach-practise-exit {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.coach-practise .coach-hear {
+  min-height: 0;
+  padding: 6px var(--space-3);
+  border: 2px solid var(--ink);
+  background: var(--accent);
+  color: #fff;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 719px) {
+  /* The coach's own feedback replaces the accuracy readouts while coaching. */
+  .visualiser-body:has(.coach-practise) .vis-top-bar .vis-readouts {
+    display: none;
+  }
+
+  .coach-practise .coach-practise-how {
+    display: none;
+  }
+
+  .coach-practise-step {
+    font-size: var(--text-xs);
+  }
 }

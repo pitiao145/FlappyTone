@@ -1,6 +1,6 @@
 import type { Tone } from "../game/gates.ts";
-import type { Habit } from "../game/coach.ts";
-import { coachCue, coachHeadline, zoneSpan } from "../game/coachCopy.ts";
+import type { Direction, Habit, ZoneKey } from "../game/coach.ts";
+import { coachCue, coachHeadline, habitWhy, ZONE_NAME } from "../game/coachCopy.ts";
 import type { Word } from "../game/words.ts";
 import { ToneMarkIcon } from "./toneIcons.tsx";
 
@@ -11,95 +11,144 @@ export interface CoachPlan {
   wordIds: string[];
 }
 
-/** Tries in the zone a word needs before it is done. */
+/** Good tries a word needs before it is done. */
 export const TRIES_TO_DONE = 3;
+
+/** One zone of the last try, for the chips: OK, or which way it missed. */
+export interface ZoneRead {
+  zone: ZoneKey;
+  miss: Direction | null;
+}
 
 export interface PractiseState {
   /** Index into the plan's resolved words. */
   index: number;
-  /** In-zone tries per word id. */
+  /** Good tries per word id. */
   hits: Record<string, number>;
   /** All tries per word id. */
   tries: Record<string, number>;
   /** The coach's line after the last try. */
   line: string | null;
+  /** The last try, zone by zone. */
+  last: ZoneRead[] | null;
+  /** Whether the last try fixed the habit zone. */
+  landed: boolean | null;
 }
 
+export const EMPTY_PRACTISE: PractiseState = { index: 0, hits: {}, tries: {}, line: null, last: null, landed: null };
+
 /**
- * The coach's panel over the visualiser (brief 59): the word list, progress on
- * the current word, the last try's line, and the drill at the end. The
- * visualiser itself stays as it is; this only sits on top.
+ * The coach's practise panel over the visualiser (brief 59). Says why this
+ * fix, what to listen for, and after each try which part of the line was
+ * right or wrong. A word is done after 3 good tries; then a drill.
  */
 export function CoachPractisePanel({
   plan,
   words,
   state,
   onPick,
+  onHear,
   onDrill,
   onExit,
+  className = "",
 }: {
   plan: CoachPlan;
   words: Word[];
   state: PractiseState;
   onPick: (i: number) => void;
+  onHear: () => void;
   onDrill: () => void;
   onExit: () => void;
+  className?: string;
 }) {
-  const allDone = words.length > 0 && words.every((w) => (state.hits[w.id] ?? 0) >= TRIES_TO_DONE);
+  const doneCount = words.filter((w) => (state.hits[w.id] ?? 0) >= TRIES_TO_DONE).length;
+  const allDone = words.length > 0 && doneCount === words.length;
   const current = words[state.index];
   const hits = current ? Math.min(TRIES_TO_DONE, state.hits[current.id] ?? 0) : 0;
+  const tried = current ? (state.tries[current.id] ?? 0) > 0 : false;
+  const why = habitWhy(plan.tone, plan.habit);
+  const cue = coachCue(plan.tone, plan.habit);
   return (
-    <section className="coach-practise" aria-label="Coach practise">
+    <section className={`coach-practise ${className}`} aria-label="Coach practise">
       <div className="coach-practise-head">
         <ToneMarkIcon tone={plan.tone} className="go-coach-icon" />
         <span className="go-coach-eyebrow">Coach · practise</span>
+        <span className="coach-practise-count">
+          {doneCount}/{words.length} words
+        </span>
         <button type="button" className="coach-practise-exit" onClick={onExit} aria-label="Leave practise">
           ×
         </button>
       </div>
-      <p className="coach-practise-title">{coachHeadline(plan.tone, plan.habit)}</p>
-      {coachCue(plan.tone, plan.habit) && <p className="coach-practise-cue">{coachCue(plan.tone, plan.habit)}</p>}
-      <div className="coach-practise-words">
+
+      <h3 className="coach-practise-title">{coachHeadline(plan.tone, plan.habit)}</h3>
+      {why && <p className="coach-practise-why">{why}</p>}
+      {cue && <p className="coach-practise-cue">{cue}</p>}
+
+      <div className="coach-practise-words" role="list">
         {words.map((w, i) => {
-          const done = (state.hits[w.id] ?? 0) >= TRIES_TO_DONE;
+          const h = Math.min(TRIES_TO_DONE, state.hits[w.id] ?? 0);
+          const done = h >= TRIES_TO_DONE;
           return (
             <button
               key={w.id}
               type="button"
+              role="listitem"
               className={`coach-word${i === state.index ? " active" : ""}${done ? " done" : ""}`}
               onClick={() => onPick(i)}
+              aria-label={`${w.hanzi} ${w.pinyin}, ${h} of ${TRIES_TO_DONE} good tries`}
             >
               <span className="coach-word-hanzi">{w.hanzi}</span>
-              <span className="coach-word-pinyin">{done ? "✓" : w.pinyin}</span>
+              <span className="coach-word-pinyin">{w.pinyin}</span>
+              <span className="coach-word-score">{done ? "✓" : `${h}/${TRIES_TO_DONE}`}</span>
             </button>
           );
         })}
       </div>
+
       {allDone ? (
-        <button type="button" className="go-btn-primary coach-practise-drill" onClick={onDrill}>
-          Play a tone-{plan.tone} drill
-        </button>
+        <div className="coach-practise-done">
+          <p>
+            <strong>All {words.length} words done.</strong> Now try it at game speed.
+          </p>
+          <button type="button" className="go-btn-primary" onClick={onDrill}>
+            Play a Tone {plan.tone} drill
+          </button>
+        </div>
+      ) : current ? (
+        <div className="coach-practise-now">
+          <div className="coach-practise-step">
+            <button type="button" className="coach-hear" onClick={onHear}>
+              ▶ Hear {current.hanzi}
+            </button>
+            <span>then say it. Watch the bold part of the line.</span>
+          </div>
+          {tried && state.last ? (
+            <div className={`coach-try${state.landed ? " good" : ""}`} aria-live="polite">
+              <div className="coach-try-zones">
+                {state.last.map((z) => (
+                  <span key={z.zone} className={`coach-zone-chip${z.miss ? " miss" : " ok"}`}>
+                    {ZONE_NAME[z.zone]} {z.miss ? (z.miss === "high" ? "too high ↓" : "too low ↑") : "✓"}
+                  </span>
+                ))}
+              </div>
+              <p className="coach-try-line">{state.line}</p>
+            </div>
+          ) : (
+            <p className="coach-practise-how">
+              Get the bold part right {TRIES_TO_DONE} times and the word is done.
+            </p>
+          )}
+          <p className="coach-progress">
+            <span className="coach-progress-bar" aria-hidden="true">
+              <span style={{ width: `${(hits / TRIES_TO_DONE) * 100}%` }} />
+            </span>
+            {hits}/{TRIES_TO_DONE} good tries on {current.hanzi}
+          </p>
+        </div>
       ) : (
-        <p className="coach-practise-progress">
-          <span className="coach-dots" aria-label={`${hits} of ${TRIES_TO_DONE} in the zone`}>
-            {Array.from({ length: TRIES_TO_DONE }, (_, i) => (
-              <span key={i} className={i < hits ? "coach-dot on" : "coach-dot"} />
-            ))}
-          </span>
-          <span>{state.line ?? "Tap the word to hear it, then say it."}</span>
-        </p>
+        <p className="coach-practise-how">Loading your words…</p>
       )}
     </section>
-  );
-}
-
-/** The "land here" band over the canvas: the zone the player keeps missing. */
-export function LandHere({ habit }: { habit: Habit | null }) {
-  if (!habit) return null;
-  const [a, b] = zoneSpan(habit.zone);
-  return (
-    <div className="coach-land" style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }} aria-hidden="true">
-      <span className="coach-land-label">land here</span>
-    </div>
   );
 }

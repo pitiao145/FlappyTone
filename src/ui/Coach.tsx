@@ -66,7 +66,7 @@ export function Coach({ onStartFix, onPlay, onPricing }: Props) {
                 <li key={t.tone}>
                   <ToneMarkIcon tone={t.tone} className="go-coach-icon" />
                   <strong>Tone {t.tone}</strong>
-                  <span className="coach-tone-pct">{t.pct}%</span>
+                  <span className="coach-tone-pct">{Math.round(t.pct ?? 0)}%</span>
                   <span className="note">
                     {t.habit ? HABIT_SHORT[`${t.tone}:${t.habit.zone}:${t.habit.dir}`] : t.gates < 2 ? "not enough gates" : "no habit, nice"}
                   </span>

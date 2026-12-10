@@ -36,9 +36,15 @@ import { spokenTones } from "../game/sandhi.ts";
 import { tierLimits, type Tier, type TocflLevel } from "../game/tiers.ts";
 import { tuning } from "../game/tuning.ts";
 import { referenceFromWord, toneAccuracyDetail } from "../game/toneAccuracy.ts";
-import { judgeAttempt, tryLandsHabit, zoneDeltas } from "../game/coach.ts";
-import { tryLine } from "../game/coachCopy.ts";
-import { CoachPractisePanel, LandHere, TRIES_TO_DONE, type CoachPlan, type PractiseState } from "./CoachPractise.tsx";
+import { judgeAttempt, judgedZones, tryLandsHabit, zoneDeltas } from "../game/coach.ts";
+import { tryLine, zoneLabel, zoneSpan } from "../game/coachCopy.ts";
+import {
+  CoachPractisePanel,
+  EMPTY_PRACTISE,
+  TRIES_TO_DONE,
+  type CoachPlan,
+  type PractiseState,
+} from "./CoachPractise.tsx";
 import type { SpeechStyle, Word } from "../game/words.ts";
 import {
   availableToneCombos,
@@ -195,6 +201,8 @@ interface Props {
   onCheckVoice?: () => void;
   /** Brief 59: the coach's practise plan. Absent: the plain visualiser, as before. */
   coachPlan?: CoachPlan | null;
+  /** Brief 59, dev shots only: the practise state to open on. */
+  coachInitial?: PractiseState | null;
   /** Brief 59: "Play a tone-N drill" at the end of practise. */
   onCoachDrill?: (tone: CoachPlan["tone"]) => void;
   /** Brief 59: leave practise, stay in the plain visualiser. */
@@ -224,6 +232,7 @@ export function Visualiser({
   onFlyIt,
   onCheckVoice,
   coachPlan = null,
+  coachInitial = null,
   onCoachDrill,
   onCoachExit,
   source,
@@ -277,7 +286,9 @@ export function Visualiser({
   const [words, setWords] = useState<Word[]>(() => inventoryNow() ?? []);
   const [selectedWord, setSelectedWord] = useState<Word | null>(null);
   /** Brief 59: progress through the coach's practise words. */
-  const [practise, setPractise] = useState<PractiseState>({ index: 0, hits: {}, tries: {}, line: null });
+  const [practise, setPractise] = useState<PractiseState>(coachInitial ?? EMPTY_PRACTISE);
+  const practiseRef = useRef(practise);
+  practiseRef.current = practise;
   const coachPlanRef = useRef(coachPlan);
   coachPlanRef.current = coachPlan;
   const [paused, setPaused] = useState(false);
@@ -567,19 +578,57 @@ export function Visualiser({
       words.find((w) => w.id === id && (w.clipStyle ?? "textbook") === style) ?? words.find((w) => w.id === id);
     return coachPlan.wordIds.map(pick).filter((w): w is Word => !!w && w.syllables === 1);
   }, [coachPlan, words, speechStyle]);
-  /** Select the plan's first word once (no sound: the player taps to hear it). */
+  const coachWordsRef = useRef(coachWords);
+  coachWordsRef.current = coachWords;
+  /**
+   * Open on the plan once: the "By tone" tab on the coach's tone (so the
+   * target line is drawn) and its first word selected. No sound: the player
+   * taps "Hear" (a gesture). The coach's words are the player's own run's, so
+   * this skips the tone lock the picker applies.
+   */
   const coachPickedRef = useRef(false);
   useEffect(() => {
-    if (coachPickedRef.current || coachWords.length === 0) return;
+    if (coachPickedRef.current || !coachPlan || coachWords.length === 0) return;
     coachPickedRef.current = true;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setPopoverTab("tone");
+    setTone(coachPlan.tone);
+    setCombo(null);
     setSelectedWord(coachWords[0]);
-  }, [coachWords]);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [coachPlan, coachWords]);
+  /** Brief 59: the coach panel; rendered twice (mobile above the canvas, desktop in the side panel). */
+  const coachPanel = (className: string) =>
+    coachPlan ? (
+      <CoachPractisePanel
+        className={className}
+        plan={coachPlan}
+        words={coachWords}
+        state={practise}
+        onPick={pickCoachWord}
+        onHear={() => {
+          const w = coachWords[practise.index];
+          if (w) playWord(w);
+        }}
+        onDrill={() => onCoachDrill?.(coachPlan.tone)}
+        onExit={() => onCoachExit?.()}
+      />
+    ) : null;
   const pickCoachWord = (i: number) => {
     const w = coachWords[i];
     if (!w) return;
-    setPractise((prev) => ({ ...prev, index: i, line: null }));
+    setPractise((prev) => ({ ...prev, index: i, line: null, last: null, landed: null }));
     playWord(w);
   };
+  /** Brief 59: the zone to fix, drawn bold on the target line (read by the rAF draw). */
+  const coachZoneRef = useRef<{ from: number; to: number; label: string } | null>(null);
+  coachZoneRef.current =
+    coachPlan?.habit && selectedWord?.tone === coachPlan.tone && selectedWord.syllables === 1
+      ? (() => {
+          const [from, to] = zoneSpan(coachPlan.habit.zone);
+          return { from, to, label: zoneLabel(coachPlan.tone, coachPlan.habit) };
+        })()
+      : null;
 
   const listWords = useMemo(
     () => visualiserListWords(words, tier, selectedLevels, speechStyle),
@@ -777,19 +826,41 @@ export function Visualiser({
             const missed = landed
               ? null
               : (verdicts.find((v) => v.zone === plan.habit?.zone) ?? verdicts[0] ?? null);
-            setPractise((prev) => {
-              const hits = (prev.hits[word.id] ?? 0) + (landed ? 1 : 0);
-              const tries = (prev.tries[word.id] ?? 0) + 1;
-              if (landed && hits === TRIES_TO_DONE) {
-                track({ type: "coach_word_done", tone: plan.tone, tries });
-              }
-              return {
-                ...prev,
-                hits: { ...prev.hits, [word.id]: hits },
-                tries: { ...prev.tries, [word.id]: tries },
-                line: hits >= TRIES_TO_DONE ? "Word done! Tap the next one." : tryLine(missed, tries),
-              };
-            });
+            const last = judgedZones(word.tone, style).map((zone) => ({
+              zone,
+              miss: verdicts.find((v) => v.zone === zone)?.dir ?? null,
+            }));
+            const prev = practiseRef.current;
+            const before = prev.hits[word.id] ?? 0;
+            const hits = before + (landed ? 1 : 0);
+            const tries = (prev.tries[word.id] ?? 0) + 1;
+            const justDone = landed && before < TRIES_TO_DONE && hits >= TRIES_TO_DONE;
+            if (justDone) track({ type: "coach_word_done", tone: plan.tone, tries });
+            const nextHits = { ...prev.hits, [word.id]: hits };
+            // A finished word moves on to the next one still to do (selected, not played).
+            const list = coachWordsRef.current;
+            const nextIndex = justDone
+              ? list.findIndex((w) => (nextHits[w.id] ?? 0) < TRIES_TO_DONE)
+              : -1;
+            const next: PractiseState = {
+              ...prev,
+              hits: nextHits,
+              tries: { ...prev.tries, [word.id]: tries },
+              line: justDone
+                ? nextIndex >= 0
+                  ? `${word.hanzi} done! Next: ${list[nextIndex].hanzi}.`
+                  : `${word.hanzi} done!`
+                : tryLine(missed, tries),
+              last,
+              landed,
+              index: nextIndex >= 0 ? nextIndex : prev.index,
+            };
+            practiseRef.current = next;
+            setPractise(next);
+            if (nextIndex >= 0) {
+              resetAttempts();
+              setSelectedWord(list[nextIndex]);
+            }
           }
         }
         if (accuracy !== null) {
@@ -858,6 +929,7 @@ export function Visualiser({
         band: showBandRef.current,
         // Dev only (brief 47 step 4): pairs drawn stretched to the target's length.
         stretchToTarget: import.meta.env.DEV && (word?.syllables ?? 1) > 1 && stretchPairs,
+        coachZone: coachZoneRef.current,
       });
       if (running) rafId = requestAnimationFrame(tick);
     };
@@ -1715,21 +1787,11 @@ export function Visualiser({
           <button onClick={resetAttempts}>Clear</button>
         </div>
 
-        {coachPlan && (
-          <CoachPractisePanel
-            plan={coachPlan}
-            words={coachWords}
-            state={practise}
-            onPick={pickCoachWord}
-            onDrill={() => onCoachDrill?.(coachPlan.tone)}
-            onExit={() => onCoachExit?.()}
-          />
-        )}
+        {coachPanel("coach-practise-mobile")}
 
         <div className="vis-canvas-column">
           <div className="stage" ref={stageRef}>
             <canvas ref={canvasRef} width={canvasW} height={canvasH} />
-            {coachPlan && selectedWord?.tone === coachPlan.tone && <LandHere habit={coachPlan.habit} />}
 
             {/* Mobile only (App.css hides it on desktop, where the panel's
                 strip shows the same attempts). */}
@@ -1795,7 +1857,7 @@ export function Visualiser({
         {/* ---------------------------------------------------- mobile */}
         {/* Under the canvas, not beside it: filter on the left, words
             scrolling sideways so the grid can use the full width. */}
-        <div className={filtering ? "vis-side-panel" : "vis-side-panel is-free"}>
+        <div className={`${filtering ? "vis-side-panel" : "vis-side-panel is-free"}${coachPlan ? " is-coach" : ""}`}>
           <div className="vis-filter-group">
             <button
               className="vis-filter-btn"
@@ -1843,9 +1905,11 @@ export function Visualiser({
             />
           )}
 
-          <div className="vis-tone-picker">{desktopTonePickerPanel}</div>
+          {coachPanel("coach-practise-desktop")}
 
-          {filtering && (
+          {!coachPlan && <div className="vis-tone-picker">{desktopTonePickerPanel}</div>}
+
+          {!coachPlan && filtering && (
             <div className="word-strip">
               {wordsForTone.map(wordChip)}
               {lockedWordsForTone.map(lockedWordChip)}
