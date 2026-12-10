@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import sample from "../../fixtures/contours/jane-textbook-sample.json";
 import type { ContourPoint } from "./contours.ts";
 import type { Tone } from "./gates.ts";
-import { coachRun, judgeAttempt, toneHabit, zoneDeltas, type CoachGate } from "./coach.ts";
+import { coachRun, judgeAttempt, readTry, toneHabit, zoneDeltas, type CoachGate } from "./coach.ts";
 import { referenceFor, referenceFromWord } from "./toneAccuracy.ts";
 import fallback from "../data/wordsFallback.json";
 
@@ -120,5 +120,40 @@ describe("coach zone engine", () => {
     expect(verdict(3, through(3, 2.4, 2.4, 3))).toContain("middle:high"); // no real dip
     expect(verdict(4, through(5, 4, 3))).toContain("end:high"); // stops falling at 3
     expect(verdict(4, through(3.6, 2.6, 1.4))).toContain("beginning:low"); // starts mid
+  });
+
+  it("practise: a try is good only when it is the RIGHT tone (our speaker's takes, every tone × every tone)", () => {
+    // Measured 10 Dec 2026, good-try rate: right tone 89/93/82/86%; wrong tone 0%, except T2↔T3 ~10%.
+    for (const target of [1, 2, 3, 4] as Tone[]) {
+      for (const said of [1, 2, 3, 4] as Tone[]) {
+        let n = 0;
+        let good = 0;
+        for (const r of rows.filter((x) => x.tones[0] === said)) {
+          for (const w of words.filter((x) => x.tone === target)) {
+            const t = readTry(pointsOf(r), lineOf(w), target, "textbook", null);
+            if (!t) continue;
+            n++;
+            if (t.good) good++;
+          }
+        }
+        if (said === target) expect(good / n, `T${target} said right`).toBeGreaterThan(0.8);
+        else expect(good / n, `T${target} practised, T${said} said`).toBeLessThan(0.15);
+      }
+    }
+  });
+
+  it("practise: a level first tone said for a second tone is never good, and says why", () => {
+    const ma = words.find((w) => w.hanzi === "麻")!;
+    const t = readTry(through(4.8, 4.9, 5, 5), lineOf(ma), 2, "textbook", { zone: "end", dir: "low", gates: 3, of: 4 })!;
+    expect(t.good).toBe(false);
+    expect(t.shape).toBe("flat");
+  });
+
+  it("practise: a red chip never comes with a good try", () => {
+    const ma = words.find((w) => w.hanzi === "麻")!;
+    // Right shape, right top, but starts at the top's height: the habit (end) is fine, the start is not.
+    const t = readTry(through(3.9, 3.6, 4.4, 5, 5), lineOf(ma), 2, "textbook", { zone: "end", dir: "low", gates: 3, of: 4 })!;
+    expect(t.verdicts.map((v) => `${v.zone}:${v.dir}`)).toContain("beginning:high");
+    expect(t.good).toBe(false);
   });
 });

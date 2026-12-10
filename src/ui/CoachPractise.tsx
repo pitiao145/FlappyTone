@@ -31,7 +31,9 @@ export interface PractiseState {
   line: string | null;
   /** The last try, zone by zone. */
   last: ZoneRead[] | null;
-  /** Whether the last try fixed the habit zone. */
+  /** The last try was not this tone's shape at all (flat, wrong way...): its chip. */
+  shape?: string | null;
+  /** Whether the last try was good: the right tone, every judged part OK. */
   landed: boolean | null;
 }
 
@@ -128,6 +130,7 @@ export function CoachPractisePanel({
           {tried && state.last ? (
             <div className={`coach-try${state.landed ? " good" : ""}`} aria-live="polite">
               <div className="coach-try-zones">
+                {state.shape && <span className="coach-zone-chip miss">{state.shape} ✗</span>}
                 {state.last.map((z) => (
                   <span key={z.zone} className={`coach-zone-chip${z.miss ? " miss" : " ok"}`}>
                     {zoneName(plan.tone, z.zone)} {z.miss ? (z.miss === "high" ? "too high ↓" : "too low ↑") : "✓"}
@@ -138,7 +141,7 @@ export function CoachPractisePanel({
             </div>
           ) : (
             <p className="coach-practise-how">
-              Get the bold part right {TRIES_TO_DONE} times and the word is done.
+              Say it right {TRIES_TO_DONE} times and the word is done.
             </p>
           )}
           <p className="coach-progress">

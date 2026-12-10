@@ -7,7 +7,7 @@
  */
 
 import type { Tone } from "./gates.ts";
-import type { Direction, Habit, ZoneKey } from "./coach.ts";
+import type { Direction, Habit, ZoneKey, ShapeMiss } from "./coach.ts";
 
 type CueKey = `${Tone}:${ZoneKey}:${Direction}`;
 
@@ -119,6 +119,24 @@ export const ZONE_NAME: Record<ZoneKey, string> = {
   end: "End",
   whole: "Height",
 };
+
+/** A try that is not this tone at all: the chip, and the one line to say. */
+export function shapeChip(shape: ShapeMiss): string {
+  return { wobbly: "Not level", flat: "Too flat", wrongWay: "Wrong way", notLow: "Not low enough" }[shape];
+}
+
+export function shapeLine(tone: Tone, shape: ShapeMiss): string {
+  if (tone === 1) return "Keep it flat: hold one high note, no slide.";
+  if (tone === 3) return "That sounded like Tone 2. Go lower first, and only come back up a little.";
+  if (tone === 2) {
+    return shape === "wrongWay"
+      ? "That went down. Tone 2 goes up, like a surprised 'What?'"
+      : "That stayed too flat. Start in the middle and climb all the way to the top.";
+  }
+  return shape === "wrongWay"
+    ? "That went up. Tone 4 falls, like a firm 'No!'"
+    : "That stayed too flat. Start at the top and drop fast to the bottom.";
+}
 
 /** The chip name for a tone's landmark: a T3's middle is its dip, a T2's end its top. */
 export function zoneName(tone: Tone, zone: ZoneKey): string {

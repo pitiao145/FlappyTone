@@ -296,6 +296,14 @@ export interface Tuning {
   coachZoneTolChao: number;
   /** Brief 59: the same for the wide landmarks (T2 low point, T3 rise, T4 floor), which vary more between words. */
   coachWideTolChao: number;
+  /** Brief 59, practise: a T1 try whose settled part spans more than this (chao, p10..p90) is not level. */
+  coachT1WobbleChao: number;
+  /** Brief 59, practise: a T2/T3/T4 try must move (climb, dip, fall) at least this much, chao... */
+  coachMinMoveChao: number;
+  /** ...and at least this share of the word's own movement. */
+  coachMinMoveFraction: number;
+  /** Brief 59, practise: a T3 try whose dip and rise sit, together, this far above the word's (chao) is a T2, not a T3. */
+  coachT3HighSumChao: number;
   /** Brief 59: Tone 1 is judged as one level; this is its tolerance (whole line, or the end drifting). */
   coachLevelTolChao: number;
   /**
@@ -827,6 +835,10 @@ export const DEFAULT_TUNING: Readonly<Tuning> = Object.freeze({
   toneAccHeightZeroChao: 1.5,
   coachZoneTolChao: 0.5,
   coachWideTolChao: 0.9,
+  coachT1WobbleChao: 1.2,
+  coachMinMoveChao: 0.8,
+  coachMinMoveFraction: 0.45,
+  coachT3HighSumChao: 0.8,
   coachLevelTolChao: 0.55,
   toneAccFlatTargetChao: 0.6,
   toneAccFlatAttemptChao: 0.4,

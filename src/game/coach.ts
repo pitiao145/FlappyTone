@@ -106,11 +106,17 @@ const JUDGED: Record<Tone, Zone[]> = {
 };
 
 /**
- * Tight landmarks (a T2's top, a T3's dip, a T4's peak) vary little between
- * our speaker's words; wide ones (a T2's low point, a T3's rise, a T4's floor)
- * vary up to ±1 chao (p5..p95, probe of 10 Dec 2026), so they get more room.
+ * Which side of a landmark gets the wide tolerance. From our speaker's own
+ * takes read against other words' lines (p5..p95, probe of 10 Dec 2026):
+ * a T2's low point varies −0.3..+0.9 (tight below: a dip as deep as a third
+ * tone's is not a T2), a T3's dip −0.5..+0.4 (going lower is never a T3
+ * mistake), its rise and a T4's floor about ±1. Everything else is tight.
  */
-const WIDE: Partial<Record<Tone, Zone[]>> = { 2: ["beginning"], 3: ["end"], 4: ["end"] };
+const WIDE_SIDES: Partial<Record<Tone, Partial<Record<Zone, Direction[]>>>> = {
+  2: { beginning: ["high"] },
+  3: { middle: ["low"], end: ["high", "low"] },
+  4: { end: ["high", "low"] },
+};
 
 /** The zones a tone is judged on (T1: its level, as one). For the per-try chips. */
 export function judgedZones(tone: Tone, style: SpeechStyle = "textbook"): ZoneKey[] {
@@ -119,13 +125,11 @@ export function judgedZones(tone: Tone, style: SpeechStyle = "textbook"): ZoneKe
 }
 
 /** How far a zone may sit from the reference before it is "too high/low", chao. */
-export function zoneTol(tone: Tone, zone: ZoneKey): number {
+export function zoneTol(tone: Tone, zone: ZoneKey, dir: Direction): number {
   if (tone === 1) return tuning().coachLevelTolChao;
-  return zone !== "whole" && WIDE[tone]?.includes(zone) ? tuning().coachWideTolChao : tuning().coachZoneTolChao;
+  const wide = zone !== "whole" && WIDE_SIDES[tone]?.[zone]?.includes(dir);
+  return wide ? tuning().coachWideTolChao : tuning().coachZoneTolChao;
 }
-
-/** A miss this close past the tolerance (chao) is "so close", not "not yet". */
-export const CLOSE_CHAO = 0.3;
 
 const dirOf = (d: number, tol: number): Direction | null => (d > tol ? "high" : d < -tol ? "low" : null);
 
@@ -147,8 +151,7 @@ export function judgeAttempt(deltas: ZoneDeltas, tone: Tone, style: SpeechStyle 
     if (!JUDGED[tone].includes(zone)) return;
     // Natural T3 is low and falling: the rise is not part of it.
     if (tone === 3 && style === "natural" && zone === "end") return;
-    const tol = zoneTol(tone, zone);
-    const dir = dirOf(deltas[i], tol);
+    const dir = dirOf(deltas[i], zoneTol(tone, zone, deltas[i] > 0 ? "high" : "low"));
     if (dir) out.push({ zone, dir, miss: Math.abs(deltas[i]) });
   });
   return out;
@@ -266,9 +269,95 @@ function missOn(g: CoachGate, habit: Habit | null): number {
   return v ? 10 + v.miss : 1 - (g.toneAccuracy ?? 1);
 }
 
-/** Practise: a try is "in the zone" when the habit zone is OK on it. */
-export function tryLandsHabit(deltas: ZoneDeltas, tone: Tone, style: SpeechStyle, habit: Habit | null): boolean {
+/**
+ * A try's movement, the thing that makes it THIS tone, in chao:
+ * T1 how much it wobbles once settled (should be small); T2 how far it climbs
+ * from its low point to its end; T3 how deep it dips below its start; T4 how
+ * far it falls from its peak to its end. Null when too short.
+ */
+export function toneMovement(points: number[], tone: Tone): number {
+  switch (tone) {
+    case 1:
+      return quantile(points, 0.25, 1, 0.9) - quantile(points, 0.25, 1, 0.1);
+    case 2:
+      return median(points, 0.8, 1) - quantile(points, 0, 0.7, 0.1);
+    case 3:
+      return median(points, 0, 0.2) - quantile(points, 0, 1, 0.08);
+    case 4:
+      return quantile(points, 0, 0.5, 0.9) - median(points, 0.8, 1);
+  }
+}
+
+/** Why a try is not this tone at all. */
+export type ShapeMiss = "wobbly" | "flat" | "wrongWay" | "notLow";
+
+/**
+ * Is the try this tone's shape at all? A T2 has to climb, a T4 to fall, a T3
+ * to dip, a T1 to stay level. Checked before any landmark: a level first tone
+ * said for a second tone can sit near the T2's top and still be wrong.
+ */
+export function shapeMiss(utterance: ContourPoint[], reference: number[] | null, tone: Tone): ShapeMiss | null {
+  if (!reference || reference.length < 2 || utterance.length < 2) return null;
+  const trimmed = trimOnset(utterance, tuning().toneClassifierOnsetTrimFraction);
+  if (trimmed.length < 2) return null;
+  const s = resample(trimmed, POINTS);
+  const g = resampleFixed(reference, POINTS);
+  const move = toneMovement(s, tone);
+  const t = tuning();
+  if (tone === 1) return move > t.coachT1WobbleChao ? "wobbly" : null;
+  // A third tone is low more than it is a dip (our speaker often starts it
+  // low already), so no movement rule. What tells it from a second tone: a
+  // T2 said for it has its dip AND its rise both a bit high, each within its
+  // own tolerance. Their sum past `coachT3HighSumChao` is "not low": 77% of
+  // our speaker's T2s, 7% of her T3s (probe of 10 Dec 2026).
+  if (tone === 3) {
+    const dip = quantile(s, 0, 1, 0.08) - quantile(g, 0, 1, 0.08);
+    const rise = quantile(s, 0.7, 1, 0.9) - quantile(g, 0.7, 1, 0.9);
+    return Math.max(0, dip) + Math.max(0, rise) > t.coachT3HighSumChao ? "notLow" : null;
+  }
+  if (move < 0) return "wrongWay";
+  const need = Math.max(t.coachMinMoveChao, t.coachMinMoveFraction * toneMovement(g, tone));
+  return move < need ? "flat" : null;
+}
+
+/** One practise try, read in full. */
+export interface TryRead {
+  /** Right tone, and every judged landmark within tolerance. */
+  good: boolean;
+  shape: ShapeMiss | null;
+  verdicts: ZoneVerdict[];
+  /** The one thing to say: the habit's miss first, else the biggest. Null when good or when the shape is the problem. */
+  main: ZoneVerdict | null;
+  /** `main` is only just past its tolerance. */
+  close: boolean;
+}
+
+/** A miss this close past the tolerance (chao) is "so close", not "not yet". */
+export const CLOSE_CHAO = 0.3;
+
+/**
+ * Practise: a try is good only when it is this tone's shape AND no judged
+ * landmark is off. Never "good" with a red chip showing.
+ */
+export function readTry(
+  utterance: ContourPoint[],
+  reference: number[] | null,
+  tone: Tone,
+  style: SpeechStyle,
+  habit: Habit | null,
+): TryRead | null {
+  const deltas = zoneDeltas(utterance, reference, tone);
+  if (!deltas) return null;
+  const shape = shapeMiss(utterance, reference, tone);
   const verdicts = judgeAttempt(deltas, tone, style);
-  if (!habit) return verdicts.length === 0;
-  return !verdicts.some((v) => v.zone === habit.zone);
+  const past = (v: ZoneVerdict) => v.miss - zoneTol(tone, v.zone, v.dir);
+  const byMiss = [...verdicts].sort((a, b) => past(b) - past(a));
+  const main = shape ? null : (verdicts.find((v) => v.zone === habit?.zone && v.dir === habit?.dir) ?? byMiss[0] ?? null);
+  return {
+    good: !shape && verdicts.length === 0,
+    shape,
+    verdicts,
+    main,
+    close: !!main && verdicts.length === 1 && past(main) < CLOSE_CHAO,
+  };
 }
