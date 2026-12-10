@@ -172,6 +172,9 @@ export function drawVisualiser(
  * target band at this moment of the word, so it teaches voice control live,
  * not only after the try.
  */
+/** The live guide's timing slack, as a fraction of the word. */
+const LIVE_GUIDE_SLACK = 0.15;
+
 function drawLiveGuide(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -187,9 +190,13 @@ function drawLiveGuide(
   if (t < 0 || t > 1) return;
   const { tolChao, widenScale } = visualiserTolerance(scene.word ? scene.word.tones : [scene.tone], scene.corridor);
   const band = targetBand(shape, tolChao, widenScale);
-  const b = band.reduce((best, x) => (Math.abs(x.t - t) < Math.abs(best.t - t) ? x : best), band[0]);
-  const off = scene.chao - b.centre;
-  const text = off > b.half ? "↓ lower" : off < -b.half ? "↑ higher" : "✓";
+  // Timing-tolerant: anywhere the band reaches within ±15% of the word's
+  // clock counts. A learner a beat early or late on a rise is not "too high".
+  const near = band.filter((x) => Math.abs(x.t - t) <= LIVE_GUIDE_SLACK);
+  const pool = near.length > 0 ? near : [band.reduce((best, x) => (Math.abs(x.t - t) < Math.abs(best.t - t) ? x : best), band[0])];
+  const top = Math.max(...pool.map((x) => x.centre + x.half));
+  const bottom = Math.min(...pool.map((x) => x.centre - x.half));
+  const text = scene.chao > top ? "↓ lower" : scene.chao < bottom ? "↑ higher" : "✓";
   const good = text === "✓";
   const fontPx = Math.max(13, Math.round(height * 0.026));
   ctx.save();

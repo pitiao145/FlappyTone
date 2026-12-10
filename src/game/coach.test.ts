@@ -3,7 +3,8 @@ import sample from "../../fixtures/contours/jane-textbook-sample.json";
 import type { ContourPoint } from "./contours.ts";
 import type { Tone } from "./gates.ts";
 import { coachRun, judgeAttempt, toneHabit, zoneDeltas, type CoachGate } from "./coach.ts";
-import { referenceFor } from "./toneAccuracy.ts";
+import { referenceFor, referenceFromWord } from "./toneAccuracy.ts";
+import fallback from "../data/wordsFallback.json";
 
 interface Row { id: string; tones: number[]; durationS: number; contour: [number, number][] }
 const rows = (sample as unknown as { rows: Row[] }).rows.filter((r) => r.tones.length === 1);
@@ -18,7 +19,7 @@ const through = (...v: number[]): ContourPoint[] =>
   });
 let n = 0;
 const gate = (tone: Tone, u: ContourPoint[], style: "textbook" | "natural" = "textbook"): CoachGate => ({
-  tone, style, deltas: zoneDeltas(u, referenceFor([tone], style))!, toneAccuracy: 0.5, wordId: `w${n++}`,
+  tone, style, deltas: zoneDeltas(u, referenceFor([tone], style), tone)!, toneAccuracy: 0.5, wordId: `w${n++}`,
 });
 
 describe("coach zone engine", () => {
@@ -51,7 +52,7 @@ describe("coach zone engine", () => {
   it("a natural-style T3 with no rise → not flagged", () => {
     const u = through(2, 1.2, 1, 1);
     // Even against the textbook line (which rises), natural style never judges the end.
-    const textbook = zoneDeltas(u, referenceFor([3], "textbook"))!;
+    const textbook = zoneDeltas(u, referenceFor([3], "textbook"), 3)!;
     expect(judgeAttempt(textbook, 3, "natural").some((x) => x.zone === "end")).toBe(false);
     expect(judgeAttempt(gate(3, u, "natural").deltas, 3, "natural")).toEqual([]);
   });
@@ -77,5 +78,47 @@ describe("coach zone engine", () => {
     expect(r.habit).toMatchObject({ zone: "end", dir: "high" });
     expect(r.words).toHaveLength(5);
     expect(r.words[0].wordId).toBe("x6");
+  });
+
+  // Practise judges a try against the WORD's own line (the one on screen).
+  type W = { hanzi: string; tone: Tone; syllables: number; polyline: [number, number][]; duration_s: number };
+  const words = (fallback as unknown as { rows: W[] }).rows.filter((w) => w.syllables === 1 && w.tone >= 1 && w.tone <= 4);
+  const lineOf = (w: W) => referenceFromWord({ tone: w.tone, polyline: w.polyline, durationS: w.duration_s });
+
+  it("our speaker's takes read against OTHER words' lines (another clock, another word) mostly pass", () => {
+    // Measured 10 Dec 2026: zone averages passed 84/71/41/62%; landmarks 89/94/80/86%.
+    const floor: Record<Tone, number> = { 1: 0.85, 2: 0.9, 3: 0.75, 4: 0.8 };
+    for (const tone of [1, 2, 3, 4] as Tone[]) {
+      let n = 0;
+      let clean = 0;
+      for (const r of rows.filter((x) => x.tones[0] === tone)) {
+        for (const w of words.filter((x) => x.tone === tone)) {
+          const d = zoneDeltas(pointsOf(r), lineOf(w), tone);
+          if (!d) continue;
+          n++;
+          if (judgeAttempt(d, tone).length === 0) clean++;
+        }
+      }
+      expect(clean / n, `tone ${tone}`).toBeGreaterThan(floor[tone]);
+    }
+  });
+
+  it("a T2 that rises EARLIER than the word's line, to the same top, is not 'too high'", () => {
+    const ma = words.find((w) => w.hanzi === "麻")!; // rises late: 3.0 at 65%, 4.8 at 84%
+    const early = through(2.2, 1.8, 3.2, 4.6, 5, 5); // up by 60%, then holds the top
+    const d = zoneDeltas(early, lineOf(ma), 2)!;
+    expect(judgeAttempt(d, 2)).toEqual([]);
+  });
+
+  it("clear learner mistakes are still caught, against a word's own line", () => {
+    const first = (tone: Tone) => lineOf(words.find((w) => w.tone === tone)!);
+    const verdict = (tone: Tone, u: ContourPoint[]) =>
+      judgeAttempt(zoneDeltas(u, first(tone), tone)!, tone).map((v) => `${v.zone}:${v.dir}`);
+    expect(verdict(1, through(3.8, 3.8))).toContain("whole:low");
+    expect(verdict(2, through(2, 1.8, 2.8, 3.6))).toContain("end:low"); // stops rising at 3.6
+    expect(verdict(2, through(4, 4, 4.4, 5))).toContain("beginning:high"); // starts at the top
+    expect(verdict(3, through(3, 2.4, 2.4, 3))).toContain("middle:high"); // no real dip
+    expect(verdict(4, through(5, 4, 3))).toContain("end:high"); // stops falling at 3
+    expect(verdict(4, through(3.6, 2.6, 1.4))).toContain("beginning:low"); // starts mid
   });
 });

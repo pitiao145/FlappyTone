@@ -36,7 +36,7 @@ import { spokenTones } from "../game/sandhi.ts";
 import { tierLimits, type Tier, type TocflLevel } from "../game/tiers.ts";
 import { tuning } from "../game/tuning.ts";
 import { referenceFromWord, toneAccuracyDetail } from "../game/toneAccuracy.ts";
-import { judgeAttempt, judgedZones, tryLandsHabit, zoneDeltas } from "../game/coach.ts";
+import { CLOSE_CHAO, judgeAttempt, judgedZones, tryLandsHabit, zoneDeltas, zoneTol } from "../game/coach.ts";
 import { tryLine, zoneLabel, zoneSpan } from "../game/coachCopy.ts";
 import {
   CoachPractisePanel,
@@ -818,7 +818,7 @@ export function Visualiser({
         // Brief 59: the coach's line for this try (event-driven, once per attempt).
         const plan = coachPlanRef.current;
         if (plan && word.syllables === 1 && word.tone === plan.tone) {
-          const deltas = zoneDeltas(latest.points, referenceFromWord(word));
+          const deltas = zoneDeltas(latest.points, referenceFromWord(word), word.tone);
           if (deltas) {
             const style = word.clipStyle ?? "textbook";
             const landed = tryLandsHabit(deltas, word.tone, style, plan.habit);
@@ -850,7 +850,7 @@ export function Visualiser({
                 ? nextIndex >= 0
                   ? `${word.hanzi} done! Next: ${list[nextIndex].hanzi}.`
                   : `${word.hanzi} done!`
-                : tryLine(missed, tries),
+                : tryLine(missed, tries, !!missed && missed.miss - zoneTol(word.tone, missed.zone) < CLOSE_CHAO),
               last,
               landed,
               index: nextIndex >= 0 ? nextIndex : prev.index,

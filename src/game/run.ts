@@ -1385,7 +1385,7 @@ export class Run {
       const utterance = longestUtterance(voiced, mergeGapMs);
       gateToneAccuracy = toneAccuracy(utterance, state.gate.spokenTones, this.speechStyle);
       if (state.gate.spokenTones.length === 1) {
-        const deltas = zoneDeltas(utterance, referenceFor(state.gate.spokenTones, this.speechStyle));
+        const deltas = zoneDeltas(utterance, referenceFor(state.gate.spokenTones, this.speechStyle), state.gate.spokenTones[0]);
         const w = state.gate.word;
         if (deltas) coachRead = { deltas, wordId: w?.id ?? null, hanzi: w?.hanzi ?? "", pinyin: w?.pinyin ?? "" };
       }

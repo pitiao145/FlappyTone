@@ -1,6 +1,6 @@
 import type { Tone } from "../game/gates.ts";
 import type { Direction, Habit, ZoneKey } from "../game/coach.ts";
-import { coachCue, coachHeadline, habitWhy, ZONE_NAME } from "../game/coachCopy.ts";
+import { coachCue, coachHeadline, habitWhy, zoneName } from "../game/coachCopy.ts";
 import type { Word } from "../game/words.ts";
 import { ToneMarkIcon } from "./toneIcons.tsx";
 
@@ -130,7 +130,7 @@ export function CoachPractisePanel({
               <div className="coach-try-zones">
                 {state.last.map((z) => (
                   <span key={z.zone} className={`coach-zone-chip${z.miss ? " miss" : " ok"}`}>
-                    {ZONE_NAME[z.zone]} {z.miss ? (z.miss === "high" ? "too high ↓" : "too low ↑") : "✓"}
+                    {zoneName(plan.tone, z.zone)} {z.miss ? (z.miss === "high" ? "too high ↓" : "too low ↑") : "✓"}
                   </span>
                 ))}
               </div>

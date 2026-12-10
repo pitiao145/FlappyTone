@@ -37,47 +37,95 @@ export interface ZoneVerdict {
   miss: number;
 }
 
-/** Points the line is compared at: 3 zones × 16. */
+/** Points the line is compared at. */
 const POINTS = 48;
 
+/** The value at quantile `q` (0..1) of `v[from..to)` (fractions of the line). */
+function quantile(v: number[], from: number, to: number, q: number): number {
+  const part = v.slice(Math.floor(from * v.length), Math.max(Math.floor(from * v.length) + 1, Math.ceil(to * v.length)));
+  const sorted = [...part].sort((a, b) => a - b);
+  const pos = q * (sorted.length - 1);
+  const lo = Math.floor(pos);
+  const hi = Math.min(sorted.length - 1, lo + 1);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+const median = (v: number[], from: number, to: number) => quantile(v, from, to, 0.5);
+
 /**
- * Per-zone mean difference (player − reference), or null when the utterance
- * is too short to say anything.
+ * Per-zone difference (player − reference) in chao, or null when the
+ * utterance is too short to say anything.
+ *
+ * Moving tones are read at their landmarks, not as zone averages: a T2's top,
+ * a T4's peak and floor, a T3's dip. Those heights do not depend on WHEN the
+ * player gets there, so rising a little earlier than the word's own line (the
+ * learner's clock is never the speaker's) is not "too high". Each landmark is
+ * a quantile over a wide window, so one tracker spike cannot set it.
+ * Measured 10 Dec 2026: zone averages flagged 29% / 59% / 38% of our native
+ * speaker's own T2 / T3 / T4 takes read against other words' lines.
+ *
+ * - T1: the median height of each third (a level line has no timing).
+ * - T2: beginning = its low point (first 70%), end = its top (last 40%).
+ * - T3: beginning = its start (first 20%), middle = its dip, end = its top
+ *   after the dip (last 30%; textbook only).
+ * - T4: beginning = its peak (first 50%), end = its floor (last 50%).
  */
-export function zoneDeltas(utterance: ContourPoint[], reference: number[] | null): ZoneDeltas | null {
+export function zoneDeltas(utterance: ContourPoint[], reference: number[] | null, tone: Tone): ZoneDeltas | null {
   if (!reference || reference.length < 2 || utterance.length < 2) return null;
   const trimmed = trimOnset(utterance, tuning().toneClassifierOnsetTrimFraction);
   if (trimmed.length < 2) return null;
-  const sample = resample(trimmed, POINTS);
-  const target = resampleFixed(reference, POINTS);
-  const third = POINTS / 3;
-  const out = [0, 0, 0] as ZoneDeltas;
-  for (let z = 0; z < 3; z++) {
-    let s = 0;
-    for (let i = z * third; i < (z + 1) * third; i++) s += sample[i] - target[i];
-    out[z] = s / third;
+  const s = resample(trimmed, POINTS);
+  const g = resampleFixed(reference, POINTS);
+  const diff = (f: (v: number[]) => number) => f(s) - f(g);
+  switch (tone) {
+    case 1:
+      return [diff((v) => median(v, 0, 1 / 3)), diff((v) => median(v, 1 / 3, 2 / 3)), diff((v) => median(v, 2 / 3, 1))];
+    case 2:
+      return [diff((v) => quantile(v, 0, 0.7, 0.1)), 0, diff((v) => quantile(v, 0.6, 1, 0.9))];
+    case 3:
+      return [
+        diff((v) => median(v, 0, 0.2)),
+        diff((v) => quantile(v, 0, 1, 0.08)),
+        diff((v) => quantile(v, 0.7, 1, 0.9)),
+      ];
+    case 4:
+      return [diff((v) => quantile(v, 0, 0.5, 0.9)), 0, diff((v) => quantile(v, 0.5, 1, 0.1))];
   }
-  return out;
 }
 
 /**
- * The zones each moving tone is judged on. The middle of a rise or a fall is
- * where the line moves fastest, so a small timing difference reads as a big
- * height miss there: Jane's own T4 takes are "middle too high" half the time
- * (fixture probe, 3 Dec 2026). T3's middle is its dip, so it is judged.
+ * The landmarks each moving tone is judged on. T2 and T4 have no middle
+ * landmark (the middle of a rise or fall is all timing). T3's start is left
+ * out: our speaker's own starts vary ±1 chao word to word, and the dip is
+ * what makes a third tone.
  */
 const JUDGED: Record<Tone, Zone[]> = {
   1: ["beginning", "middle", "end"],
   2: ["beginning", "end"],
-  3: ["beginning", "middle", "end"],
+  3: ["middle", "end"],
   4: ["beginning", "end"],
 };
+
+/**
+ * Tight landmarks (a T2's top, a T3's dip, a T4's peak) vary little between
+ * our speaker's words; wide ones (a T2's low point, a T3's rise, a T4's floor)
+ * vary up to ±1 chao (p5..p95, probe of 10 Dec 2026), so they get more room.
+ */
+const WIDE: Partial<Record<Tone, Zone[]>> = { 2: ["beginning"], 3: ["end"], 4: ["end"] };
 
 /** The zones a tone is judged on (T1: its level, as one). For the per-try chips. */
 export function judgedZones(tone: Tone, style: SpeechStyle = "textbook"): ZoneKey[] {
   if (tone === 1) return ["whole", "end"];
   return JUDGED[tone].filter((z) => !(tone === 3 && style === "natural" && z === "end"));
 }
+
+/** How far a zone may sit from the reference before it is "too high/low", chao. */
+export function zoneTol(tone: Tone, zone: ZoneKey): number {
+  if (tone === 1) return tuning().coachLevelTolChao;
+  return zone !== "whole" && WIDE[tone]?.includes(zone) ? tuning().coachWideTolChao : tuning().coachZoneTolChao;
+}
+
+/** A miss this close past the tolerance (chao) is "so close", not "not yet". */
+export const CLOSE_CHAO = 0.3;
 
 const dirOf = (d: number, tol: number): Direction | null => (d > tol ? "high" : d < -tol ? "low" : null);
 
@@ -86,7 +134,6 @@ const dirOf = (d: number, tol: number): Direction | null => (d > tol ? "high" : 
  * practise screen for each try.
  */
 export function judgeAttempt(deltas: ZoneDeltas, tone: Tone, style: SpeechStyle = "textbook"): ZoneVerdict[] {
-  const tol = tuning().coachZoneTolChao;
   if (tone === 1) {
     const tol = tuning().coachLevelTolChao;
     const mean = (deltas[0] + deltas[1] + deltas[2]) / 3;
@@ -100,6 +147,7 @@ export function judgeAttempt(deltas: ZoneDeltas, tone: Tone, style: SpeechStyle 
     if (!JUDGED[tone].includes(zone)) return;
     // Natural T3 is low and falling: the rise is not part of it.
     if (tone === 3 && style === "natural" && zone === "end") return;
+    const tol = zoneTol(tone, zone);
     const dir = dirOf(deltas[i], tol);
     if (dir) out.push({ zone, dir, miss: Math.abs(deltas[i]) });
   });

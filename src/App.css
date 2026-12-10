@@ -11741,3 +11741,18 @@ button.switch-track.switch-on {
     font-size: 0.68rem;
   }
 }
+
+/* brief 59: keep Clear on the first row on narrow phones (it wrapped at 360px). */
+@media (max-width: 400px) {
+  .vis-top-bar > button {
+    padding: 0 var(--space-3);
+  }
+
+  .vis-tools .vis-band {
+    padding: 0 10px;
+  }
+
+  .vis-tools .vis-band .vis-mute-icon {
+    display: none;
+  }
+}

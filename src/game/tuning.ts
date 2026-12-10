@@ -290,10 +290,12 @@ export interface Tuning {
   /** Mean chao distance from the reference at which the height part reaches 0. */
   toneAccHeightZeroChao: number;
   /**
-   * Brief 59, the coach's zone engine: a zone (beginning/middle/end) whose mean
-   * is further than this from the reference, in chao, is "too high"/"too low".
+   * Brief 59, the coach's zone engine: a tight landmark (T2 top, T3 dip, T4
+   * peak) further than this from the reference, in chao, is "too high"/"too low".
    */
   coachZoneTolChao: number;
+  /** Brief 59: the same for the wide landmarks (T2 low point, T3 rise, T4 floor), which vary more between words. */
+  coachWideTolChao: number;
   /** Brief 59: Tone 1 is judged as one level; this is its tolerance (whole line, or the end drifting). */
   coachLevelTolChao: number;
   /**
@@ -824,7 +826,8 @@ export const DEFAULT_TUNING: Readonly<Tuning> = Object.freeze({
   toneAccT23Weight: 0.8,
   toneAccHeightZeroChao: 1.5,
   coachZoneTolChao: 0.5,
-  coachLevelTolChao: 0.45,
+  coachWideTolChao: 0.9,
+  coachLevelTolChao: 0.55,
   toneAccFlatTargetChao: 0.6,
   toneAccFlatAttemptChao: 0.4,
   toneAccFlatAttemptMax: 0.1,

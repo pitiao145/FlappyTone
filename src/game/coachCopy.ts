@@ -72,8 +72,9 @@ const ZONE_WORD: Record<ZoneKey, string> = {
 };
 
 /** "Better, a bit lower at the end". */
-export function tryLine(missed: { zone: ZoneKey; dir: Direction } | null, n: number): string {
+export function tryLine(missed: { zone: ZoneKey; dir: Direction } | null, n: number, close = false): string {
   if (!missed) return TRY_GOOD[n % TRY_GOOD.length];
+  if (close) return `So close: a touch ${missed.dir === "high" ? "lower" : "higher"} ${ZONE_WORD[missed.zone]}`.trim() + ".";
   return `${TRY_AGAIN[missed.dir].replace(" there.", "")} ${ZONE_WORD[missed.zone]}`.trim() + ".";
 }
 
@@ -118,6 +119,15 @@ export const ZONE_NAME: Record<ZoneKey, string> = {
   end: "End",
   whole: "Height",
 };
+
+/** The chip name for a tone's landmark: a T3's middle is its dip, a T2's end its top. */
+export function zoneName(tone: Tone, zone: ZoneKey): string {
+  if (tone === 2 && zone === "end") return "Top";
+  if (tone === 3 && zone === "middle") return "Dip";
+  if (tone === 3 && zone === "end") return "Rise";
+  if (tone === 4 && zone === "end") return "Bottom";
+  return ZONE_NAME[zone];
+}
 
 /**
  * Why this fix, from the run: "In your last run, 3 of 4 Tone 2 words went too
