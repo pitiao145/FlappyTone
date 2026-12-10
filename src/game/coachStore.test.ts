@@ -1,7 +1,23 @@
 import { describe, expect, it } from "vitest";
 import type { CoachToneLine, Habit } from "./coach.ts";
 import type { Tone } from "./gates.ts";
-import { fixNext, habitJustFixed, toneTrends, type CoachHistoryEntry } from "./coachStore.ts";
+import { fixNext, habitJustFixed, isPractised, toneTrends, type CoachHistoryEntry } from "./coachStore.ts";
+
+describe("isPractised (fix fully practised since the last run)", () => {
+  const habit = { zone: "end" as const, dir: "high" as const };
+  const p = { tone: 4 as Tone, zone: "end" as const, dir: "high" as const, atMs: 200 };
+  it("hides the same fix until the next run", () => {
+    expect(isPractised(p, 4, habit, 100)).toBe(true);
+  });
+  it("a newer run brings the fix back", () => {
+    expect(isPractised(p, 4, habit, 300)).toBe(false);
+  });
+  it("a different tone or habit is not practised", () => {
+    expect(isPractised(p, 2, habit, 100)).toBe(false);
+    expect(isPractised(p, 4, { zone: "beginning", dir: "high" }, 100)).toBe(false);
+    expect(isPractised(null, 4, habit, 100)).toBe(false);
+  });
+});
 
 const end: Habit = { zone: "end", dir: "high", gates: 3, of: 4 };
 /** One run: tone 4 at `pct` with or without the habit; other tones unjudged. */

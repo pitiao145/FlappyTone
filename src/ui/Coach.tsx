@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CoachResult } from "../game/coach.ts";
 import { coachCue, coachHeadline, habitShort, HABIT_SHORT } from "../game/coachCopy.ts";
-import { fixNext, loadLastCoach, toneTrends, type CoachHistoryEntry, type FixNext, type ToneTrend } from "../game/coachStore.ts";
+import {
+  fixNext,
+  isPractised,
+  loadLastCoach,
+  loadPractised,
+  toneTrends,
+  type CoachHistoryEntry,
+  type FixNext,
+  type ToneTrend,
+} from "../game/coachStore.ts";
+import type { Habit } from "../game/coach.ts";
+import type { Tone } from "../game/gates.ts";
 import { fetchCoachHistory, uploadLocalCoachHistoryOnce, type CoachMemory } from "../data/coachRuns.ts";
 import { useTier } from "../data/tier.ts";
 import { track } from "../analytics/client.ts";
@@ -52,6 +63,7 @@ function FreeCoach({
   onPlay: () => void;
   onPricing: () => void;
 }) {
+  const practised = useMemo(() => loadPractised(), []);
   return (
     <>
       {!coach || coach.tone === null ? (
@@ -65,6 +77,9 @@ function FreeCoach({
       ) : (
         <>
           <p className="note coach-based-on">Based on your last run</p>
+          {isPractised(practised, coach.tone, coach.habit, coach.atMs) ? (
+            <PractisedCard tone={coach.tone} habit={coach.habit} onPlay={onPlay} />
+          ) : (
           <section className="go-card go-coach coach-fix">
             <div className="go-coach-head">
               <ToneMarkIcon tone={coach.tone} className="go-coach-icon" />
@@ -86,6 +101,7 @@ function FreeCoach({
               Start the fix
             </button>
           </section>
+          )}
 
           <section className="progress-card">
             <div className="progress-card-header">
@@ -193,6 +209,7 @@ function ProCoach({
   }, [memory, last]);
   const trends = useMemo(() => toneTrends(runs), [runs]);
   const next = useMemo(() => fixNext(runs), [runs]);
+  const practised = useMemo(() => loadPractised(), []);
   const viewedRef = useRef(false);
   useEffect(() => {
     if (!memory || viewedRef.current) return;
@@ -219,7 +236,11 @@ function ProCoach({
         {memory.source === "local" ? " on this device" : ""}
       </p>
       {next ? (
-        <FixNextCard next={next} last={last} onStartFix={onStartFix} />
+        isPractised(practised, next.tone, next.habit, runs[runs.length - 1]?.atMs ?? 0) ? (
+          <PractisedCard tone={next.tone} habit={next.habit} onPlay={onPlay} />
+        ) : (
+          <FixNextCard next={next} last={last} onStartFix={onStartFix} />
+        )
       ) : (
         <section className="go-card go-coach coach-fix">
           <div className="go-coach-head">
@@ -241,6 +262,27 @@ function ProCoach({
         </ul>
       </section>
     </>
+  );
+}
+
+/**
+ * Every word of this fix was practised since the last run: no "Start the fix"
+ * again. A run checks whether it held; if the habit is still there, the fix
+ * comes back after that run.
+ */
+function PractisedCard({ tone, habit, onPlay }: { tone: Tone; habit: Habit | null; onPlay: () => void }) {
+  return (
+    <section className="go-card go-coach coach-fix coach-practised">
+      <div className="go-coach-head">
+        <ToneMarkIcon tone={tone} className="go-coach-icon" />
+        <span className="go-coach-eyebrow">Practise done ✓</span>
+      </div>
+      <h3 className="go-coach-title">{coachHeadline(tone, habit)}</h3>
+      <p className="go-coach-body">You practised every word. Now fly a run: your coach checks if the fix holds.</p>
+      <button type="button" className="go-btn-primary" onClick={onPlay}>
+        Play a run
+      </button>
+    </section>
   );
 }
 

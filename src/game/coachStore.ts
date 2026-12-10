@@ -284,3 +284,51 @@ export function rowsToHistory(rows: CoachRunRow[]): CoachHistoryEntry[] {
   }
   return [...byRun.values()].sort((a, b) => a.atMs - b.atMs);
 }
+
+/** Every word of a fix practised: hides "Start the fix" until the next run. */
+const PRACTISED_KEY = "flappytone.coach.practised";
+
+export interface CoachPractised {
+  tone: Tone;
+  zone: Habit["zone"] | null;
+  dir: Habit["dir"] | null;
+  atMs: number;
+}
+
+export function savePractised(tone: Tone, habit: Habit | null, atMs = Date.now()): void {
+  try {
+    const p: CoachPractised = { tone, zone: habit?.zone ?? null, dir: habit?.dir ?? null, atMs };
+    localStorage.setItem(PRACTISED_KEY, JSON.stringify(p));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function loadPractised(): CoachPractised | null {
+  try {
+    const raw = localStorage.getItem(PRACTISED_KEY);
+    return raw ? (JSON.parse(raw) as CoachPractised) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * This fix (tone + habit) was fully practised after the last run: the card
+ * says "fly a run to check it" instead of offering the same fix again. A new
+ * run (newer than the mark) brings the fix back if the habit is still there.
+ */
+export function isPractised(
+  p: CoachPractised | null,
+  tone: Tone,
+  habit: Pick<Habit, "zone" | "dir"> | null,
+  lastRunAtMs: number,
+): boolean {
+  return (
+    !!p &&
+    p.tone === tone &&
+    p.zone === (habit?.zone ?? null) &&
+    p.dir === (habit?.dir ?? null) &&
+    p.atMs > lastRunAtMs
+  );
+}

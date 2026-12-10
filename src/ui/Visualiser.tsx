@@ -37,6 +37,7 @@ import { tierLimits, type Tier, type TocflLevel } from "../game/tiers.ts";
 import { tuning } from "../game/tuning.ts";
 import { referenceFromWord, toneAccuracyDetail } from "../game/toneAccuracy.ts";
 import { judgedZones, readTry } from "../game/coach.ts";
+import { savePractised } from "../game/coachStore.ts";
 import { tryLine, zoneLabel, zoneSpan, shapeChip, shapeLine } from "../game/coachCopy.ts";
 import {
   CoachPractisePanel,
@@ -834,6 +835,10 @@ export function Visualiser({
             const justDone = landed && before < TRIES_TO_DONE && hits >= TRIES_TO_DONE;
             if (justDone) track({ type: "coach_word_done", tone: plan.tone, tries });
             const nextHits = { ...prev.hits, [word.id]: hits };
+            // Every word done: the Coach tab stops offering this fix until the next run.
+            if (justDone && coachWordsRef.current.every((w) => (nextHits[w.id] ?? 0) >= TRIES_TO_DONE)) {
+              savePractised(plan.tone, plan.habit);
+            }
             // A finished word moves on to the next one still to do (selected, not played).
             const list = coachWordsRef.current;
             const nextIndex = justDone
