@@ -76,7 +76,7 @@ import { Coach } from "../ui/Coach.tsx";
 import type { CoachPlan, PractiseState } from "../ui/CoachPractise.tsx";
 import { weakestTone, type CoachCardVariant } from "../ui/GameOverParts.tsx";
 import type { CoachResult } from "../game/coach.ts";
-import { coachForRun, saveFix, saveLastCoach } from "../game/coachStore.ts";
+import { appendCoachHistory, coachForRun, saveFix, saveLastCoach } from "../game/coachStore.ts";
 import { toneBreakdown } from "../game/scoring.ts";
 import { Progress } from "../ui/Progress.tsx";
 import { ResetPassword } from "../ui/ResetPassword.tsx";
@@ -1174,6 +1174,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
       const coach = coachForRun(snap.gateLog, breakdown, weak ? { tone: weak.tone, pct: weak.pct } : null);
       setCoachResult(coach);
       if (coach.tone !== null) saveLastCoach(coach);
+      appendCoachHistory(coach);
     }
     if (challengeScoreState != null) {
       track({

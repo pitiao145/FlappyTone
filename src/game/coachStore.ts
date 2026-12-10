@@ -5,13 +5,16 @@
 
 import type { Tone } from "./gates.ts";
 import type { GateLogEntry } from "./run.ts";
-import { coachRun, type CoachGate, type CoachResult } from "./coach.ts";
+import { coachRun, type CoachGate, type CoachResult, type CoachToneLine, type Habit } from "./coach.ts";
 import type { ToneBreakdownEntry } from "./scoring.ts";
 import type { SpeechStyle } from "./words.ts";
 
 const KEY = "flappytone.coach.last";
 /** The "before" the next game over compares against, set by "Start the fix". */
 const FIX_KEY = "flappytone.coach.fix";
+/** Pro preview (brief 59 → 60): every run's per-tone read, newest last, this browser only. */
+const HISTORY_KEY = "flappytone.coach.history";
+const HISTORY_MAX = 30;
 
 export function loadLastCoach(): CoachResult | null {
   try {
@@ -105,4 +108,73 @@ export function coachForRun(
     saveFix(null);
   }
   return result;
+}
+
+/** One run in the Pro coach's memory. */
+export interface CoachHistoryEntry {
+  atMs: number;
+  perTone: CoachToneLine[];
+}
+
+export function loadCoachHistory(): CoachHistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    const v = raw ? (JSON.parse(raw) as CoachHistoryEntry[]) : [];
+    return Array.isArray(v) ? v.filter((e) => e && Array.isArray(e.perTone)) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Adds a run to the memory (all tiers keep it, so a new Pro sees their past). */
+export function appendCoachHistory(r: CoachResult): void {
+  if (!r.perTone.some((t) => t.pct !== null)) return;
+  try {
+    const next = [...loadCoachHistory(), { atMs: r.atMs, perTone: r.perTone }].slice(-HISTORY_MAX);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+}
+
+export type HabitStatus =
+  /** The last run still shows it. */
+  | { kind: "still"; habit: Habit; runs: number; of: number }
+  /** Seen before, gone for the last `FIXED_AFTER` runs of this tone. */
+  | { kind: "fixed"; habit: Habit }
+  | { kind: "none" };
+
+export interface ToneTrend {
+  tone: Tone;
+  /** This tone's % per run it was judged in, oldest first (last 6). */
+  pcts: number[];
+  status: HabitStatus;
+}
+
+/** Runs without the habit before it counts as fixed. */
+const FIXED_AFTER = 3;
+const sameHabit = (a: Habit | null, b: Habit | null) => !!a && !!b && a.zone === b.zone && a.dir === b.dir;
+
+/**
+ * Pro: each tone over the remembered runs — its % trend and whether its
+ * habit is still there or fixed. Pure, for tests.
+ */
+export function toneTrends(history: CoachHistoryEntry[]): ToneTrend[] {
+  return ([1, 2, 3, 4] as Tone[]).flatMap((tone) => {
+    const lines = history.map((h) => h.perTone[tone - 1]).filter((l): l is CoachToneLine => !!l && l.pct !== null);
+    if (lines.length === 0) return [];
+    const pcts = lines.slice(-6).map((l) => Math.round(l.pct ?? 0));
+    const last = lines[lines.length - 1];
+    let status: HabitStatus = { kind: "none" };
+    if (last.habit) {
+      const recent = lines.slice(-5);
+      status = { kind: "still", habit: last.habit, runs: recent.filter((l) => sameHabit(l.habit, last.habit)).length, of: recent.length };
+    } else {
+      const lastSeen = [...lines].reverse().findIndex((l) => l.habit);
+      if (lastSeen >= FIXED_AFTER) {
+        status = { kind: "fixed", habit: lines[lines.length - 1 - lastSeen].habit! };
+      }
+    }
+    return [{ tone, pcts, status }];
+  });
 }
