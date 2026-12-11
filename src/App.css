@@ -96,6 +96,17 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 
+  /* A live run is full-bleed at the bottom: the canvas runs under the home
+     bar instead of stopping above a strip of bare page, and the HUD keeps
+     its toasts and banners clear of the home bar itself. */
+  .app-game.is-run .app-main {
+    padding-bottom: 0;
+  }
+
+  .app-game.is-run .hud {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
   .app-game .game-nav-items {
     flex: 1 1 auto;
     height: auto;
