@@ -19,6 +19,12 @@ const noSsl = process.env.FT_NO_SSL === "1"
 // share one origin (one localStorage) and a phone on the LAN only needs Vite.
 const apiPort = process.env.FT_API_PORT
 
+// Vercel's build env, as statically replaced import.meta.env values: a preview
+// build (VITE_VERCEL_ENV === "preview") mounts the viewport diagnostics panel
+// (src/app/viewportDiag.ts); production and local builds drop it entirely.
+process.env.VITE_VERCEL_ENV = process.env.VERCEL_ENV ?? ""
+process.env.VITE_COMMIT_SHA = (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 7)
+
 export default defineConfig({
   // prerenderLanding writes the landing copy into index.html so a crawler (and
   // every link-preview bot, none of which run JS) sees more than an empty root.

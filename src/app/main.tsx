@@ -16,6 +16,11 @@ initAnalytics(undefined, { waitForAccount: true })
 // already stops short of the screen bottom (see webViewShortfall.ts).
 watchWebViewShortfall()
 
+// Preview deploys only: the viewport diagnostics panel (viewportDiag.ts).
+if (import.meta.env.VITE_VERCEL_ENV === 'preview') {
+  void import('./viewportDiag.ts').then((m) => m.mountViewportDiag())
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthGate />
