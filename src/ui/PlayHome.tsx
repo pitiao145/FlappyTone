@@ -131,7 +131,7 @@ export function PlayHome({
               calibration" note: new players pick a voice now, and
               calibration is reached from Settings or the mic chip.) */}
           {calibrated && <StreakCard />}
-          <div className="menu playhome-menu">
+          <div className="menu playhome-menu pills">
             <button className="primary pill-play" onClick={() => onStart("game")}>
               <IconPlay />
               <span>Play</span>

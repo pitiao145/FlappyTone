@@ -11160,15 +11160,15 @@ button.switch-track.switch-on {
 }
 
 /* ---- Brief 62: Play-home pills, TONEder badge, bell ---- */
-.playhome-menu .pill-icon { width: 1.25em; height: 1.25em; flex: none; }
-.screen .playhome-menu button { display: inline-flex; align-items: center; gap: 10px; }
+.playhome-menu.pills .pill-icon { width: 1.25em; height: 1.25em; flex: none; }
+.screen .playhome-menu.pills button { display: inline-flex; align-items: center; gap: 10px; }
 
 /* Pills: big Play pill, Modes + Tutorial as two icon-over-label tiles. */
-.playhome-menu { width: min(100%, 300px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.screen .playhome-menu button { padding: 14px 12px; font-weight: 600; border: 2px solid var(--line); }
-.screen .playhome-menu button.pill-play { grid-column: 1 / -1; padding: 18px; font-size: 1.15rem; justify-content: center; }
-.screen .playhome-menu button.pill-mode { flex-direction: column; gap: 4px; border-radius: 22px; }
-.playhome-menu .pill-mode .pill-icon { width: 1.6em; height: 1.6em; }
+.playhome-menu.pills { width: min(100%, 300px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.screen .playhome-menu.pills button { padding: 14px 12px; font-weight: 600; border: 2px solid var(--line); }
+.screen .playhome-menu.pills button.pill-play { grid-column: 1 / -1; padding: 18px; font-size: 1.15rem; justify-content: center; }
+.screen .playhome-menu.pills button.pill-mode { flex-direction: column; gap: 4px; border-radius: 22px; }
+.playhome-menu.pills .pill-mode .pill-icon { width: 1.6em; height: 1.6em; }
 
 /* TONEder badge: the game's own logo (.tt-logo) as a button. The gradient
    vars live on .tt-tool in the game, so they are repeated here. */
