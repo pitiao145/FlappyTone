@@ -101,8 +101,53 @@ export function streakNotices(
   return [];
 }
 
+/**
+ * Dev only: `?bell=risk|broken|milestone` fakes a streak state so the streak
+ * notices can be tested. Never in the production bundle (import.meta.env.DEV).
+ * Preview ids are unique per load, so they always show as new.
+ */
+function previewNotices(now: Date): HomeNotice[] | null {
+  if (!import.meta.env.DEV) return null;
+  const v = new URLSearchParams(window.location.search).get("bell");
+  const nonce = `-preview-${Date.now()}`;
+  const fake =
+    v === "risk"
+      ? streakNotices({ state: "at_risk", current: 6, best: 6 }, "", now)
+      : v === "broken"
+        ? streakNotices({ state: "broken", current: 0, best: 6 }, "2026-01-01", now)
+        : v === "milestone"
+          ? streakNotices({ state: "done_today", current: 7, best: 7 }, "", now)
+          : null;
+  return fake && fake.map((n) => ({ ...n, id: n.id + nonce }));
+}
+
 export function currentNotices(now = new Date()): HomeNotice[] {
-  return [...streakNotices(streakStatus(), loadStreakState().lastPlayedDate, now), ...WHATS_NEW];
+  const streak =
+    previewNotices(now) ?? streakNotices(streakStatus(), loadStreakState().lastPlayedDate, now);
+  const gone = loadDismissed();
+  return [...streak, ...WHATS_NEW].filter((n) => !gone.includes(n.id));
+}
+
+const GONE_KEY = "flappytone.bellCleared.v1";
+
+export function loadDismissed(): string[] {
+  try {
+    const raw = accountStorage.getItem(GONE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Clears notices from the panel for good (streak ids carry a day, so a new day's notice still shows). */
+export function dismiss(ids: string[]): void {
+  const next = [...new Set([...loadDismissed(), ...ids])].slice(-60);
+  try {
+    accountStorage.setItem(GONE_KEY, JSON.stringify(next));
+  } catch {
+    // Blocked/full storage: they come back next visit.
+  }
 }
 
 const SEEN_KEY = "flappytone.bellSeen.v1";

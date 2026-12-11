@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BellRingingIcon } from "./icons.tsx";
-import { currentNotices, loadSeen, markSeen, unreadCount, type HomeNotice } from "./homeNotices.ts";
+import { currentNotices, dismiss, loadSeen, markSeen, unreadCount, type HomeNotice } from "./homeNotices.ts";
 import { useSessionVersion } from "../data/sessionVersion.ts";
 
 interface Props {
@@ -43,6 +43,11 @@ export function HomeBell({ onReminders, onOpen }: Props) {
 
   const unread = unreadCount(notices, seen);
 
+  const clear = (ids: string[]) => {
+    dismiss(ids);
+    setNotices((all) => all.filter((n) => !ids.includes(n.id)));
+  };
+
   const toggle = () => {
     if (!open) setSeen(markSeen(notices.map((n) => n.id)));
     setOpen(!open);
@@ -62,10 +67,18 @@ export function HomeBell({ onReminders, onOpen }: Props) {
       </button>
       {open && (
         <div className="home-bell-menu" role="dialog" aria-label="Notifications">
-          <h2 className="home-bell-head">Notifications</h2>
+          <div className="home-bell-headrow">
+            <h2 className="home-bell-head">Notifications</h2>
+            {notices.length > 0 && (
+              <button type="button" className="home-bell-clearall" onClick={() => clear(notices.map((n) => n.id))}>
+                Clear all
+              </button>
+            )}
+          </div>
+          {notices.length === 0 && <p className="home-bell-empty">You're all caught up.</p>}
           <ul>
             {notices.map((n) => (
-              <li key={n.id}>
+              <li key={n.id} className="home-bell-row">
                 <button
                   type="button"
                   className="home-bell-item"
@@ -80,6 +93,14 @@ export function HomeBell({ onReminders, onOpen }: Props) {
                     {n.body && <span>{n.body}</span>}
                   </span>
                   <span className="home-bell-go" aria-hidden="true">{n.action === "play" ? "Play" : "›"}</span>
+                </button>
+                <button
+                  type="button"
+                  className="home-bell-x"
+                  aria-label={`Clear: ${n.title}`}
+                  onClick={() => clear([n.id])}
+                >
+                  ×
                 </button>
               </li>
             ))}

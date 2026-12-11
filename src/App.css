@@ -11214,3 +11214,12 @@ button.switch-track.switch-on {
 .update-screen { max-width: 480px; margin: 0 auto; text-align: left; }
 .update-meta { color: var(--ink-muted); font-size: 0.85rem; margin: 0 0 var(--space-3); }
 .update-screen ul { padding-left: 1.2em; display: flex; flex-direction: column; gap: 8px; }
+
+/* Bell: clear */
+.home-bell-headrow { display: flex; align-items: center; justify-content: space-between; padding-right: 12px; }
+.screen .home-bell-clearall { border: none; background: none; padding: 4px 8px; font-size: 0.8rem; font-weight: 600; color: var(--accent); cursor: pointer; }
+.home-bell-empty { margin: 0; padding: 14px 16px 18px; color: var(--ink-muted); font-size: 0.9rem; }
+.home-bell-row { display: flex; align-items: stretch; }
+.home-bell-row .home-bell-item { flex: 1; min-width: 0; }
+.screen .home-bell-x { flex: none; width: 40px; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink-muted); font-size: 1.3rem; cursor: pointer; }
+.screen .home-bell-x:hover { background: var(--surface-panel); color: var(--ink); }
