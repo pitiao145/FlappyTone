@@ -6587,7 +6587,8 @@ button.switch-track.switch-on {
   color: var(--ink-muted);
 }
 
-/* =====================================================   Progress screen redesign — "sticker" card language (2px ink
+/* ============================================================
+   Progress screen redesign — "sticker" card language (2px ink
    borders, hard offset no-blur shadows, solid-fill pill badges).
    Everything is scoped to .progress-screen so the shared
    .progress-card / .badge / .stat-* / .teaser-* rules keep
@@ -11290,7 +11291,6 @@ button.switch-track.switch-on {
 .home-bell-row .home-bell-item { flex: 1; min-width: 0; }
 .screen .home-bell-x { flex: none; width: 40px; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink-muted); font-size: 1.3rem; cursor: pointer; }
 .screen .home-bell-x:hover { background: var(--surface-panel); color: var(--ink); }
-=======
 /* ---- brief 59: coach practise panel over the visualiser.
    Mobile: above the canvas, compact. Desktop: the side panel's main card. */
 .coach-practise {
