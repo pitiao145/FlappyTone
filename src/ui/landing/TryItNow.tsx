@@ -25,6 +25,7 @@ import { GameHud, type OutcomeFlash } from "../GameHud.tsx";
 import { nextQuoteIndex } from "../testimonials.ts";
 import { DEFAULT_SPEAKER_ID } from "../../data/catalogRows.ts";
 import fallback from "../../data/wordsFallback.json";
+import { loadVoiceStart } from "../../game/voiceStart.ts";
 import { DemoLoop } from "../DemoLoop.tsx";
 import { DemoGameOver } from "./DemoGameOver.tsx";
 import { Confetti } from "../Confetti.tsx";
@@ -228,7 +229,7 @@ export function TryItNow({
       const mini = await loadMini();
       // Drill and Pairs start on the game's own picker; a retry keeps the pick.
       const kind = mode !== "game" && !pick ? "pick" : "choose";
-      setStep({ kind, mini, calibrated: mini.hasSavedCalibration() });
+      setStep({ kind, mini, calibrated: mini.hasSavedCalibration() || loadVoiceStart() !== null });
     } catch {
       trackTry("error");
       setStep({ kind: "error", message: "Couldn't load the game. Check your connection and try again." });
@@ -282,7 +283,7 @@ export function TryItNow({
     // Starting here is the in-app notice's "continue here" (brief 27).
     continueInApp();
     setStep({ kind: "preparing" });
-    trackTry("started", { voice: mini.hasSavedCalibration() ? "saved" : voice });
+    trackTry("started", { voice: mini.hasSavedCalibration() || loadVoiceStart() !== null ? "saved" : voice });
     const attempt = ++attemptRef.current;
     const current = () => attempt === attemptRef.current;
     let poll = 0;
@@ -399,7 +400,7 @@ export function TryItNow({
               flash={flash}
               mode={runMode}
               scored
-              showTranslation={false}
+              showTranslation
               showPinyin
               showToneMarks
               showPause={false}
@@ -464,7 +465,7 @@ export function TryItNow({
                 : "Pick your voice so the bird fits your range. Then listen to each word and say it back."}
             </p>
             {step.calibrated ? (
-              <button className="sky-btn" onClick={() => start(step.mini, "lower")}>
+              <button className="sky-btn" onClick={() => start(step.mini, loadVoiceStart() ?? "lower")}>
                 Start
               </button>
             ) : (

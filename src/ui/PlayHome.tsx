@@ -47,6 +47,8 @@ interface Props {
   onStart: (intent: PlayIntent) => void;
   /** Opens the Modes picker. No mic needed — only starting a run there does. */
   onModes: () => void;
+  /** Brief 59: TONEder moved off the nav, next to Modes. */
+  onToneder?: () => void;
   /** Matches the size Game/Calibration will actually open at — see GameApp's computeCanvasSize. */
   canvasWidth: number;
   canvasHeight: number;
@@ -58,8 +60,6 @@ interface Props {
   demoSaved?: number;
   /** Opens the Progress tab, from the "saved" line. */
   onProgress?: () => void;
-  /** Opens the TONEder tab. */
-  onToneder?: () => void;
   /** Opens Settings at the streak-reminder toggle (from the bell). */
   onReminders?: () => void;
   /** A bell row was tapped. */
@@ -79,13 +79,13 @@ export function PlayHome({
   error: externalError,
   onStart,
   onModes,
+  onToneder,
   canvasWidth,
   canvasHeight,
   challengeScore,
   challengeName,
   demoSaved = 0,
   onProgress,
-  onToneder,
   onReminders,
   onNotice,
 }: Props) {
@@ -103,7 +103,7 @@ export function PlayHome({
           <img src="/favicon.svg" alt="" width={60} height={60} />
         </a>
         <div className="screen playhome-overlay">
-          {onReminders && <HomeBell onReminders={onReminders} onOpen={(n) => onNotice?.(n)} />}
+          <HomeBell onReminders={onReminders} onOpen={(n) => onNotice?.(n)} />
           {/* The bird flying one gate per tone, a different theme each. */}
           <ThemeGateLoop />
           {challengeScore != null && (
@@ -136,6 +136,7 @@ export function PlayHome({
               <IconPlay />
               <span>Play</span>
             </button>
+            {onToneder && <TonederBadge onClick={onToneder} />}
             <button className="pill-mode" onClick={onModes}>
               <IconModes />
               <span>Modes</span>
@@ -145,7 +146,6 @@ export function PlayHome({
               <span>Tutorial</span>
             </button>
           </div>
-          {onToneder && <TonederBadge onClick={onToneder} />}
           {error && <p className="error">{error}</p>}
         </div>
       </div>

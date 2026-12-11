@@ -43,6 +43,7 @@ describe("api/ deploy surface", () => {
 
   it("only exposes the endpoints we meant to expose", () => {
     expect(files.filter((f) => !f.startsWith("_")).sort()).toEqual([
+      "coach.ts",
       "newsletter.ts",
       "note.ts",
       "remind.ts",

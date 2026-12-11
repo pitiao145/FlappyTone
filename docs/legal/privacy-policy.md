@@ -1,6 +1,6 @@
 # FlappyTone — Privacy Policy
 
-**Last updated: 28 November 2026**
+**Last updated: 11 December 2026**
 
 This policy explains what personal data FlappyTone ("we", "us") collects, why, and your rights over it. FlappyTone is operated by Pierre Bruyninckx, an independent developer, at [flappytone.com](https://flappytone.com). For any privacy question or request, contact [pierre@pierrebuilds.dev](mailto:pierre@pierrebuilds.dev).
 
@@ -34,6 +34,7 @@ FlappyTone listens to your voice through your device's microphone to drive the g
 **If you buy EarlyBird access:**
 - **Your average tone shape.** To show how your tones evolve over time, we store, per day and per tone (or two-tone combination), the running total of your pitch shapes and how many attempts it covers. A shape is 61 numbers describing how high or low your voice was across one attempt, measured on your device. It is **not audio** and cannot be turned back into your voice. We only compute and store this for EarlyBird accounts; guest and free accounts never send it. It is deleted with your account; to have it deleted on its own, email us.
 - **Your run history.** To show your history and your daily progress, we store one row per run you play after you get access: when it happened, the game mode, your score, how many gates you flew, how the run ended, and your tone accuracy for the run and per tone (or two-tone combination). These are numbers derived on your device, **not audio**. We keep every run for EarlyBird accounts (free accounts keep only their last 5, above). It is deleted with your account; to have it deleted on its own, email us.
+- **Your coach history.** To show how your tone habits change over time on every device, we store one row per run and per tone the coach judged: when the run happened, the tone, your tone accuracy for it, how many gates it covered, and the habit the coach saw (for example "the end was too high"), if any. These are numbers derived on your device, **not audio**. We only store this for EarlyBird accounts; guest and free accounts never send it. When you first get access, the coach history already kept in your browser is sent once. It is deleted with your account; to have it deleted on its own, email us.
 - Your purchase is handled by **Lemon Squeezy** as merchant of record. They collect the payment and billing details needed for the transaction and tax. **We do not receive or store your card number.** We receive confirmation that your account has access, and basic order information (such as your email and order reference).
 
 **When you use the site (analytics):**

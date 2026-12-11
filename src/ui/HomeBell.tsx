@@ -5,7 +5,7 @@ import { useSessionVersion } from "../data/sessionVersion.ts";
 
 interface Props {
   /** Opens Settings at the streak-reminder toggle. */
-  onReminders: () => void;
+  onReminders?: () => void;
   /** A row was tapped: GameApp starts a run or opens the update page. */
   onOpen: (notice: HomeNotice) => void;
 }
@@ -105,9 +105,9 @@ export function HomeBell({ onReminders, onOpen }: Props) {
               </li>
             ))}
           </ul>
-          <button type="button" className="home-bell-link" onClick={onReminders}>
+          {onReminders && (<button type="button" className="home-bell-link" onClick={onReminders}>
             Email streak reminders →
-          </button>
+          </button>)}
         </div>
       )}
     </div>

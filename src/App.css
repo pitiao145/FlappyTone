@@ -1728,6 +1728,67 @@
   margin-top: var(--space-1);
 }
 
+/* brief 59: card C */
+.go-coach-delta {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.go-coach-steps {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: coach-step;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.go-coach-steps li {
+  counter-increment: coach-step;
+  flex: 1;
+  white-space: nowrap;
+  padding: 2px var(--space-1);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  text-align: center;
+}
+
+.go-coach-steps li::before {
+  content: counter(coach-step) ". ";
+  color: var(--accent);
+}
+
+.go-coach-stepline {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.go-coach-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.go-coach-v-line .go-coach-actions,
+.go-coach-v-compact .go-coach-actions {
+  justify-content: space-between;
+}
+
+.go-coach-c .go-btn-primary {
+  margin-top: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .go-coach .go-subtle-link {
   align-self: stretch;
   text-align: center;
@@ -6526,8 +6587,7 @@ button.switch-track.switch-on {
   color: var(--ink-muted);
 }
 
-/* ============================================================
-   Progress screen redesign — "sticker" card language (2px ink
+/* =====================================================   Progress screen redesign — "sticker" card language (2px ink
    borders, hard offset no-blur shadows, solid-fill pill badges).
    Everything is scoped to .progress-screen so the shared
    .progress-card / .badge / .stat-* / .teaser-* rules keep
@@ -11159,27 +11219,34 @@ button.switch-track.switch-on {
   color: var(--ink-muted);
 }
 
-/* ---- Brief 62: Play-home pills, TONEder badge, bell ---- */
-.playhome-menu.pills .pill-icon { width: 1.25em; height: 1.25em; flex: none; }
-.screen .playhome-menu.pills button { display: inline-flex; align-items: center; gap: 10px; }
-
-/* Pills: big Play pill, Modes + Tutorial as two icon-over-label tiles. */
+/* ---- Brief 62: Play-home buttons, TONEder badge, bell ----
+   Two tiers. The pair (Play + TONEder): same width, height and 3px bottom
+   edge. The quiet row (Modes + Tutorial): outlined, smaller, side by side. */
 .playhome-menu.pills { width: min(100%, 300px); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.screen .playhome-menu.pills button { padding: 14px 12px; font-weight: 600; border: 2px solid var(--line); }
-.screen .playhome-menu.pills button.pill-play { grid-column: 1 / -1; padding: 18px; font-size: 1.15rem; justify-content: center; }
-.screen .playhome-menu.pills button.pill-mode { flex-direction: column; gap: 4px; border-radius: 22px; }
-.playhome-menu.pills .pill-mode .pill-icon { width: 1.6em; height: 1.6em; }
+.playhome-menu.pills .pill-icon { width: 1.2em; height: 1.2em; flex: none; }
+.screen .playhome-menu.pills button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+.screen .playhome-menu.pills button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.screen .playhome-menu.pills button.pill-play,
+.screen .playhome-menu.pills button.toneder-badge { grid-column: 1 / -1; min-height: 56px; padding: 10px 24px; border-radius: var(--radius-pill); }
+.screen .playhome-menu.pills button.pill-play { font-size: 1.15rem; font-weight: 700; box-shadow: 0 3px 0 var(--accent-bright); }
+.screen .playhome-menu.pills button.pill-mode {
+  padding: 12px 14px; font-size: 0.95rem; font-weight: 600; color: var(--ink);
+  background: none; border: 1.5px solid var(--ink-soft); border-radius: var(--radius-pill);
+}
+.screen .playhome-menu.pills button.pill-mode:hover { background: var(--surface-panel); }
+.screen .playhome-menu.pills button:active { transform: translateY(2px); box-shadow: none; }
 
 /* TONEder badge: the game's own logo (.tt-logo) as a button. The gradient
    vars live on .tt-tool in the game, so they are repeated here. */
-.screen button.toneder-badge {
+.screen .playhome-menu.pills button.toneder-badge {
   --tt-hot: #fd297b;
   --tt-grad: linear-gradient(135deg, #fd297b 0%, #ff5864 50%, #ff655b 100%);
-  padding: 8px 20px; background: #fbf3e2; border: 2px solid var(--ink); border-radius: var(--radius-pill); cursor: pointer;
-  box-shadow: 3px 3px 0 var(--ink);
+  background: var(--surface); border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink);
 }
-.screen button.toneder-badge:hover { background: #fff8ea; }
-.screen button.toneder-badge:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.screen .playhome-menu.pills button.toneder-badge:hover { background: var(--surface-panel); }
 
 /* Bell */
 .home-bell { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 3; }
@@ -11223,3 +11290,542 @@ button.switch-track.switch-on {
 .home-bell-row .home-bell-item { flex: 1; min-width: 0; }
 .screen .home-bell-x { flex: none; width: 40px; border: none; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink-muted); font-size: 1.3rem; cursor: pointer; }
 .screen .home-bell-x:hover { background: var(--surface-panel); color: var(--ink); }
+=======
+/* ---- brief 59: coach practise panel over the visualiser.
+   Mobile: above the canvas, compact. Desktop: the side panel's main card. */
+.coach-practise {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 8%, #fff);
+  box-shadow: 4px 4px 0 var(--accent);
+  text-align: left;
+  flex: 0 0 auto;
+}
+
+.coach-practise-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.coach-practise-count {
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.coach-practise-exit {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.coach-practise-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+
+.coach-practise-why {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.coach-practise-cue {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.coach-practise-words {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.coach-word {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 56px;
+  padding: var(--space-1) var(--space-2);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.coach-word.active {
+  border-color: var(--accent);
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.coach-word.done {
+  background: color-mix(in srgb, var(--accent) 18%, #fff);
+}
+
+.coach-word-hanzi {
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.coach-word-pinyin {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.coach-word-score {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.coach-practise-now {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.coach-practise-step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.coach-hear {
+  flex: 0 0 auto;
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coach-practise-how {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.coach-try {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 8%, #fff);
+}
+
+.coach-try.good {
+  background: color-mix(in srgb, var(--accent) 16%, #fff);
+}
+
+.coach-try-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.coach-zone-chip {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.coach-zone-chip.ok {
+  background: var(--accent);
+  color: #fff;
+}
+
+.coach-zone-chip.miss {
+  background: var(--danger);
+  color: #fff;
+}
+
+.coach-try-line {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.coach-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.coach-progress-bar {
+  flex: 0 0 72px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 18%, #fff);
+  overflow: hidden;
+}
+
+.coach-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.coach-practise-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.coach-practise-done p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* The word rail repeats the coach's words: hidden while coaching. */
+.vis-side-panel.is-coach {
+  display: none;
+}
+
+/* Mobile: tighter, so the canvas keeps its room. */
+@media (max-width: 719px) {
+  .coach-practise {
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+    box-shadow: 3px 3px 0 var(--accent);
+  }
+
+  .coach-practise-title {
+    font-size: var(--text-base);
+  }
+
+  .coach-practise-why {
+    display: none;
+  }
+
+  .coach-practise-cue {
+    padding: 4px var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .coach-word {
+    flex-direction: row;
+    gap: 6px;
+    min-width: 0;
+    padding: 2px var(--space-2);
+  }
+
+  .coach-word-hanzi {
+    font-size: var(--text-base);
+  }
+
+  .coach-practise-desktop {
+    display: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .coach-practise-mobile {
+    display: none;
+  }
+
+  .coach-practise-words {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+
+/* ---- brief 59: Coach tab */
+.coach-screen .coach-based-on {
+  margin: 0 0 var(--space-2);
+}
+
+.coach-screen .coach-fix {
+  margin-bottom: var(--space-4);
+}
+
+.coach-screen .coach-fix .go-btn-primary {
+  align-self: center;
+}
+
+.coach-tone-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-tone-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.coach-tone-pct {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.coach-pro-blur {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-block: var(--space-2);
+  filter: blur(3px);
+  user-select: none;
+}
+
+.coach-pro-blur span {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: #fff;
+  font-size: var(--text-xs);
+}
+
+/* brief 59: Settings, reached from Profile */
+.profile-settings-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-settings-link span:last-child {
+  margin-left: auto;
+}
+
+.profile-settings-link .game-nav-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.playhome-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.playhome-row > button {
+  flex: 1;
+}
+
+/* brief 59: coach practise, specificity over the global button styles */
+.coach-practise .coach-practise-exit {
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.coach-practise .coach-hear {
+  min-height: 0;
+  padding: 6px var(--space-3);
+  border: 2px solid var(--ink);
+  background: var(--accent);
+  color: #fff;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 719px) {
+  /* The coach's own feedback replaces the accuracy readouts while coaching. */
+  .visualiser-body:has(.coach-practise) .vis-top-bar .vis-readouts {
+    display: none;
+  }
+
+  .coach-practise .coach-practise-how {
+    display: none;
+  }
+
+  .coach-practise-step {
+    font-size: var(--text-xs);
+  }
+}
+
+/* brief 59: Pro preview, the coach's memory (this device only) */
+.coach-trend-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coach-trend {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.coach-trend-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.coach-trend-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.coach-trend-pcts {
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+
+.coach-trend-delta {
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.coach-trend-delta.up {
+  color: var(--accent);
+}
+
+.coach-trend-delta.down {
+  color: var(--danger);
+}
+
+.coach-trend-status {
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.coach-trend-status.still {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.coach-trend-status.fixed,
+.go-coach-fixed {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.coach-pro-memory,
+.coach-trend-main {
+  text-align: left;
+}
+
+/* brief 59: coach word chips, over the global button styles */
+.coach-practise .coach-word {
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+.coach-practise .coach-word.active {
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.coach-word-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+@media (max-width: 719px) {
+  /* Inset from the screen edges, like the cards elsewhere. */
+  .coach-practise-mobile {
+    margin-inline: var(--space-3);
+  }
+
+  /* All words on one row, equal widths: hanzi on top, pinyin · score under. */
+  .coach-practise .coach-practise-words {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .coach-practise .coach-word {
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+    padding: 4px 2px;
+  }
+
+  .coach-practise .coach-word-hanzi {
+    font-size: var(--text-lg);
+    line-height: 1.15;
+  }
+
+  .coach-word-meta {
+    flex-direction: row;
+    gap: 3px;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .coach-practise .coach-word-pinyin,
+  .coach-practise .coach-word-score {
+    font-size: 0.68rem;
+  }
+}
+
+/* brief 59: keep Clear on the first row on narrow phones (it wrapped at 360px). */
+@media (max-width: 400px) {
+  .vis-top-bar > button {
+    padding: 0 var(--space-3);
+  }
+
+  .vis-tools .vis-band {
+    padding: 0 10px;
+  }
+
+  .vis-tools .vis-band .vis-mute-icon {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .screen .playhome-menu.pills button { transition: none; } }

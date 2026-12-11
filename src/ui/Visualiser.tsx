@@ -36,6 +36,16 @@ import { spokenTones } from "../game/sandhi.ts";
 import { tierLimits, type Tier, type TocflLevel } from "../game/tiers.ts";
 import { tuning } from "../game/tuning.ts";
 import { referenceFromWord, toneAccuracyDetail } from "../game/toneAccuracy.ts";
+import { judgedZones, readTry } from "../game/coach.ts";
+import { savePractised } from "../game/coachStore.ts";
+import { tryLine, zoneLabel, zoneSpan, shapeChip, shapeLine } from "../game/coachCopy.ts";
+import {
+  CoachPractisePanel,
+  EMPTY_PRACTISE,
+  TRIES_TO_DONE,
+  type CoachPlan,
+  type PractiseState,
+} from "./CoachPractise.tsx";
 import type { SpeechStyle, Word } from "../game/words.ts";
 import {
   availableToneCombos,
@@ -86,6 +96,8 @@ import {
 export const SPAN_MS = 1600;
 /** Free-mode attempts kept as thumbnails. */
 const MAX_FREE_ATTEMPTS = 3;
+/** Coach practise words when the plan brings none (Pro "fix next" on an unflown tone). */
+const COACH_FALLBACK_WORDS = 3;
 
 /** How long the "wrong tone" toast stays up — matches .mismatch-toast's own fade (App.css). */
 const WRONG_TOAST_MS = 1200;
@@ -190,6 +202,16 @@ interface Props {
   onFlyIt?: () => void;
   /** Brief 57: "Check my voice" on the mic sheet, into calibration. Absent: no mic chip. */
   onCheckVoice?: () => void;
+  /** Brief 59: the coach's practise plan. Absent: the plain visualiser, as before. */
+  coachPlan?: CoachPlan | null;
+  /** Brief 59, dev shots only: the practise state to open on. */
+  coachInitial?: PractiseState | null;
+  /** Brief 59: "Play a tone-N drill" at the end of practise. */
+  onCoachDrill?: (tone: CoachPlan["tone"]) => void;
+  /** Brief 59: leave practise, stay in the plain visualiser. */
+  onCoachExit?: () => void;
+  /** Brief 59: what opened this visit (`visualiser_session.source`). */
+  source?: "coach" | "nav" | "gameover";
 }
 
 /**
@@ -212,6 +234,11 @@ export function Visualiser({
   onArrivalUsed,
   onFlyIt,
   onCheckVoice,
+  coachPlan = null,
+  coachInitial = null,
+  onCoachDrill,
+  onCoachExit,
+  source,
 }: Props) {
   /** Brief 57: the mic chip's reading, fed from the frame sink. Mutable, read by the chip's rAF (hard rule 1). */
   const [mic] = useState(() => new MicMeter());
@@ -261,6 +288,12 @@ export function Visualiser({
   const [combo, setCombo] = useState<Tone[] | null>(null);
   const [words, setWords] = useState<Word[]>(() => inventoryNow() ?? []);
   const [selectedWord, setSelectedWord] = useState<Word | null>(null);
+  /** Brief 59: progress through the coach's practise words. */
+  const [practise, setPractise] = useState<PractiseState>(coachInitial ?? EMPTY_PRACTISE);
+  const practiseRef = useRef(practise);
+  practiseRef.current = practise;
+  const coachPlanRef = useRef(coachPlan);
+  coachPlanRef.current = coachPlan;
   const [paused, setPaused] = useState(false);
   /** Mobile only — the collapsed tone-mark icon opens this to pick a tone. */
   const [tonePopoverOpen, setTonePopoverOpen] = useState(false);
@@ -405,6 +438,7 @@ export function Visualiser({
     if (arrivalIdRef.current !== null) setArrivalTried(true);
     toolRef.current?.onAttempt?.(targetKey(toneRef.current, comboRef.current));
   };
+  const sourceRef = useRef(source);
   useEffect(() => {
     sessionStartRef.current = performance.now();
     return () => {
@@ -427,6 +461,7 @@ export function Visualiser({
         levels: sessionLevelsRef.current,
         levelsChanged: sessionLevelsChangedRef.current,
         ...(arrivalIdRef.current !== null ? { arrivalTarget: arrivalIdRef.current } : {}),
+        ...(sourceRef.current ? { source: sourceRef.current } : {}),
       });
     };
   }, []);
@@ -538,6 +573,79 @@ export function Visualiser({
   // dependency, and a fresh identity every render made that effect re-run on
   // every render — harmless only because `loadClip` dedupes, and actively
   // wrong once the effect owns an AbortController it would tear down each time.
+  /** Brief 59: the practise plan's words, resolved from the catalog, in plan order. */
+  const coachWords = useMemo(() => {
+    if (!coachPlan) return [];
+    const style = speechStyle;
+    const pick = (id: string) =>
+      words.find((w) => w.id === id && (w.clipStyle ?? "textbook") === style) ?? words.find((w) => w.id === id);
+    const planned = coachPlan.wordIds.map(pick).filter((w): w is Word => !!w && w.syllables === 1);
+    if (planned.length > 0) return planned;
+    // No words from a run (Pro "fix next" on a tone the last run did not fly):
+    // the first catalog words of that tone, so practise never opens empty.
+    const seen = new Set<string>();
+    const fallback: Word[] = [];
+    for (const w of words) {
+      if (w.syllables !== 1 || w.tone !== coachPlan.tone || seen.has(w.id)) continue;
+      if ((w.clipStyle ?? "textbook") !== style && words.some((o) => o.id === w.id && (o.clipStyle ?? "textbook") === style)) continue;
+      seen.add(w.id);
+      fallback.push(w);
+      if (fallback.length >= COACH_FALLBACK_WORDS) break;
+    }
+    return fallback;
+  }, [coachPlan, words, speechStyle]);
+  const coachWordsRef = useRef(coachWords);
+  coachWordsRef.current = coachWords;
+  /**
+   * Open on the plan once: the "By tone" tab on the coach's tone (so the
+   * target line is drawn) and its first word selected. No sound: the player
+   * taps "Hear" (a gesture). The coach's words are the player's own run's, so
+   * this skips the tone lock the picker applies.
+   */
+  const coachPickedRef = useRef(false);
+  useEffect(() => {
+    if (coachPickedRef.current || !coachPlan || coachWords.length === 0) return;
+    coachPickedRef.current = true;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setPopoverTab("tone");
+    setTone(coachPlan.tone);
+    setCombo(null);
+    setSelectedWord(coachWords[0]);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [coachPlan, coachWords]);
+  /** Brief 59: the coach panel; rendered twice (mobile above the canvas, desktop in the side panel). */
+  const coachPanel = (className: string) =>
+    coachPlan ? (
+      <CoachPractisePanel
+        className={className}
+        plan={coachPlan}
+        words={coachWords}
+        state={practise}
+        onPick={pickCoachWord}
+        onHear={() => {
+          const w = coachWords[practise.index];
+          if (w) playWord(w);
+        }}
+        onDrill={() => onCoachDrill?.(coachPlan.tone)}
+        onExit={() => onCoachExit?.()}
+      />
+    ) : null;
+  const pickCoachWord = (i: number) => {
+    const w = coachWords[i];
+    if (!w) return;
+    setPractise((prev) => ({ ...prev, index: i, line: null, last: null, landed: null }));
+    playWord(w);
+  };
+  /** Brief 59: the zone to fix, drawn bold on the target line (read by the rAF draw). */
+  const coachZoneRef = useRef<{ from: number; to: number; label: string } | null>(null);
+  coachZoneRef.current =
+    coachPlan?.habit && selectedWord?.tone === coachPlan.tone && selectedWord.syllables === 1
+      ? (() => {
+          const [from, to] = zoneSpan(coachPlan.habit.zone);
+          return { from, to, label: zoneLabel(coachPlan.tone, coachPlan.habit) };
+        })()
+      : null;
+
   const listWords = useMemo(
     () => visualiserListWords(words, tier, selectedLevels, speechStyle),
     [words, tier, selectedLevels, speechStyle],
@@ -723,6 +831,58 @@ export function Visualiser({
         const accuracy =
           toneAccuracyDetail(latest.points, spokenTones(word), referenceFromWord(word), word.clipStyle ?? "textbook")?.accuracy ?? null;
         if (word.syllables > 1) sessionPairAttemptsRef.current += 1;
+        // Brief 59: the coach's line for this try (event-driven, once per attempt).
+        const plan = coachPlanRef.current;
+        if (plan && word.syllables === 1 && word.tone === plan.tone) {
+          const style = word.clipStyle ?? "textbook";
+          const read = readTry(latest.points, referenceFromWord(word), word.tone, style, plan.habit);
+          if (read) {
+            // Good = the right tone AND every judged part OK: never "good" with a red chip.
+            const landed = read.good;
+            const last = judgedZones(word.tone, style).map((zone) => ({
+              zone,
+              miss: read.verdicts.find((v) => v.zone === zone)?.dir ?? null,
+            }));
+            const prev = practiseRef.current;
+            const before = prev.hits[word.id] ?? 0;
+            const hits = before + (landed ? 1 : 0);
+            const tries = (prev.tries[word.id] ?? 0) + 1;
+            const justDone = landed && before < TRIES_TO_DONE && hits >= TRIES_TO_DONE;
+            if (justDone) track({ type: "coach_word_done", tone: plan.tone, tries });
+            const nextHits = { ...prev.hits, [word.id]: hits };
+            // Every word done: the Coach tab stops offering this fix until the next run.
+            if (justDone && coachWordsRef.current.every((w) => (nextHits[w.id] ?? 0) >= TRIES_TO_DONE)) {
+              savePractised(plan.tone, plan.habit);
+            }
+            // A finished word moves on to the next one still to do (selected, not played).
+            const list = coachWordsRef.current;
+            const nextIndex = justDone
+              ? list.findIndex((w) => (nextHits[w.id] ?? 0) < TRIES_TO_DONE)
+              : -1;
+            const next: PractiseState = {
+              ...prev,
+              hits: nextHits,
+              tries: { ...prev.tries, [word.id]: tries },
+              line: justDone
+                ? nextIndex >= 0
+                  ? `${word.hanzi} done! Next: ${list[nextIndex].hanzi}.`
+                  : `${word.hanzi} done!`
+                : read.shape
+                  ? shapeLine(word.tone, read.shape)
+                  : tryLine(read.main, tries, read.close),
+              last,
+              shape: read.shape ? shapeChip(read.shape) : null,
+              landed,
+              index: nextIndex >= 0 ? nextIndex : prev.index,
+            };
+            practiseRef.current = next;
+            setPractise(next);
+            if (nextIndex >= 0) {
+              resetAttempts();
+              setSelectedWord(list[nextIndex]);
+            }
+          }
+        }
         if (accuracy !== null) {
           const stats = wordStatsRef.current;
           const next = {
@@ -789,6 +949,7 @@ export function Visualiser({
         band: showBandRef.current,
         // Dev only (brief 47 step 4): pairs drawn stretched to the target's length.
         stretchToTarget: import.meta.env.DEV && (word?.syllables ?? 1) > 1 && stretchPairs,
+        coachZone: coachZoneRef.current,
       });
       if (running) rafId = requestAnimationFrame(tick);
     };
@@ -1646,6 +1807,8 @@ export function Visualiser({
           <button onClick={resetAttempts}>Clear</button>
         </div>
 
+        {coachPanel("coach-practise-mobile")}
+
         <div className="vis-canvas-column">
           <div className="stage" ref={stageRef}>
             <canvas ref={canvasRef} width={canvasW} height={canvasH} />
@@ -1714,7 +1877,7 @@ export function Visualiser({
         {/* ---------------------------------------------------- mobile */}
         {/* Under the canvas, not beside it: filter on the left, words
             scrolling sideways so the grid can use the full width. */}
-        <div className={filtering ? "vis-side-panel" : "vis-side-panel is-free"}>
+        <div className={`${filtering ? "vis-side-panel" : "vis-side-panel is-free"}${coachPlan ? " is-coach" : ""}`}>
           <div className="vis-filter-group">
             <button
               className="vis-filter-btn"
@@ -1762,9 +1925,11 @@ export function Visualiser({
             />
           )}
 
-          <div className="vis-tone-picker">{desktopTonePickerPanel}</div>
+          {coachPanel("coach-practise-desktop")}
 
-          {filtering && (
+          {!coachPlan && <div className="vis-tone-picker">{desktopTonePickerPanel}</div>}
+
+          {!coachPlan && filtering && (
             <div className="word-strip">
               {wordsForTone.map(wordChip)}
               {lockedWordsForTone.map(lockedWordChip)}

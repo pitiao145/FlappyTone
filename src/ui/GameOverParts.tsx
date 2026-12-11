@@ -6,6 +6,8 @@ import {
   type ToneBreakdownEntry,
 } from "../game/scoring.ts";
 import { ToneMarkIcon, TONE_SHORT_LABEL } from "./toneIcons.tsx";
+import type { CoachResult } from "../game/coach.ts";
+import { coachCue, coachHeadline, fixedLine } from "../game/coachCopy.ts";
 
 /**
  * Parts of the game-over screen shared by the real `GameOver` and the
@@ -93,6 +95,78 @@ export function CoachCard({
       </h3>
       <p className="go-coach-body">{takeaway(breakdown)}</p>
       {children}
+    </section>
+  );
+}
+
+/** Brief 59: the three fits of card C, for Pierre to pick. */
+export type CoachCardVariant = "steps" | "line" | "compact";
+
+/**
+ * Brief 59, game over direction C: the habit holding the player back and a
+ * 3-step fix (hear it → practise 5 words → beat N%). Replaces `CoachCard` in
+ * place, no taller than it. Falls back to `takeaway()` when no zone verdict
+ * cleared the bar.
+ */
+export function CoachFixCard({
+  coach,
+  breakdown,
+  variant = "line",
+  onStart,
+}: {
+  coach: CoachResult & { tone: NonNullable<CoachResult["tone"]> };
+  breakdown: ToneBreakdownEntry[];
+  variant?: CoachCardVariant;
+  onStart: () => void;
+}) {
+  const tone = coach.tone;
+  const pct = Math.round(coach.pct ?? 0);
+  const target = Math.min(100, pct + 10);
+  const words = Math.max(1, coach.words.length);
+  const cue = coachCue(tone, coach.habit) ?? takeaway(breakdown);
+  const movedRaw = coach.before ? coach.perTone[coach.before.tone - 1]?.pct : null;
+  const moved = movedRaw == null ? null : Math.round(movedRaw);
+  const fixed = coach.fixed ? fixedLine(coach.fixed.tone, coach.fixed.habit) : null;
+  return (
+    <section className={`go-card go-coach go-coach-c go-coach-v-${variant}`}>
+      <div className="go-coach-head">
+        <span className="go-coach-mark">
+          <ToneMarkIcon tone={tone} className="go-coach-icon" />
+        </span>
+        <span className="go-coach-eyebrow">Coach · fix first</span>
+        {coach.before && moved != null && (
+          <span className="go-coach-delta">
+            {toneName(coach.before.tone, true)}: {Math.round(coach.before.pct)}% → {moved}%
+          </span>
+        )}
+      </div>
+      <h3 className="go-coach-title">{coachHeadline(tone, coach.habit)}</h3>
+      {/* Brief 60, Pro: a just-fixed habit takes the cue's line, so the card never grows. */}
+      {variant !== "compact" &&
+        (fixed ? <p className="go-coach-body go-coach-fixed">{fixed}</p> : <p className="go-coach-body">{cue}</p>)}
+      {variant === "steps" && (
+        <ol className="go-coach-steps">
+          <li>Hear it</li>
+          <li>Practise {words}</li>
+          <li>Beat {pct}%</li>
+        </ol>
+      )}
+      <div className="go-coach-actions">
+        <button type="button" className="go-btn-primary" onClick={onStart}>
+          Start the fix
+        </button>
+        {variant === "line" && (
+          <span className="go-coach-stepline">
+            Hear it → practise {words} → beat {pct}%
+          </span>
+        )}
+        {variant === "compact" && fixed && <span className="go-coach-stepline go-coach-fixed">{fixed}</span>}
+        {variant === "compact" && !fixed && (
+          <span className="go-coach-stepline">
+            {words} {words === 1 ? "word" : "words"} · beat {pct}% → {target}%
+          </span>
+        )}
+      </div>
     </section>
   );
 }

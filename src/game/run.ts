@@ -48,7 +48,8 @@ import {
 } from "../pitch/calibration.ts";
 import type { Contour } from "./contours.ts";
 import { classifyTone, type ClassifiedTone } from "./toneClassifier.ts";
-import { longestUtterance, toneAccuracy } from "./toneAccuracy.ts";
+import { longestUtterance, referenceFor, toneAccuracy } from "./toneAccuracy.ts";
+import { zoneDeltas, type ZoneDeltas } from "./coach.ts";
 import { ShapeAccumulator, type ShapeBucket } from "./playerShape.ts";
 
 export type RunMode = "game" | "tutorial" | "single" | "drill" | "learn" | "pairs";
@@ -595,6 +596,12 @@ export interface GateLogEntry {
    * on a gate where it didn't end up affecting scoring.
    */
   classifiedTone: ClassifiedTone | null;
+  /**
+   * Brief 59: the coach's per-zone read of this gate (mean player − reference
+   * per third, chao) and its word. Single-syllable heard gates only, else
+   * null. Local only: never sent to analytics (`gateEvent` picks its fields).
+   */
+  coach?: { deltas: ZoneDeltas; wordId: string | null; hanzi: string; pinyin: string } | null;
 }
 
 
@@ -1368,6 +1375,7 @@ export class Run {
     // Measured on the utterance alone (from its real start, pre-gate seeding
     // included — the same start the classifier reads), so it is timing-free.
     let gateToneAccuracy: number | null = null;
+    let coachRead: GateLogEntry["coach"] = null;
     if (heard) {
       const utteranceStartMs =
         state.samples.length > 0 ? state.samples[0].atMs : state.enteredAtMs;
@@ -1376,6 +1384,11 @@ export class Run {
         .map((p) => ({ tMs: p.t, chao: p.chao }));
       const utterance = longestUtterance(voiced, mergeGapMs);
       gateToneAccuracy = toneAccuracy(utterance, state.gate.spokenTones, this.speechStyle);
+      if (state.gate.spokenTones.length === 1) {
+        const deltas = zoneDeltas(utterance, referenceFor(state.gate.spokenTones, this.speechStyle), state.gate.spokenTones[0]);
+        const w = state.gate.word;
+        if (deltas) coachRead = { deltas, wordId: w?.id ?? null, hanzi: w?.hanzi ?? "", pinyin: w?.pinyin ?? "" };
+      }
       // Same utterance, wall hits and mismatches included (spec B §3).
       if (this.captureShapes?.()) this.shapes.add(state.gate.spokenTones, utterance);
     }
@@ -1401,6 +1414,7 @@ export class Run {
       worstExcursionMs: state.worstExcursionMs,
       atMs: this.nowMs,
       classifiedTone,
+      coach: coachRead,
     });
 
     if (CLEARED_OUTCOMES.has(outcome)) {

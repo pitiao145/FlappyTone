@@ -7,7 +7,8 @@ import { track, trackFirstSeoTouch, trackSpeechStyle } from "../analytics/client
 import { seoSource } from "../site/pageAnalytics.ts";
 import { detectInAppBrowser } from "../lib/inAppBrowser";
 import { InAppBrowserPrompt } from "../ui/InAppBrowserPrompt";
-import { useTier } from "../data/tier.ts";
+import { getTier, useTier } from "../data/tier.ts";
+import { postCoachRun, uploadLocalCoachHistoryOnce } from "../data/coachRuns.ts";
 import type { MicSurface, TrackedScreen } from "../analytics/session.ts";
 import { adoptInventory, inventorySpeaker, loadInventory } from "../audio/inventory";
 import { getPlayTicket, invalidatePlayTicket } from "../audio/clipToken";
@@ -74,6 +75,12 @@ import { PierreNote, PREVIEW_TARGETED } from "../ui/PierreNote.tsx";
 import { armNote, checkNote, takeNoteCheck, type NoteCopy } from "../data/note.ts";
 import type { Tone } from "../game/gates.ts";
 import { Profile } from "../ui/Profile.tsx";
+import { Coach } from "../ui/Coach.tsx";
+import type { CoachPlan, PractiseState } from "../ui/CoachPractise.tsx";
+import { weakestTone, type CoachCardVariant } from "../ui/GameOverParts.tsx";
+import type { CoachResult } from "../game/coach.ts";
+import { appendCoachHistory, coachForRun, habitJustFixed, loadCoachHistory, saveFix, saveLastCoach } from "../game/coachStore.ts";
+import { toneBreakdown } from "../game/scoring.ts";
 import { Progress } from "../ui/Progress.tsx";
 import { ResetPassword } from "../ui/ResetPassword.tsx";
 import { Settings } from "../ui/Settings";
@@ -110,6 +117,7 @@ export type Screen =
   | "visualiser"
   | "progress"
   | "profile"
+  | "coach"
   | "resetPassword"
   | "toneder"
   | "update"
@@ -164,16 +172,18 @@ function navTabFor(screen: Screen): NavTab {
   switch (screen) {
     case "visualiser":
       return "visualiser";
-    case "toneder":
-      return "toneder";
     case "progress":
       return "progress";
+    case "coach":
+      return "coach";
+    // Brief 59: Settings lives in Profile, TONEder in Play.
     case "profile":
-      return "profile";
     case "howto":
     case "settings":
     case "resetPassword":
-      return "settings";
+      return "profile";
+    case "toneder":
+      return "play";
     default:
       return "play";
   }
@@ -388,6 +398,10 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   // can split by it even for players who never open Settings.
   useEffect(() => {
     trackSpeechStyle(effectiveSpeechStyle(tier));
+  }, [tier]);
+  // Brief 60: a Pro player's local coach history goes to the server once.
+  useEffect(() => {
+    if (tier === "pro") void uploadLocalCoachHistoryOnce();
   }, [tier]);
   // The note-from-Pierre card: the Play home asks the server whether this
   // player has a note (api/note.ts): a targeted note Pierre wrote for this
@@ -930,6 +944,9 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     const saved = loadVoiceStart();
     return saved ? applyQuickStart(saved) : null;
   }, [settings, applyQuickStart]);
+  /** Dev shots (brief 59) call this from an effect set up earlier. */
+  const settingsOrQuickStartRef = useRef(settingsOrQuickStart);
+  settingsOrQuickStartRef.current = settingsOrQuickStart;
 
   const startPlay = useCallback(
     (intent: StartIntent, opts?: { drillTone?: Tone; pairCombo?: Tone[] | null }) => {
@@ -1093,6 +1110,15 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     setScreen("tutorial");
   }, []);
 
+  /** Brief 59: this run's coach read (game over card C). */
+  const [coachResult, setCoachResult] = useState<CoachResult | null>(null);
+  /** Brief 59: the practise plan the visualiser opens with; null = plain visualiser. */
+  const [coachPlan, setCoachPlan] = useState<CoachPlan | null>(null);
+  /** Brief 59, dev shots only: a practise state to open on. */
+  const [coachInitial, setCoachInitial] = useState<PractiseState | null>(null);
+  /** Brief 59: the visualiser visit's source, for `visualiser_session.source`. */
+  const visualiserSourceRef = useRef<"coach" | "nav" | "gameover">("nav");
+
   const onRunOver = useCallback((snap: RunSnapshot) => {
     // Game.tsx has already stopped the mic.
     setGameAlive(false);
@@ -1151,6 +1177,24 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
       return;
     }
     setStats(snap.stats);
+    // Brief 59: the coach reads the run (local only, no server for free).
+    {
+      const breakdown = toneBreakdown(snap.stats);
+      const weak = weakestTone(breakdown);
+      const coach = coachForRun(snap.gateLog, breakdown, weak ? { tone: weak.tone, pct: weak.pct } : null);
+      // The coach's memory (local history, Pro server rows) holds counted runs
+      // only, like stats: Learn is recognition practice, not a voice record.
+      const counted =
+        lastModeRef.current === "game" || lastModeRef.current === "drill" || lastModeRef.current === "pairs";
+      // Brief 60, Pro: did this run fix a habit (gone 3 runs)? Read before appending.
+      if (counted && getTier() === "pro") coach.fixed = habitJustFixed(loadCoachHistory(), coach);
+      setCoachResult(coach);
+      if (coach.tone !== null) saveLastCoach(coach);
+      if (counted) {
+        appendCoachHistory(coach);
+        void postCoachRun(coach);
+      }
+    }
     if (challengeScoreState != null) {
       track({
         type: "challenge_resolved",
@@ -1454,11 +1498,21 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     if (!import.meta.env.DEV) return;
     const w = window as unknown as { __ftShots?: unknown };
     w.__ftShots = {
-      gameOver: (s: RunStats, goal?: CountedRunResult) => {
+      gameOver: (s: RunStats, goal?: CountedRunResult, coach?: CoachResult) => {
         setGameAlive(false);
         setStats(s);
+        setCoachResult(coach ?? null);
         setDailyGoal(goal ?? null);
         setScreen("gameover");
+      },
+      // Brief 59: the coach's practise screen without a mic (headless shots).
+      practise: (plan: CoachPlan, state?: PractiseState) => {
+        setGameAlive(false);
+        setSettings((s) => s ?? settingsOrQuickStartRef.current());
+        setCoachPlan(plan);
+        setCoachInitial(state ?? null);
+        setVisualiserMicReady(true);
+        setScreen("visualiser");
       },
     };
     return () => {
@@ -1469,6 +1523,9 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   const onNavigate = useCallback(
     (tab: NavTab) => {
       if (tab === "visualiser") {
+        // The nav opens the plain visualiser, never a stale practise plan.
+        setCoachPlan(null);
+        visualiserSourceRef.current = "nav";
         openVisualiser();
         return;
       }
@@ -1482,6 +1539,29 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     },
     [gameAlive, openVisualiser],
   );
+
+  /**
+   * Brief 59: "Start the fix" (game over card C or the Coach tab) → the
+   * visualiser's practise flow. Remembers the tone's % so the next game over
+   * shows before → after. Called inside the tap (the visualiser needs a gesture).
+   */
+  const startFix = useCallback(
+    (coach: CoachResult, from: "gameover" | "coach_tab") => {
+      if (coach.tone === null) return;
+      // No % for this tone (Pro "fix next" on a tone the last run did not fly): no "before".
+      saveFix(coach.pct == null ? null : { tone: coach.tone, pct: Math.round(coach.pct) });
+      setCoachPlan({ tone: coach.tone, habit: coach.habit, wordIds: coach.words.map((w) => w.wordId), why: coach.why });
+      visualiserSourceRef.current = "coach";
+      track({ type: "coach_practise_started", tone: coach.tone, from, words: coach.words.length });
+      openVisualiser();
+    },
+    [openVisualiser],
+  );
+
+  /** Brief 59, dev only: `?coachCard=steps|line|compact` picks the card C fit for screenshots. */
+  const coachVariant: CoachCardVariant | undefined = import.meta.env.DEV
+    ? ((new URLSearchParams(window.location.search).get("coachCard") as CoachCardVariant | null) ?? undefined)
+    : undefined;
 
   return (
     <div className={FOCUS_SCREENS.has(screen) ? "app app-game is-focus" : "app app-game"}>
@@ -1497,13 +1577,13 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
               error={error}
               onStart={startPlay}
               onModes={() => setScreen("modes")}
+              onToneder={() => setScreen("toneder")}
               canvasWidth={CANVAS_W}
               canvasHeight={GAME_CANVAS_H}
               challengeScore={challengeScoreState}
               challengeName={challengeNameState}
               demoSaved={demoSaved}
               onProgress={() => setScreen("progress")}
-              onToneder={() => onNavigate("toneder")}
               onNotice={(n) => {
                 if (n.action === "update" && n.update) {
                   setUpdateNotice(n);
@@ -1512,7 +1592,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
                   startPlay("game");
                 }
               }}
-              onReminders={() => {
+              onReminders={tier === "guest" ? undefined : () => {
                 setSettingsFocus("reminders");
                 onNavigate("settings");
               }}
@@ -1594,8 +1674,17 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
           />
         )}
 
+        {screen === "coach" && (
+          <Coach
+            onStartFix={(c) => startFix(c, "coach_tab")}
+            onPlay={() => startPlay("game")}
+            onPricing={() => openEarlyBird("profile", "coach_pro")}
+          />
+        )}
+
         {screen === "profile" && (
           <Profile
+            onSettings={() => setScreen("settings")}
             onEarlyBird={(feature) => openEarlyBird("profile", feature)}
             onSignedOut={() => setScreen("play")}
           />
@@ -1654,6 +1743,16 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             onArrivalUsed={() => setArrival(null)}
             onFlyIt={() => onNavigate("play")}
             onCheckVoice={() => openTunerFrom("visualiser")}
+            key={coachPlan ? `coach-${coachPlan.tone}` : "plain"}
+            coachPlan={coachPlan}
+            coachInitial={import.meta.env.DEV ? coachInitial : null}
+            source={visualiserSourceRef.current}
+            onCoachExit={() => setCoachPlan(null)}
+            onCoachDrill={(tone) => {
+              track({ type: "coach_fix_drill_started", tone });
+              setCoachPlan(null);
+              startPlay("drill", { drillTone: tone });
+            }}
           />
         )}
 
@@ -1795,7 +1894,14 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             stats={stats}
             busy={false}
             onRetry={retry}
-            onVisualiser={() => onNavigate("visualiser")}
+            onVisualiser={() => {
+              setCoachPlan(null);
+              visualiserSourceRef.current = "gameover";
+              openVisualiser();
+            }}
+            coach={coachResult}
+            onStartFix={coachResult?.tone ? () => startFix(coachResult, "gameover") : undefined}
+            coachVariant={coachVariant}
             settings={settings}
             suggestion={recalSuggestion}
             suggestionIsFirst={recalFirst}
