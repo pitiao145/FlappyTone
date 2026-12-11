@@ -24,16 +24,6 @@ const IconTutorial = () => (
   </svg>
 );
 
-/** Brief 62: three pill looks to pick from, via `?pills=a|b|c` (default a). */
-function pillStyle(): "a" | "b" | "c" {
-  try {
-    const v = new URLSearchParams(window.location.search).get("pills");
-    return v === "b" || v === "c" ? v : "a";
-  } catch {
-    return "a";
-  }
-}
-
 /** "drill", "learn" and "pairs" are only ever started from ModeSelect, never
  * from a button here — kept in this union anyway since GameApp's
  * startPlay/lastModeRef treat all six uniformly. */
@@ -137,7 +127,7 @@ export function PlayHome({
               calibration" note: new players pick a voice now, and
               calibration is reached from Settings or the mic chip.) */}
           {calibrated && <StreakCard />}
-          <div className={`menu playhome-menu pills-${pillStyle()}`}>
+          <div className="menu playhome-menu">
             <button className="primary pill-play" onClick={() => onStart("game")}>
               <IconPlay />
               <span>Play</span>

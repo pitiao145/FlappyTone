@@ -60,14 +60,15 @@ export function HomeBell({ onReminders }: Props) {
       </button>
       {open && (
         <div className="home-bell-menu" role="dialog" aria-label="Notifications">
+          <h2 className="home-bell-head">Notifications</h2>
           <ul>
             {notices.map((n) => (
-              <li key={n.id} className={`home-bell-item home-bell-${n.kind}`}>
-                <strong>
-                  {n.kind === "streak" ? "🔥 " : ""}
-                  {n.title}
-                </strong>
-                {n.body && <span>{n.body}</span>}
+              <li key={n.id} className="home-bell-item">
+                <span className="home-bell-ico" aria-hidden="true">{n.kind === "streak" ? "🔥" : "✨"}</span>
+                <span className="home-bell-text">
+                  <strong>{n.title}</strong>
+                  {n.body && <span>{n.body}</span>}
+                </span>
               </li>
             ))}
           </ul>
