@@ -11674,7 +11674,8 @@ button.switch-track.switch-on {
   font-weight: 600;
 }
 
-.coach-trend-status.fixed {
+.coach-trend-status.fixed,
+.go-coach-fixed {
   color: var(--accent);
   font-weight: 700;
 }
