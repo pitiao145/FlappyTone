@@ -1177,12 +1177,18 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
       const breakdown = toneBreakdown(snap.stats);
       const weak = weakestTone(breakdown);
       const coach = coachForRun(snap.gateLog, breakdown, weak ? { tone: weak.tone, pct: weak.pct } : null);
+      // The coach's memory (local history, Pro server rows) holds counted runs
+      // only, like stats: Learn is recognition practice, not a voice record.
+      const counted =
+        lastModeRef.current === "game" || lastModeRef.current === "drill" || lastModeRef.current === "pairs";
       // Brief 60, Pro: did this run fix a habit (gone 3 runs)? Read before appending.
-      if (getTier() === "pro") coach.fixed = habitJustFixed(loadCoachHistory(), coach);
+      if (counted && getTier() === "pro") coach.fixed = habitJustFixed(loadCoachHistory(), coach);
       setCoachResult(coach);
       if (coach.tone !== null) saveLastCoach(coach);
-      appendCoachHistory(coach);
-      void postCoachRun(coach);
+      if (counted) {
+        appendCoachHistory(coach);
+        void postCoachRun(coach);
+      }
     }
     if (challengeScoreState != null) {
       track({
@@ -1537,8 +1543,9 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   const startFix = useCallback(
     (coach: CoachResult, from: "gameover" | "coach_tab") => {
       if (coach.tone === null) return;
-      saveFix({ tone: coach.tone, pct: Math.round(coach.pct ?? 0) });
-      setCoachPlan({ tone: coach.tone, habit: coach.habit, wordIds: coach.words.map((w) => w.wordId) });
+      // No % for this tone (Pro "fix next" on a tone the last run did not fly): no "before".
+      saveFix(coach.pct == null ? null : { tone: coach.tone, pct: Math.round(coach.pct) });
+      setCoachPlan({ tone: coach.tone, habit: coach.habit, wordIds: coach.words.map((w) => w.wordId), why: coach.why });
       visualiserSourceRef.current = "coach";
       track({ type: "coach_practise_started", tone: coach.tone, from, words: coach.words.length });
       openVisualiser();

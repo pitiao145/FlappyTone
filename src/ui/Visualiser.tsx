@@ -96,6 +96,8 @@ import {
 export const SPAN_MS = 1600;
 /** Free-mode attempts kept as thumbnails. */
 const MAX_FREE_ATTEMPTS = 3;
+/** Coach practise words when the plan brings none (Pro "fix next" on an unflown tone). */
+const COACH_FALLBACK_WORDS = 3;
 
 /** How long the "wrong tone" toast stays up — matches .mismatch-toast's own fade (App.css). */
 const WRONG_TOAST_MS = 1200;
@@ -577,7 +579,20 @@ export function Visualiser({
     const style = speechStyle;
     const pick = (id: string) =>
       words.find((w) => w.id === id && (w.clipStyle ?? "textbook") === style) ?? words.find((w) => w.id === id);
-    return coachPlan.wordIds.map(pick).filter((w): w is Word => !!w && w.syllables === 1);
+    const planned = coachPlan.wordIds.map(pick).filter((w): w is Word => !!w && w.syllables === 1);
+    if (planned.length > 0) return planned;
+    // No words from a run (Pro "fix next" on a tone the last run did not fly):
+    // the first catalog words of that tone, so practise never opens empty.
+    const seen = new Set<string>();
+    const fallback: Word[] = [];
+    for (const w of words) {
+      if (w.syllables !== 1 || w.tone !== coachPlan.tone || seen.has(w.id)) continue;
+      if ((w.clipStyle ?? "textbook") !== style && words.some((o) => o.id === w.id && (o.clipStyle ?? "textbook") === style)) continue;
+      seen.add(w.id);
+      fallback.push(w);
+      if (fallback.length >= COACH_FALLBACK_WORDS) break;
+    }
+    return fallback;
   }, [coachPlan, words, speechStyle]);
   const coachWordsRef = useRef(coachWords);
   coachWordsRef.current = coachWords;

@@ -306,6 +306,7 @@ function FixNextCard({
     habit: next.habit,
     words,
     perTone: last?.perTone ?? [],
+    why: `Your coach saw this in ${next.runs} of your last ${next.of} ${next.of === 1 ? "run" : "runs"} with the ${toneName(next.tone)}.`,
   };
   const cue = coachCue(next.tone, next.habit);
   return (
@@ -313,9 +314,6 @@ function FixNextCard({
       <div className="go-coach-head">
         <ToneMarkIcon tone={next.tone} className="go-coach-icon" />
         <span className="go-coach-eyebrow">Fix next</span>
-        <span className="go-coach-delta">
-          {next.runs} of last {next.of} {next.of === 1 ? "run" : "runs"}
-        </span>
       </div>
       <h3 className="go-coach-title">{coachHeadline(next.tone, next.habit)}</h3>
       {cue && <p className="go-coach-body">{cue}</p>}

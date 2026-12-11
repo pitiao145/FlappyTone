@@ -10,6 +10,8 @@ export interface CoachPlan {
   tone: Tone;
   habit: Habit | null;
   wordIds: string[];
+  /** Brief 60: a "why" line other than the last run's (Pro "fix next"). */
+  why?: string | null;
 }
 
 /** Good tries a word needs before it is done. */
@@ -69,7 +71,7 @@ export function CoachPractisePanel({
   const current = words[state.index];
   const hits = current ? Math.min(TRIES_TO_DONE, state.hits[current.id] ?? 0) : 0;
   const tried = current ? (state.tries[current.id] ?? 0) > 0 : false;
-  const why = habitWhy(plan.tone, plan.habit);
+  const why = plan.why !== undefined ? plan.why : habitWhy(plan.tone, plan.habit);
   const cue = coachCue(plan.tone, plan.habit);
   return (
     <section className={`coach-practise ${className}`} aria-label="Coach practise">

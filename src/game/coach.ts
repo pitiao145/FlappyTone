@@ -229,6 +229,8 @@ export interface CoachResult {
   before?: { tone: Tone; pct: number } | null;
   /** Brief 60, Pro: a habit this run just fixed (gone 3 runs), for one line on the game over card. */
   fixed?: { tone: Tone; habit: Habit } | null;
+  /** Brief 60, Pro "fix next": the practise panel's "why" line (the habit comes from many runs, not the last). */
+  why?: string | null;
 }
 
 const MAX_WORDS = 5;
