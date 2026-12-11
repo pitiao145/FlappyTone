@@ -45,6 +45,10 @@
      the status bar's height, which left a strip of bare page under the nav
      (seen on iOS 26). inset: 0 follows the real viewport either way. */
   .app-game {
+    /* The home bar's room under the nav or a run: the bottom inset, less
+       any strip iOS already leaves under a too-short web view (see
+       src/app/webViewShortfall.ts). Equal to the inset on a normal screen. */
+    --safe-bottom: max(0px, env(safe-area-inset-bottom) - var(--webview-shortfall, 0px));
     position: fixed;
     inset: 0;
     height: auto;
@@ -83,7 +87,7 @@
     /* Brief 54: the bar's own height plus the home bar under it, so the
        labels never sit under an installed iPhone's home indicator. */
     box-sizing: content-box;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--safe-bottom);
   }
 
   /* Brief 54: calibration and live runs take the whole phone (GameApp's
@@ -93,7 +97,7 @@
   }
 
   .app-game.is-focus .app-main {
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--safe-bottom);
   }
 
   /* A live run is full-bleed at the bottom: the canvas runs under the home
@@ -104,7 +108,7 @@
   }
 
   .app-game.is-run .hud {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    padding-bottom: calc(12px + var(--safe-bottom));
   }
 
   .app-game .game-nav-items {
