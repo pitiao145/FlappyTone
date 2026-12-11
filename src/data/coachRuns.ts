@@ -17,6 +17,11 @@ const READ_RUNS = 60;
 /** One row per judged tone, so up to 4 rows a run. */
 const READ_ROWS = READ_RUNS * 4;
 const UPLOADED_KEY = "flappytone.coach.uploaded";
+/** Mirrors api/coach.ts: backfill window and batch size. */
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const BACKFILL_MS = 400 * DAY_MS;
+const MAX_UPLOAD = 30;
 
 type Run = Pick<CoachHistoryEntry, "atMs" | "perTone">;
 
@@ -67,6 +72,25 @@ export async function postCoachRun(r: CoachResult): Promise<void> {
  * past before brief 60 isn't lost. The flag is set only after the server
  * accepted it; the server ignores duplicates, so a retry is harmless.
  */
+/**
+ * The local runs the server will accept in one backfill: judged, inside its
+ * time window (with an hour's margin), one per millisecond, the newest
+ * `MAX_UPLOAD`. The server rejects the whole batch on one bad run, so a run it
+ * would refuse is dropped here rather than blocking the upload forever.
+ */
+export function uploadableRuns(history: CoachHistoryEntry[], now = Date.now()): CoachHistoryEntry[] {
+  const seen = new Set<number>();
+  const out: CoachHistoryEntry[] = [];
+  for (const h of history) {
+    const at = Math.round(h.atMs);
+    if (!Number.isFinite(at) || at < now - BACKFILL_MS + HOUR_MS || at > now + DAY_MS - HOUR_MS) continue;
+    if (seen.has(at) || !h.perTone.some((t) => t.pct !== null)) continue;
+    seen.add(at);
+    out.push(h);
+  }
+  return out.slice(-MAX_UPLOAD);
+}
+
 export async function uploadLocalCoachHistoryOnce(): Promise<void> {
   if (getTier() !== "pro") return;
   try {
@@ -74,7 +98,7 @@ export async function uploadLocalCoachHistoryOnce(): Promise<void> {
     if (!auth) return;
     const key = `${UPLOADED_KEY}.${auth.userId}`;
     if (localStorage.getItem(key)) return;
-    const runs = loadCoachHistory().filter((h) => h.perTone.some((t) => t.pct !== null));
+    const runs = uploadableRuns(loadCoachHistory());
     if (runs.length > 0 && !(await post(runs, true, auth))) return;
     localStorage.setItem(key, "1");
   } catch (err) {
@@ -109,7 +133,9 @@ export async function fetchCoachHistory(): Promise<CoachMemory> {
       .order("run_at", { ascending: false })
       .limit(READ_ROWS);
     if (error || !data) return local();
-    const runs = rowsToHistory(data).slice(-READ_RUNS);
+    const all = rowsToHistory(data);
+    // A full page may cut the oldest run's rows (1–4 per run): drop that run.
+    const runs = (data.length >= READ_ROWS ? all.slice(1) : all).slice(-READ_RUNS);
     // Nothing on the server yet (upload pending or failed): the device's own.
     return runs.length > 0 ? { runs, source: "server" } : local();
   } catch (err) {

@@ -5,7 +5,25 @@ let client: unknown = null;
 vi.mock("./supabase.ts", () => ({ getSupabase: vi.fn(() => client), warn: vi.fn() }));
 vi.mock("./tier.ts", () => ({ getTier: () => tier }));
 
-const { fetchCoachHistory, uploadLocalCoachHistoryOnce, postCoachRun } = await import("./coachRuns.ts");
+const { fetchCoachHistory, uploadLocalCoachHistoryOnce, postCoachRun, uploadableRuns } = await import("./coachRuns.ts");
+
+describe("uploadableRuns (what the server's backfill accepts)", () => {
+  const NOW = Date.parse("2026-12-10T12:00:00Z");
+  const DAY = 24 * 60 * 60 * 1000;
+  type Line = { tone: 2; pct: number | null; gates: number; habit: null };
+  const judged: Line[] = [{ tone: 2, pct: 70, gates: 3, habit: null }];
+  const r = (atMs: number, perTone: Line[] = judged) => ({ atMs, perTone });
+  it("drops too old, future, duplicate and unjudged runs; keeps the newest 30", () => {
+    const keep = r(NOW - 10 * DAY);
+    const out = uploadableRuns(
+      [r(NOW - 401 * DAY), keep, r(NOW - 10 * DAY), r(NOW + 2 * DAY), r(NOW - DAY, [{ tone: 2, pct: null, gates: 0, habit: null }])],
+      NOW,
+    );
+    expect(out).toEqual([keep]);
+    const many = Array.from({ length: 40 }, (_, i) => r(NOW - (40 - i) * DAY));
+    expect(uploadableRuns(many, NOW)).toEqual(many.slice(-30));
+  });
+});
 
 const HISTORY = "flappytone.coach.history";
 const localRun = {
