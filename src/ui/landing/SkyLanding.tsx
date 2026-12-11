@@ -19,7 +19,7 @@ import { Testimonial } from "../Testimonial.tsx";
 import { TESTIMONIALS } from "../testimonials.ts";
 import { TONES, go, useWordsByTone } from "./shared.tsx";
 import { ProgressSection } from "./ProgressSection.tsx";
-import { CoachLoop, type CoachLoopVariant } from "./CoachLoop.tsx";
+import { CoachLoop } from "./CoachLoop.tsx";
 import { appHref, loginHref } from "../appLink.ts";
 
 type DemoMode = "game" | "drill" | "pairs";
@@ -45,18 +45,6 @@ import "./sky.css";
 
 const COPY = brand.landing;
 
-/**
- * Which coach loop layout ships (brief 63: Pierre picks one in review).
- * Dev builds can preview the others with `?loop=stepper` / `?loop=zigzag`.
- */
-const LOOP_VARIANT: CoachLoopVariant = "steps";
-function loopVariant(): CoachLoopVariant {
-  if (import.meta.env.DEV && typeof window !== "undefined") {
-    const v = new URLSearchParams(window.location.search).get("loop");
-    if (v === "steps" || v === "stepper" || v === "zigzag") return v;
-  }
-  return LOOP_VARIANT;
-}
 
 /** The real gate, drawn by the game's renderer. Off the first paint. */
 const GateDemo = lazy(() => import("./GateDemo.tsx"));
@@ -212,7 +200,7 @@ export function SkyLanding() {
         ))}
       </section>
 
-      <CoachLoop variant={loopVariant()} />
+      <CoachLoop />
 
       <section id="gates" className="sky-ground">
         <Wall tone={3} edge="top" />
