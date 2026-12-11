@@ -750,7 +750,9 @@ export type TrackedScreen =
   | "toneder"
   /** Brief 50: the quick start's voice choice and the Settings tuner. */
   | "voiceChoice"
-  | "tuner";
+  | "tuner"
+  /** The in-app update page (bell news rows). */
+  | "update";
 
 /** The Settings controls that emit a `setting_changed` event. */
 /** The visualiser's practice tabs, mirrored from Visualiser.tsx. */
