@@ -208,7 +208,7 @@ interface Props {
   /** Called after sign-out resolves, so the router can land on Play home. */
   onSignedOut?: () => void;
   /** Scrolls the named section into view on arrival (e.g. from a Play-home update banner). */
-  focus?: "speechStyle" | "theme" | null;
+  focus?: "speechStyle" | "theme" | "reminders" | null;
   /** Dev builds only: starts the Lab (goes through the Play tab's gesture path). */
   onDevLab?: () => void;
   /** Dev builds only: opens the magic-link login. */
@@ -296,6 +296,15 @@ export function Settings({
       document.getElementById("setting-speech-style")?.scrollIntoView({ block: "center" });
     } else if (focus === "theme") {
       document.getElementById("setting-theme")?.scrollIntoView({ block: "start" });
+    } else if (focus === "reminders") {
+      // The card mounts once the prefs load, so retry briefly.
+      let tries = 0;
+      const t = window.setInterval(() => {
+        const el = document.getElementById("setting-reminders");
+        if (el) el.scrollIntoView({ block: "center" });
+        if (el || ++tries > 20) window.clearInterval(t);
+      }, 100);
+      return () => window.clearInterval(t);
     }
   }, [focus]);
   const [proficiency, setProficiency] = useState<Proficiency>(() => loadProficiency());

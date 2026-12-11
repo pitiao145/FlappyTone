@@ -419,7 +419,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   // share link has to work on a session that has never opened the mic yet.
   // `leaderboard`/`pairs`/`pricing` need no such handoff (see `initialIntent`'s
   // doc comment) — they just pick a different initial screen.
-  const [settingsFocus] = useState<"speechStyle" | "theme" | null>(null);
+  const [settingsFocus, setSettingsFocus] = useState<"speechStyle" | "theme" | "reminders" | null>(null);
   const [screen, setScreen] = useState<Screen>(() => {
     // A reset-password link: AuthGate caught PASSWORD_RECOVERY before this mounted.
     if (recovery) return "resetPassword";
@@ -1498,6 +1498,11 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
               challengeName={challengeNameState}
               demoSaved={demoSaved}
               onProgress={() => setScreen("progress")}
+              onToneder={() => onNavigate("toneder")}
+              onReminders={() => {
+                setSettingsFocus("reminders");
+                onNavigate("settings");
+              }}
             />
           )}
 

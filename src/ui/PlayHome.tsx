@@ -3,6 +3,36 @@ import { brand } from "../brand.ts";
 import { ThemeGateLoop } from "./ThemeGateLoop.tsx";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { StreakCard } from "./StreakCard.tsx";
+import { HomeBell } from "./HomeBell.tsx";
+import { TonederBadge } from "./TonederBadge.tsx";
+
+const PAD = { viewBox: "0 0 24 24", "aria-hidden": true, className: "pill-icon" } as const;
+const IconPlay = () => (
+  <svg {...PAD}><path d="M7 5l12 7-12 7V5z" fill="currentColor" /></svg>
+);
+const IconModes = () => (
+  <svg {...PAD}>
+    <rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" />
+    <rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" />
+    <rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" />
+    <rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="2" />
+  </svg>
+);
+const IconTutorial = () => (
+  <svg {...PAD}>
+    <path d="M4 5.5C7 4 10 4.3 12 6c2-1.7 5-2 8-.5V19c-3-1.5-6-1.2-8 .5-2-1.7-5-2-8-.5V5.5zM12 6v13.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Brief 62: three pill looks to pick from, via `?pills=a|b|c` (default a). */
+function pillStyle(): "a" | "b" | "c" {
+  try {
+    const v = new URLSearchParams(window.location.search).get("pills");
+    return v === "b" || v === "c" ? v : "a";
+  } catch {
+    return "a";
+  }
+}
 
 /** "drill", "learn" and "pairs" are only ever started from ModeSelect, never
  * from a button here — kept in this union anyway since GameApp's
@@ -37,6 +67,10 @@ interface Props {
   demoSaved?: number;
   /** Opens the Progress tab, from the "saved" line. */
   onProgress?: () => void;
+  /** Opens the TONEder tab. */
+  onToneder?: () => void;
+  /** Opens Settings at the streak-reminder toggle (from the bell). */
+  onReminders?: () => void;
 }
 
 /**
@@ -58,6 +92,8 @@ export function PlayHome({
   challengeName,
   demoSaved = 0,
   onProgress,
+  onToneder,
+  onReminders,
 }: Props) {
   const error = externalError;
 
@@ -73,6 +109,7 @@ export function PlayHome({
           <img src="/favicon.svg" alt="" width={60} height={60} />
         </a>
         <div className="screen playhome-overlay">
+          {onReminders && <HomeBell onReminders={onReminders} />}
           {/* The bird flying one gate per tone, a different theme each. */}
           <ThemeGateLoop />
           {challengeScore != null && (
@@ -100,15 +137,21 @@ export function PlayHome({
               calibration" note: new players pick a voice now, and
               calibration is reached from Settings or the mic chip.) */}
           {calibrated && <StreakCard />}
-          <div className="menu playhome-menu">
-            <button className="primary" onClick={() => onStart("game")}>
-              Play
+          <div className={`menu playhome-menu pills-${pillStyle()}`}>
+            <button className="primary pill-play" onClick={() => onStart("game")}>
+              <IconPlay />
+              <span>Play</span>
             </button>
-            <button onClick={onModes}>
-              Modes
+            <button className="pill-mode" onClick={onModes}>
+              <IconModes />
+              <span>Modes</span>
             </button>
-            <button onClick={() => onStart("tutorial")}>Tutorial</button>
+            <button className="pill-mode" onClick={() => onStart("tutorial")}>
+              <IconTutorial />
+              <span>Tutorial</span>
+            </button>
           </div>
+          {onToneder && <TonederBadge onClick={onToneder} />}
           {error && <p className="error">{error}</p>}
         </div>
       </div>
