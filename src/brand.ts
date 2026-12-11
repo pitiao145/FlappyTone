@@ -357,18 +357,18 @@ export const brand = {
       shape: {
         title: "Your curve over a native speaker's",
         body: "Your average shape for each tone and tone pair, next to how it looked weeks or months ago.",
-        alt: "Screen recording of the tone evolution view. A native speaker's average pitch shape is drawn with the player's average now and from an earlier date, and the player's line moves closer to the native curve.",
+        alt: "Screen recording of the tone evolution view, example data. The third tone's native average is drawn with the player's shape this week and from 1, 2, 4 and 8 weeks before: the player's line gets closer to the native curve each time.",
       },
       accuracy: {
         title: "Find your weakest tone",
         body: "Your hit rate for every tone and pair, over your last 5 runs, last 50 or all time.",
         tier: "Your last 5 runs are free.",
-        alt: "Accuracy per tone for the last 5 runs: tone 1 86 percent, tone 2 68, tone 3 56, tone 4 76. Buttons switch between the last 5 runs, last 50 runs and all time.",
+        alt: "Accuracy per tone over every run, example data: first tone 86 percent, second 74, third 62, fourth 81, then three tone pairs. Buttons switch between the last 5 runs, last 50 runs and all time.",
       },
       trend: {
         title: "See the line climb",
         body: "Accuracy for one tone or pair, day by day. Proof the practice works.",
-        alt: "Line chart of tone 1 accuracy by day in October, climbing from 65 percent on the 1st to 96 percent on the 26th.",
+        alt: "Line chart of first tone accuracy by day over about four weeks, example data, climbing from under 70 percent to over 90.",
       },
     },
     /**

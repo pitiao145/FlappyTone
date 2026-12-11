@@ -11,8 +11,8 @@ const HERO_CLIP_WIDTH = 796;
 const HERO_CLIP_HEIGHT = 1734;
 
 /** Native pixel size of the recorded visualiser clip. */
-const VISUALISER_CLIP_WIDTH = 1968;
-const VISUALISER_CLIP_HEIGHT = 1936;
+const VISUALISER_CLIP_WIDTH = 1040;
+const VISUALISER_CLIP_HEIGHT = 860;
 
 /**
  * A muted, looping recorded clip — shared shape for every "see it before you

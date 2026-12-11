@@ -29,7 +29,7 @@ export function DemoLoop({
 /** Stand-in for `VisualiserDemoLoop` — 1696:1694, the visualiser clip's native size. */
 export function VisualiserDemoLoop({
   width = 440,
-  height = Math.round((width * 1936) / 1968),
+  height = Math.round((width * 860) / 1040),
 }: {
   width?: number;
   height?: number;

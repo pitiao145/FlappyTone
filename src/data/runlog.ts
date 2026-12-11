@@ -117,6 +117,11 @@ export async function postRunLog(run: RunLogEntry): Promise<void> {
 
 /** Every run's day and per-key numbers, for the daily trend; empty on any failure. */
 export async function fetchTrendRows(): Promise<{ day: string; per_key: Record<string, PerKeyStat> }[]> {
+  // Dev only (hard rule 7): the landing media script's seeded rows (brief 63, src/dev/lp-media.ts).
+  if (import.meta.env.DEV) {
+    const seeded = (globalThis as { __ftShotsTrend?: { day: string; per_key: Record<string, PerKeyStat> }[] }).__ftShotsTrend;
+    if (seeded) return seeded;
+  }
   try {
     const supabase = getSupabase();
     if (!supabase) return [];
