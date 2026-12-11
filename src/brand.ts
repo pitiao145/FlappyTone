@@ -371,6 +371,48 @@ export const brand = {
         alt: "Line chart of tone 1 accuracy by day in October, climbing from 65 percent on the 1st to 96 percent on the 26th.",
       },
     },
+    /**
+     * "How it works": the coach loop (`src/ui/landing/CoachLoop.tsx`).
+     * Screens are demo data (brief 60's email shots). Tone names in words.
+     */
+    coachLoop: {
+      title: "How it works: a coach in every run",
+      lede: "Play, fix one tone, play again. Your coach closes the loop.",
+      steps: [
+        {
+          title: "Play",
+          body: "Your voice flies the bird through tunnels shaped like each tone.",
+          img: "/lp/coach/0-play.webp",
+          w: 540,
+          h: 1176,
+          alt: "A run in the game: the bird flies at a corridor shaped like the third tone.",
+        },
+        {
+          title: "Your coach spots the tone that needs work",
+          body: "After the run it names one habit, like “third tone: it doesn't go low enough”.",
+          img: "/lp/coach/1-coach-tab.webp",
+          w: 540,
+          h: 1169,
+          alt: "The Coach tab: fix next, third tone doesn't go low enough, with a Start the fix button and each tone's habit over time.",
+        },
+        {
+          title: "Practise with instant feedback",
+          body: "Hear the word, say it, and see which part of the tone landed: start, dip or rise.",
+          img: "/lp/coach/3-practise.webp",
+          w: 540,
+          h: 1169,
+          alt: "Coach practise: hear 好 hǎo, say it, and the start, dip and rise each get a check.",
+        },
+        {
+          title: "Play again and see your progress",
+          body: "Fly a run to check the fix held. When the habit is gone, the coach says so.",
+          img: "/lp/coach/2-habit-fixed.webp",
+          w: 720,
+          h: 344,
+          alt: "End of run: third tone 49% to 55%, and Fixed: fourth tone “it ends too high” is gone.",
+        },
+      ],
+    },
     pairsTitle: "Level up to tone pairs when you're ready",
     pairs: "Once single tones feel easy, Tone Pairs flies two syllables at a time: 好玩, 以前 and 240+ more. Each corridor comes from the exact recording, sandhi and all.",
     leaderboard: "Sign up free and every run counts. This week, this month or all-time.",

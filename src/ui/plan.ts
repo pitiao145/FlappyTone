@@ -75,18 +75,22 @@ export const PRO_FEATURES: string[] = [
  */
 export const FREE_HIGHLIGHTS: string[] = [
   runsLabel("free"),
-  "Progress saved and synced to your account",
-  "A real leaderboard entry, under a generated name",
-  `${tierLimits().free.wordsPerTone} words per tone in the visualiser`,
+  "A coach for your last run",
+  "Daily streak and email reminders",
+  "TONEder, the swipe-the-tone game",
+  `The visualiser, ${tierLimits().free.wordsPerTone} words per tone`,
+  "Progress synced, a real leaderboard entry",
   "Limited tone pair practice",
 ];
 
 export const PRO_HIGHLIGHTS: string[] = [
   runsLabel("pro"),
+  "A coach that remembers every run",
+  "Your tone shapes compared over time",
+  "Your full run history",
   "Every word, every tone, every TOCFL level",
   "Full tone pairs access",
   "Leaderboard entry under a name you choose",
-  "Offline play (coming soon)",
 ];
 
 /** One-line Free summary for compact spots (the Profile plan card). */

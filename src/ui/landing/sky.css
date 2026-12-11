@@ -448,3 +448,80 @@
   .pg-feature { grid-row: auto; grid-template-rows: none; gap: 12px; width: min(100%, 360px); }
   .pg-media { height: auto; max-height: 70svh; }
 }
+
+/* ---- how it works: the coach loop (CoachLoop.tsx, three variants) */
+.cl { gap: 28px; }
+.cl h3 { font-size: 1.15rem; }
+.cl p { max-width: 36ch; }
+.cl-num {
+  display: inline-grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 999px; flex: none;
+  font-weight: 700; color: var(--color-ink); background: var(--color-beak);
+  border: var(--outline) solid var(--color-ink);
+}
+.cl-frame {
+  display: grid; place-items: center; min-width: 0;
+  border: var(--outline) solid var(--color-ink);
+  border-radius: 20px;
+  box-shadow: var(--shadow-hard);
+  background: var(--color-card);
+  overflow: hidden;
+}
+.cl-shot { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* A: four cards in a row (subgrid lines up titles, bodies, frames) */
+.cl-steps {
+  list-style: none; padding: 0; margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) 56px;
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: clamp(14px, 2vw, 28px); row-gap: 10px;
+}
+.cl-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; min-width: 0; justify-items: start; }
+.cl-card .cl-frame { width: 100%; height: clamp(260px, calc(100svh - 440px), 460px); }
+.cl-again { grid-row: 1 / span 4; grid-column: 5; align-self: center; display: grid; justify-items: center; gap: 4px; font-weight: 700; color: var(--color-ink); }
+.cl-again svg { width: 44px; height: 44px; fill: none; stroke: var(--color-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 960px) {
+  .cl-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; row-gap: 36px; }
+  .cl-card { grid-row: auto; grid-template-rows: none; gap: 10px; align-content: start; }
+  .cl-card .cl-frame { height: clamp(240px, 60svh, 420px); }
+  .cl-again { grid-row: auto; grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .cl-steps { grid-template-columns: minmax(0, 1fr); }
+  .cl-card .cl-frame { height: auto; max-height: 70svh; }
+}
+
+/* B: tabs beside one big screen */
+.cl-stepper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.cl-tabs { display: grid; gap: 12px; }
+.cl-tab {
+  display: flex; gap: 14px; align-items: flex-start; text-align: left;
+  font: inherit; color: var(--color-ink-2); cursor: pointer;
+  padding: 14px 16px; border-radius: 16px;
+  background: transparent; border: var(--outline) solid transparent;
+}
+.cl-tab b { display: block; color: var(--color-ink); font-size: 1.1rem; }
+.cl-tab-body { display: block; margin-top: 4px; }
+.cl-tab[aria-selected="true"] { background: var(--color-card); border-color: var(--color-ink); box-shadow: var(--shadow-hard); }
+.cl-tab:not([aria-selected="true"]) .cl-tab-body { display: none; }
+.cl-tab:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.cl-frame-big { height: clamp(320px, calc(100svh - 240px), 620px); width: min(100%, 380px); justify-self: center; }
+@media (max-width: 820px) {
+  .cl-stepper { grid-template-columns: minmax(0, 1fr); }
+  .cl-frame-big { height: auto; max-height: 72svh; }
+}
+
+/* C: zigzag rows */
+.cl-zigzag { list-style: none; padding: 0; margin: 0; display: grid; gap: clamp(32px, 5vw, 64px); }
+.cl-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+.cl-row:nth-child(even) .cl-row-text { order: 2; }
+.cl-row-text { display: grid; gap: 10px; justify-items: start; }
+.cl-row .cl-frame { height: clamp(260px, 56svh, 480px); width: min(100%, 360px); justify-self: center; }
+.cl-row:last-child .cl-frame { width: min(100%, 520px); height: auto; }
+.cl-back { font-weight: 700; color: var(--color-ink); }
+@media (max-width: 720px) {
+  .cl-row { grid-template-columns: minmax(0, 1fr); }
+  .cl-row:nth-child(even) .cl-row-text { order: 0; }
+  .cl-row .cl-frame { height: auto; max-height: 70svh; }
+}
