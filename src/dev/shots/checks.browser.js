@@ -3,7 +3,7 @@
  * src/dev/shots/shots.ts (`page.addScriptTag`), so it runs on the real DOM
  * with no build step. Dev only: nothing imports it.
  *
- *   window.__shotsCheck({ noNav, insets: { top, bottom }, ignore: [selector] })
+ *   window.__shotsCheck({ noNav, insets: { top, bottom }, screenH, ignore: [selector] })
  *     → [{ check, detail }]
  *
  * Checks, all on what is actually visible (clipped by scroll containers and
@@ -14,7 +14,8 @@
  *   overlap    two visible text/interactive elements intersect
  *   floating   a fixed element (Feedback tab) sits on a card or text
  *   nav        content drawn under the bottom nav
- *   safe-area  content under the notch or the home bar
+ *   safe-area  content under the notch or the home bar (the bottom `insets.bottom` px of the
+ *              SCREEN: an installed iPhone app's page stops above it, see shots.ts)
  *   tap        a tap target smaller than 44×44 px (touch sizes; inline links in a sentence exempt)
  *   nav-shown  the bottom nav is visible where it must not be
  */
@@ -138,7 +139,7 @@
     return false;
   }
 
-  window.__shotsCheck = ({ noNav = false, touch = true, insets = { top: 0, bottom: 0 }, ignore = [] } = {}) => {
+  window.__shotsCheck = ({ noNav = false, touch = true, insets = { top: 0, bottom: 0 }, screenH = innerHeight, ignore = [] } = {}) => {
     const out = [];
     const fail = (check, detail) => out.push({ check, detail });
     // Hit-testing must see through `pointer-events: none` HUD layers.
@@ -219,10 +220,17 @@
         if (!styleVisible(el)) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;
+        // An absolutely positioned box escapes static ancestors: only its
+        // containing block (the nearest positioned ancestor) and above can
+        // clip it. Without this, the Play home bell (pinned to the card's
+        // corner) read as "cut off" by the centred column it sits in.
+        let escapes = getComputedStyle(el).position === "absolute";
         for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
           const s = getComputedStyle(a);
           if (s.position === "fixed") break;
-          if (!isClipping(s)) continue;
+          const skip = escapes && s.position === "static";
+          if (s.position !== "static") escapes = s.position === "absolute";
+          if (skip || !isClipping(s)) continue;
           const scrollY = (s.overflowY === "auto" || s.overflowY === "scroll") && a.scrollHeight > a.clientHeight + 1;
           const scrollX = (s.overflowX === "auto" || s.overflowX === "scroll") && a.scrollWidth > a.clientWidth + 1;
           if (scrollY || scrollX) break; // the player can scroll to it
@@ -284,8 +292,11 @@
           if (top && nav.contains(top)) fail("nav", `${describe(v.el)} is under the bottom nav`);
         }
         if (insets.top > 0 && v.r.top < insets.top - 0.5) fail("safe-area", `${describe(v.el)} is under the notch (top ${Math.round(v.r.top)} < ${insets.top})`);
-        if (insets.bottom > 0 && v.r.bottom > innerHeight - insets.bottom + 0.5) {
-          fail("safe-area", `${describe(v.el)} is under the home bar (bottom ${Math.round(v.r.bottom)} > ${innerHeight - insets.bottom})`);
+        // The home bar is at the bottom of the screen, which on an installed
+        // iPhone app is below the page's own bottom edge (shots.ts).
+        const homeBarTop = screenH - insets.bottom;
+        if (insets.bottom > 0 && v.r.bottom > homeBarTop + 0.5) {
+          fail("safe-area", `${describe(v.el)} is under the home bar (bottom ${Math.round(v.r.bottom)} > ${homeBarTop})`);
         }
       }
 

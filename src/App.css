@@ -80,12 +80,26 @@
     min-height: 52px;
     max-height: 96px;
     margin: 0;
-    /* No safe-area padding under the bar (the 27 Aug fix, 8cfb3af; brief 54
-       re-added it in 3be4fcb and the gap came back). An installed iPhone app
-       already gets room under the page from iOS, which lays its web view out
-       short of the home bar; padding by env(safe-area-inset-bottom) on top
-       of that left an empty band under the labels. */
+    /* Room for a gesture bar drawn over the page (an edge-to-edge Android
+       install). iOS: none, see the is-ios rule below. */
+    box-sizing: content-box;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* iOS: NEVER pad the nav or a focus screen by env(safe-area-inset-bottom).
+     An installed iPhone app's web view already stops short of the home bar
+     (iOS leaves a strip under the page), so the inset only adds an empty band
+     under the nav and cuts the bottom off a run. Fixed 27 Aug (8cfb3af),
+     re-broken by brief 54 (3be4fcb) because `npm run shots` modelled the
+     installed app as full-screen; see DECISIONS.md "No home-bar padding on
+     iOS". Guarded by src/app/iosSafeArea.test.ts. */
+  .app-game.is-ios .game-nav,
+  .app-game.is-ios.is-focus .app-main {
     padding-bottom: 0;
+  }
+
+  .app-game.is-focus .app-main {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   /* Brief 54: calibration and live runs take the whole phone (GameApp's

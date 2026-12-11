@@ -13,6 +13,7 @@ import type { MicSurface, TrackedScreen } from "../analytics/session.ts";
 import { adoptInventory, inventorySpeaker, loadInventory } from "../audio/inventory";
 import { getPlayTicket, invalidatePlayTicket } from "../audio/clipToken";
 import { MicError, type MicErrorKind } from "../audio/mic";
+import { isIOS } from "../audio/platform";
 import { ensurePlaybackCtx } from "../audio/reference";
 import { ensureMic, getMicSession, MicCancelled, stopMic } from "../audio/session";
 import { incrementDailyRuns, loadDailyRuns, refreshServerDailyRuns } from "../game/dailyLimit.ts";
@@ -166,6 +167,10 @@ const FOCUS_SCREENS: ReadonlySet<Screen> = new Set<Screen>([
   "learn",
   "pairs",
 ]);
+
+/** iOS (any browser, installed or not): the phone shell skips the home-bar
+ * padding there (App.css, `.is-ios`; DECISIONS.md "No home-bar padding on iOS"). */
+const IS_IOS = isIOS();
 
 /** Screens on which the run's canvas is showing (Game's `hidden` is false). */
 const RUN_SCREENS: ReadonlySet<Screen> = new Set<Screen>(["game", "tutorial", "drill", "learn", "pairs"]);
@@ -1573,7 +1578,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
 
   return (
     <div
-      className={FOCUS_SCREENS.has(screen) ? "app app-game is-focus" : "app app-game"}
+      className={`app app-game${IS_IOS ? " is-ios" : ""}${FOCUS_SCREENS.has(screen) ? " is-focus" : ""}`}
     >
       <GameNav active={navTabFor(screen)} onNavigate={onNavigate} />
       <div className="app-main" ref={mainRef}>

@@ -1397,6 +1397,38 @@ the table. The legal pages still have no PostHog (they had none before).
 `?src=` is accepted only for a path in the table, so `first_seo_page` is a
 closed set, never a raw URL.
 
+## No home-bar padding on iOS (27 Aug 2026; broken by brief 54, restored Dec 2026)
+
+**Rule:** on phones, the game's bottom nav and the focus screens (calibration,
+live runs) get no `env(safe-area-inset-bottom)` padding on iOS
+(`.app-game.is-ios` in App.css). Other platforms keep it (an edge-to-edge
+Android install draws the gesture bar over the page).
+
+**Why:** an installed iPhone app (home screen, black-translucent status bar,
+iOS 26) does not get the whole screen. iOS lays the web view out the status
+bar's height short of the bottom (797 of 844 px on a 390 × 844 iPhone) and
+leaves a theme-colour strip under the page, where the home bar sits. Yet
+`env(safe-area-inset-bottom)` still reports 34 px. Padding by it stacks on
+that strip: an empty band under the nav labels (81 px of dead space in all),
+and a run whose bottom is cut off.
+
+**History:**
+- 27 Aug (8cfb3af, "nav fixes"): the fixed nav with inset padding had the
+  band; fixed by an in-flow nav with `padding-bottom: 0`. The reason was not
+  written down.
+- 24 Nov (3be4fcb, brief 54): `npm run shots` modelled the installed iPhone
+  app as full-screen (844 px with the home bar inside the page), so its
+  safe-area check said the nav labels were under the home bar. The padding
+  was added back to pass it, and the band returned on real iPhones, plus the
+  cut-off run (the canvas also counted that padding as room).
+- Dec 2026: rule restored, iOS-only; `npm run shots` now lays the installed
+  iPhone app out as iOS does (`src/dev/shots/shots.ts`); guarded by
+  `src/app/iosSafeArea.test.ts`.
+
+**Lesson:** emulated safe areas are a model, not the device. A change to the
+phone shell's edges is checked on a real iPhone, installed from the branch's
+preview URL (whose diagnostics panel shows what iOS reports).
+
 ## Landing/game split (Aug 2026)
 
 The single-page app was split into three Vite entries (`/`, `/app`,

@@ -4,6 +4,8 @@
  * screenshot shows why an installed iPhone app lays out the way it does.
  * Tap it to collapse to the build id. Never in production: main.tsx imports
  * this behind a build-time constant, so the production bundle has no trace.
+ * Kept on previews on purpose: the phone shell's edges are checked on a real
+ * iPhone (CLAUDE.md hard rule 15), and this shows what iOS reports.
  */
 const probe = (css: string): number => {
   const el = document.createElement("div");
