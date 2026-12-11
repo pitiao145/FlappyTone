@@ -1573,7 +1573,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
 
   return (
     <div
-      className={`app app-game${FOCUS_SCREENS.has(screen) ? " is-focus" : ""}${RUN_SCREENS.has(screen) ? " is-run" : ""}`}
+      className={FOCUS_SCREENS.has(screen) ? "app app-game is-focus" : "app app-game"}
     >
       <GameNav active={navTabFor(screen)} onNavigate={onNavigate} />
       <div className="app-main" ref={mainRef}>

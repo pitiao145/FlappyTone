@@ -23,7 +23,6 @@ const rect = (sel: string): string => {
 
 function lines(): string[] {
   const nav = navigator as Navigator & { standalone?: boolean };
-  const root = getComputedStyle(document.documentElement);
   const navEl = document.querySelector(".game-nav");
   return [
     `build ${import.meta.env.VITE_COMMIT_SHA}`,
@@ -33,7 +32,6 @@ function lines(): string[] {
     `docEl ${document.documentElement.clientHeight} vv ${Math.round(visualViewport?.height ?? -1)} vvTop ${Math.round(visualViewport?.offsetTop ?? -1)} scrollY ${Math.round(scrollY)}`,
     `vh ${probe("height:100vh")} dvh ${probe("height:100dvh")} svh ${probe("height:100svh")} lvh ${probe("height:100lvh")} 100% ${probe("top:0;bottom:0")}`,
     `safe top ${probe("height:env(safe-area-inset-top)")} bottom ${probe("height:env(safe-area-inset-bottom)")}`,
-    `shortfall ${root.getPropertyValue("--webview-shortfall") || "unset"}`,
     `shell ${rect(".app-game")} main ${rect(".app-main")}`,
     `nav ${rect(".game-nav")} pad ${navEl ? getComputedStyle(navEl).paddingBottom : "-"}`,
   ];

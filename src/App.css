@@ -45,10 +45,6 @@
      the status bar's height, which left a strip of bare page under the nav
      (seen on iOS 26). inset: 0 follows the real viewport either way. */
   .app-game {
-    /* The home bar's room under the nav or a run: the bottom inset, less
-       any strip iOS already leaves under a too-short web view (see
-       src/app/webViewShortfall.ts). Equal to the inset on a normal screen. */
-    --safe-bottom: max(0px, env(safe-area-inset-bottom) - var(--webview-shortfall, 0px));
     position: fixed;
     inset: 0;
     height: auto;
@@ -84,10 +80,12 @@
     min-height: 52px;
     max-height: 96px;
     margin: 0;
-    /* Brief 54: the bar's own height plus the home bar under it, so the
-       labels never sit under an installed iPhone's home indicator. */
-    box-sizing: content-box;
-    padding-bottom: var(--safe-bottom);
+    /* No safe-area padding under the bar (the 27 Aug fix, 8cfb3af; brief 54
+       re-added it in 3be4fcb and the gap came back). An installed iPhone app
+       already gets room under the page from iOS, which lays its web view out
+       short of the home bar; padding by env(safe-area-inset-bottom) on top
+       of that left an empty band under the labels. */
+    padding-bottom: 0;
   }
 
   /* Brief 54: calibration and live runs take the whole phone (GameApp's
@@ -96,20 +94,6 @@
     display: none;
   }
 
-  .app-game.is-focus .app-main {
-    padding-bottom: var(--safe-bottom);
-  }
-
-  /* A live run is full-bleed at the bottom: the canvas runs under the home
-     bar instead of stopping above a strip of bare page, and the HUD keeps
-     its toasts and banners clear of the home bar itself. */
-  .app-game.is-run .app-main {
-    padding-bottom: 0;
-  }
-
-  .app-game.is-run .hud {
-    padding-bottom: calc(12px + var(--safe-bottom));
-  }
 
   .app-game .game-nav-items {
     flex: 1 1 auto;
