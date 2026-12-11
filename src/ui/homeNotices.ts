@@ -107,7 +107,7 @@ export function streakNotices(
  * Preview ids are unique per load, so they always show as new.
  */
 function previewNotices(now: Date): HomeNotice[] | null {
-  if (!import.meta.env.DEV) return null;
+  if (!import.meta.env.DEV || typeof window === "undefined") return null;
   const v = new URLSearchParams(window.location.search).get("bell");
   const nonce = `-preview-${Date.now()}`;
   const fake =
