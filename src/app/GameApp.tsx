@@ -66,6 +66,8 @@ import { HowTo } from "../ui/HowTo";
 import { Loading } from "../ui/Loading";
 import { LevelSelect } from "../ui/LevelSelect.tsx";
 import { ModeSelect } from "../ui/ModeSelect.tsx";
+import { UpdatePage } from "../ui/UpdatePage.tsx";
+import type { HomeNotice } from "../ui/homeNotices.ts";
 import { PlayHome, type PlayIntent } from "../ui/PlayHome";
 import { arrivalTarget, type ArrivalTarget } from "../ui/toolEntry.ts";
 import { PierreNote, PREVIEW_TARGETED } from "../ui/PierreNote.tsx";
@@ -110,6 +112,7 @@ export type Screen =
   | "profile"
   | "resetPassword"
   | "toneder"
+  | "update"
   | "lab"
   | "devlogin";
 
@@ -135,6 +138,7 @@ const FEEDBACK_SCREENS: ReadonlySet<Screen> = new Set<Screen>([
   "progress",
   "profile",
   "toneder",
+  "update",
 ]);
 
 /**
@@ -419,6 +423,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
   // share link has to work on a session that has never opened the mic yet.
   // `leaderboard`/`pairs`/`pricing` need no such handoff (see `initialIntent`'s
   // doc comment) — they just pick a different initial screen.
+  const [updateNotice, setUpdateNotice] = useState<HomeNotice | null>(null);
   const [settingsFocus, setSettingsFocus] = useState<"speechStyle" | "theme" | "reminders" | null>(null);
   const [screen, setScreen] = useState<Screen>(() => {
     // A reset-password link: AuthGate caught PASSWORD_RECOVERY before this mounted.
@@ -1499,6 +1504,14 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
               demoSaved={demoSaved}
               onProgress={() => setScreen("progress")}
               onToneder={() => onNavigate("toneder")}
+              onNotice={(n) => {
+                if (n.action === "update" && n.update) {
+                  setUpdateNotice(n);
+                  setScreen("update");
+                } else {
+                  startPlay("game");
+                }
+              }}
               onReminders={() => {
                 setSettingsFocus("reminders");
                 onNavigate("settings");
@@ -1565,6 +1578,10 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             challengeScore={challengeScoreState}
             challengeName={challengeNameState}
           />
+        )}
+
+        {screen === "update" && updateNotice?.update && (
+          <UpdatePage title={updateNotice.title} update={updateNotice.update} onBack={() => setScreen("play")} />
         )}
 
         {screen === "howto" && <HowTo onBack={() => setScreen("settings")} />}

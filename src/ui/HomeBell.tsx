@@ -6,6 +6,8 @@ import { useSessionVersion } from "../data/sessionVersion.ts";
 interface Props {
   /** Opens Settings at the streak-reminder toggle. */
   onReminders: () => void;
+  /** A row was tapped: GameApp starts a run or opens the update page. */
+  onOpen: (notice: HomeNotice) => void;
 }
 
 /**
@@ -13,7 +15,7 @@ interface Props {
  * homeNotices.ts). Dot while any item is unseen; opening marks them all seen
  * (localStorage, per account).
  */
-export function HomeBell({ onReminders }: Props) {
+export function HomeBell({ onReminders, onOpen }: Props) {
   const version = useSessionVersion();
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<string[]>(() => loadSeen());
@@ -63,12 +65,22 @@ export function HomeBell({ onReminders }: Props) {
           <h2 className="home-bell-head">Notifications</h2>
           <ul>
             {notices.map((n) => (
-              <li key={n.id} className="home-bell-item">
-                <span className="home-bell-ico" aria-hidden="true">{n.kind === "streak" ? "🔥" : "✨"}</span>
-                <span className="home-bell-text">
-                  <strong>{n.title}</strong>
-                  {n.body && <span>{n.body}</span>}
-                </span>
+              <li key={n.id}>
+                <button
+                  type="button"
+                  className="home-bell-item"
+                  onClick={() => {
+                    setOpen(false);
+                    onOpen(n);
+                  }}
+                >
+                  <span className="home-bell-ico" aria-hidden="true">{n.kind === "streak" ? "🔥" : "✨"}</span>
+                  <span className="home-bell-text">
+                    <strong>{n.title}</strong>
+                    {n.body && <span>{n.body}</span>}
+                  </span>
+                  <span className="home-bell-go" aria-hidden="true">{n.action === "play" ? "Play" : "›"}</span>
+                </button>
               </li>
             ))}
           </ul>

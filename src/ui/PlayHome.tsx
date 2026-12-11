@@ -4,6 +4,7 @@ import { ThemeGateLoop } from "./ThemeGateLoop.tsx";
 import { UpdateBanner } from "./UpdateBanner.tsx";
 import { StreakCard } from "./StreakCard.tsx";
 import { HomeBell } from "./HomeBell.tsx";
+import type { HomeNotice } from "./homeNotices.ts";
 import { TonederBadge } from "./TonederBadge.tsx";
 
 const PAD = { viewBox: "0 0 24 24", "aria-hidden": true, className: "pill-icon" } as const;
@@ -61,6 +62,8 @@ interface Props {
   onToneder?: () => void;
   /** Opens Settings at the streak-reminder toggle (from the bell). */
   onReminders?: () => void;
+  /** A bell row was tapped. */
+  onNotice?: (notice: HomeNotice) => void;
 }
 
 /**
@@ -84,6 +87,7 @@ export function PlayHome({
   onProgress,
   onToneder,
   onReminders,
+  onNotice,
 }: Props) {
   const error = externalError;
 
@@ -99,7 +103,7 @@ export function PlayHome({
           <img src="/favicon.svg" alt="" width={60} height={60} />
         </a>
         <div className="screen playhome-overlay">
-          {onReminders && <HomeBell onReminders={onReminders} />}
+          {onReminders && <HomeBell onReminders={onReminders} onOpen={(n) => onNotice?.(n)} />}
           {/* The bird flying one gate per tone, a different theme each. */}
           <ThemeGateLoop />
           {challengeScore != null && (
