@@ -11,11 +11,6 @@ import AuthGate from './AuthGate.tsx'
 // `syncAccount()` (signed in) has settled the "Usage analytics" switch.
 initAnalytics(undefined, { waitForAccount: true })
 
-// Preview deploys only: the viewport diagnostics panel (viewportDiag.ts).
-if (import.meta.env.VITE_VERCEL_ENV === 'preview') {
-  void import('./viewportDiag.ts').then((m) => m.mountViewportDiag())
-}
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthGate />
