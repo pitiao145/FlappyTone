@@ -248,8 +248,13 @@ html:has(.sky) body {
   /* Full width over the hero: the sky's top band, so text scrolls under it cleanly. */
   background: var(--color-sky-1);
   transition: background-color 200ms var(--ease-snap);
+  /* Installed iPhone app (viewport-fit=cover, translucent status bar): the
+     bar clears the status bar and its blur (1.25× the inset, as .app in App.css). The sign-up
+     screen uses this bar outside the app shell, which pads everything else.
+     0 in a browser tab, so the site and landing page don't move. */
+  padding-top: calc(env(safe-area-inset-top, 0px) * 1.25);
 }
-.sky-nav-bar.is-compact { padding-top: 12px; background: transparent; }
+.sky-nav-bar.is-compact { padding-top: calc(12px + calc(env(safe-area-inset-top, 0px) * 1.25)); background: transparent; }
 /* Anchor jumps (#how-it-works…) stop below the floating bar, not under it:
    the compact bar is ~62px tall (12px gap + 50px bar), plus breathing room. */
 html:has(.sky-nav-bar) { scroll-padding-top: 88px; }

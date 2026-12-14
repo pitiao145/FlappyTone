@@ -48,15 +48,34 @@ interface Size {
   browserH: number;
   /** PWA standalone: safe-area insets (iPhone notch / home bar). */
   pwa: { top: number; bottom: number } | null;
+  /** Which phone this stands for: decides the user agent and how an installed app is laid out. */
+  os: "ios" | "android" | "desktop";
 }
 
+/**
+ * An installed iPhone app (iOS 26, black-translucent status bar) does NOT get
+ * the whole screen: iOS lays its web view out the status bar's height short
+ * of the bottom (797 of 844 px on a 390 × 844 iPhone) and leaves that strip,
+ * where the home bar sits, outside the page. The PWA variants of iOS sizes
+ * reproduce that, so the "under the home bar" check matches the device.
+ * Modelling it as full-screen made that check demand nav padding a real
+ * iPhone does not want (brief 54, 3be4fcb; DECISIONS.md "No home-bar padding
+ * on iOS"). Measured from Pierre's iPhone screenshots, Dec 2026: a 47 px
+ * strip of theme colour under the page on a 390 × 844 iPhone.
+ */
+
+const UA = {
+  ios: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  android: "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+};
+
 const SIZES: Size[] = [
-  { id: "320x568", w: 320, h: 568, dpr: 2, browserH: 460, pwa: { top: 20, bottom: 0 } },
-  { id: "360x800", w: 360, h: 800, dpr: 3, browserH: 680, pwa: { top: 24, bottom: 16 } },
-  { id: "375x667", w: 375, h: 667, dpr: 2, browserH: 548, pwa: { top: 20, bottom: 0 } },
-  { id: "390x844", w: 390, h: 844, dpr: 3, browserH: 664, pwa: { top: 47, bottom: 34 } },
-  { id: "430x932", w: 430, h: 932, dpr: 3, browserH: 746, pwa: { top: 59, bottom: 34 } },
-  { id: "1280x800", w: 1280, h: 800, dpr: 1, browserH: 800, pwa: null },
+  { id: "320x568", w: 320, h: 568, dpr: 2, browserH: 460, pwa: { top: 20, bottom: 0 }, os: "ios" },
+  { id: "360x800", w: 360, h: 800, dpr: 3, browserH: 680, pwa: { top: 24, bottom: 16 }, os: "android" },
+  { id: "375x667", w: 375, h: 667, dpr: 2, browserH: 548, pwa: { top: 20, bottom: 0 }, os: "ios" },
+  { id: "390x844", w: 390, h: 844, dpr: 3, browserH: 664, pwa: { top: 47, bottom: 34 }, os: "ios" },
+  { id: "430x932", w: 430, h: 932, dpr: 3, browserH: 746, pwa: { top: 59, bottom: 34 }, os: "ios" },
+  { id: "1280x800", w: 1280, h: 800, dpr: 1, browserH: 800, pwa: null, os: "desktop" },
 ];
 
 type Mode = "browser" | "pwa";
@@ -66,6 +85,8 @@ interface Variant {
   mode: Mode;
   key: string;
   vh: number;
+  /** The device's screen height: the home bar is its bottom `insets.bottom` px, even when the page stops above it. */
+  screenH: number;
   insets: { top: number; bottom: number };
 }
 
@@ -77,7 +98,13 @@ const variants: Variant[] = SIZES.filter((s) => !sizeFilter || sizeFilter.includ
         size,
         mode,
         key: `${size.id}-${mode}`,
-        vh: mode === "pwa" ? size.h : size.browserH,
+        vh:
+          mode === "browser"
+            ? size.browserH
+            : size.os === "ios" && size.pwa
+              ? size.h - size.pwa.top
+              : size.h,
+        screenH: mode === "pwa" ? size.h : size.browserH,
         insets: mode === "pwa" && size.pwa ? size.pwa : { top: 0, bottom: 0 },
       })),
 );
@@ -139,7 +166,7 @@ function makeSnap(page: Page, flow: string, v: Variant) {
       await page.screenshot({ path: join(outDir, file) });
       const failures = (await page.evaluate(
         (o) => (globalThis as any).__shotsCheck(o),
-        { noNav: !!opts.noNav && v.size.w < 720, touch: v.size.w < 720, insets: v.insets, ignore: [...ALWAYS_IGNORE, ...(opts.ignore ?? [])] },
+        { noNav: !!opts.noNav && v.size.w < 720, touch: v.size.w < 720, insets: v.insets, screenH: v.screenH, ignore: [...ALWAYS_IGNORE, ...(opts.ignore ?? [])] },
       )) as Result["failures"];
       results.push({ flow, state: state + suffix, title: stTitle, variant: v.key, file, failures, reference: opts.reference });
     };
@@ -585,12 +612,11 @@ async function newContext(browser: Browser, v: Variant): Promise<BrowserContext>
   const ctx = await browser.newContext({
     ignoreHTTPSErrors: true,
     viewport: { width: v.size.w, height: v.vh },
+    screen: { width: v.size.w, height: v.screenH },
     deviceScaleFactor: v.size.dpr,
     isMobile: !desktop,
     hasTouch: !desktop,
-    userAgent: desktop
-      ? undefined
-      : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    userAgent: v.size.os === "desktop" ? undefined : UA[v.size.os],
   });
   await ctx.addInitScript(
     `try { const s = ${JSON.stringify(SEED)}; for (const k in s) if (localStorage.getItem(k) === null) localStorage.setItem(k, s[k]); } catch {}

@@ -13,6 +13,7 @@ import type { MicSurface, TrackedScreen } from "../analytics/session.ts";
 import { adoptInventory, inventorySpeaker, loadInventory } from "../audio/inventory";
 import { getPlayTicket, invalidatePlayTicket } from "../audio/clipToken";
 import { MicError, type MicErrorKind } from "../audio/mic";
+import { isIOS } from "../audio/platform";
 import { ensurePlaybackCtx } from "../audio/reference";
 import { ensureMic, getMicSession, MicCancelled, stopMic } from "../audio/session";
 import { incrementDailyRuns, loadDailyRuns, refreshServerDailyRuns } from "../game/dailyLimit.ts";
@@ -166,6 +167,13 @@ const FOCUS_SCREENS: ReadonlySet<Screen> = new Set<Screen>([
   "learn",
   "pairs",
 ]);
+
+/** iOS (any browser, installed or not): the phone shell skips the home-bar
+ * padding there (App.css, `.is-ios`; DECISIONS.md "No home-bar padding on iOS"). */
+const IS_IOS = isIOS();
+
+/** Screens on which the run's canvas is showing (Game's `hidden` is false). */
+const RUN_SCREENS: ReadonlySet<Screen> = new Set<Screen>(["game", "tutorial", "drill", "learn", "pairs"]);
 
 /** Which nav item should read as active for a given screen. */
 function navTabFor(screen: Screen): NavTab {
@@ -344,10 +352,15 @@ function computeCanvasSize(mainEl?: HTMLElement | null) {
   // Prefer the laid-out `.app-main` — on mobile it's the flex region above
   // the in-flow nav (--nav-mobile-pct), so measuring it matches the stage.
   // Fallback still subtracts MOBILE_NAV_RESERVE before first layout.
+  // Content box, not clientWidth/Height alone: those include padding, and a
+  // padded `.app-main` (the home-bar reserve) made the stage that much taller
+  // than its room, clipping the bottom of the run (toasts cut in half).
   if (mainEl && mainEl.clientWidth > 0 && mainEl.clientHeight > 0) {
+    const cs = getComputedStyle(mainEl);
+    const px = (v: string) => parseFloat(v) || 0;
     return {
-      w: mainEl.clientWidth,
-      h: mainEl.clientHeight,
+      w: mainEl.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight),
+      h: mainEl.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom),
       desktop: false,
     };
   }
@@ -1564,7 +1577,9 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     : undefined;
 
   return (
-    <div className={FOCUS_SCREENS.has(screen) ? "app app-game is-focus" : "app app-game"}>
+    <div
+      className={`app app-game${IS_IOS ? " is-ios" : ""}${FOCUS_SCREENS.has(screen) ? " is-focus" : ""}`}
+    >
       <GameNav active={navTabFor(screen)} onNavigate={onNavigate} />
       <div className="app-main" ref={mainRef}>
         <div className="frame">
@@ -1862,15 +1877,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
         {gameAlive && settings && (
           <Game
             ref={gameRef}
-            hidden={
-              !(
-                screen === "game" ||
-                screen === "tutorial" ||
-                screen === "drill" ||
-                screen === "learn" ||
-                screen === "pairs"
-              )
-            }
+            hidden={!RUN_SCREENS.has(screen)}
             mode={lastModeRef.current}
             drillTone={drillToneRef.current ?? undefined}
             pairCombo={pairComboRef.current}
