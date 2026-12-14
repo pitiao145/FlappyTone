@@ -13,7 +13,10 @@
      layout runs under the notch and the home indicator without it, so
      safe-area is still reserved — just nothing beyond what the
      notch/home-indicator (and, on mobile, the bottom nav) actually need. */
-  padding-top: env(safe-area-inset-top);
+  /* 1.25× the top inset: iOS 26 blurs the status bar strip a little past the
+     safe area in an installed app, so content clears the blur, not just the
+     notch (47 → 59px on a 390×844 iPhone). 0 in a browser tab. */
+  padding-top: calc(env(safe-area-inset-top, 0px) * 1.25);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
@@ -172,7 +175,7 @@
   .app-game:has(.calibrate-screen, .tuner-screen) .app-main {
     flex: 1 1 auto;
     min-height: calc(
-      100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+      100dvh - calc(env(safe-area-inset-top, 0px) * 1.25) - env(safe-area-inset-bottom)
     );
   }
 
