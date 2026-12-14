@@ -1,0 +1,167 @@
+{
+  "music": "music/Carefree.mp3",
+  "musicVolume": 0.12,
+  "scenes": [
+    {
+      "bg": "sky",
+      "title": "Flappy Bird, but the pipes are *tones.*",
+      "sub": "Your voice flies a bird through tunnels shaped like each tone.",
+      "phones": [
+        {
+          "aspect": 0.4545,
+          "clips": [
+            {
+              "src": "aroll/ph-demo/game.mp4",
+              "from": 34.0,
+              "to": 38.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "bg": "sky",
+      "title": "Hear a native speaker. Then *fly* it.",
+      "phones": [
+        {
+          "aspect": 0.4545,
+          "clips": [
+            {
+              "src": "aroll/ph-demo/game.mp4",
+              "from": 21.4,
+              "to": 26.3
+            },
+            {
+              "src": "aroll/ph-demo/game.mp4",
+              "from": 66.3,
+              "to": 68.6
+            },
+            {
+              "src": "ph-gallery/miss-hold.png",
+              "image": true,
+              "from": 0,
+              "to": 2.4,
+              "tag": "“that was a first tone, not a fourth tone”"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "bg": "forest",
+      "title": "You don’t study tones. You *feel* them.",
+      "quote": {
+        "text": "You’re essentially just playing a game, so you don’t feel like you’re actually practicing your tones.",
+        "by": "Pierre, who made FlappyTone"
+      },
+      "phones": [
+        {
+          "aspect": 0.5625,
+          "clips": [
+            {
+              "src": "ph-gallery/themes-tour.mp4",
+              "from": 6.3,
+              "to": 11.5,
+              "tag": "Taroko · 好玩 hǎo wán"
+            },
+            {
+              "src": "ph-gallery/themes-tour.mp4",
+              "from": 14.0,
+              "to": 16.0,
+              "tag": "Alishan"
+            },
+            {
+              "src": "ph-gallery/themes-tour.mp4",
+              "from": 19.7,
+              "to": 21.9,
+              "tag": "Tea terraces · 美國 měi guó"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "bg": "sky",
+      "title": "Imagine seeing your pitch as you *speak* it.",
+      "sub": "Tones stop being abstract. They become shapes.",
+      "phones": [
+        {
+          "aspect": 0.4545,
+          "clips": [
+            {
+              "src": "aroll/ph-demo/vis.mp4",
+              "from": 6.8,
+              "to": 15.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "bg": "sky",
+      "title": "Play daily. Keep the *streak.*",
+      "sub": "Play a few minutes a day and watch your tone scores climb fast.",
+      "seconds": 7,
+      "phones": [
+        {
+          "aspect": 0.462,
+          "height": 600,
+          "tilt": -3,
+          "dy": -30,
+          "clips": [
+            {
+              "src": "ph-gallery/home-streak.png",
+              "image": true,
+              "from": 0,
+              "to": 7,
+              "tag": "Daily streak"
+            }
+          ]
+        },
+        {
+          "aspect": 0.462,
+          "height": 600,
+          "tilt": 3,
+          "dy": 40,
+          "delay": 0.5,
+          "clips": [
+            {
+              "src": "ph-gallery/run-streak.png",
+              "image": true,
+              "from": 0,
+              "to": 6.5,
+              "tag": "Daily goal"
+            }
+          ]
+        },
+        {
+          "aspect": 0.462,
+          "height": 600,
+          "tilt": -3,
+          "dy": -30,
+          "delay": 1.0,
+          "clips": [
+            {
+              "src": "ph-gallery/progress-top.png",
+              "image": true,
+              "from": 0,
+              "to": 6,
+              "tag": "Weekly progress"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "bg": "sky",
+      "title": "FlappyTone",
+      "seconds": 5,
+      "phones": [],
+      "end": {
+        "url": "flappytone.com",
+        "line": "Free in your browser. Your voice stays on your device: no upload, no AI."
+      }
+    }
+  ],
+  "vertical": true
+}

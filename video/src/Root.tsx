@@ -7,6 +7,7 @@ import { PARTY_STORY_FRAMES, PartyStory, ThumbParty } from "./PartyStory.tsx";
 import { HowTo, howToFrames, type HowToProps } from "./HowTo.tsx";
 import { ThumbHowTo } from "./ThumbHowTo.tsx";
 import { TalkingHead, cutList, type TalkingHeadProps } from "./TalkingHead.tsx";
+import { PhGallery, phGalleryFrames, type PhGalleryProps } from "./PhGallery.tsx";
 import { FPS, Promo, SIZE, sections, type PromoProps } from "./Promo.tsx";
 
 /** Studio's default props. A real promo passes its own: `--props=video/props/<name>.json`. */
@@ -65,6 +66,26 @@ export function Root() {
       durationInFrames={300}
       defaultProps={{ shots: {}, segments: [] } as TalkingHeadProps}
       calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, cutList(props).total) })}
+    />
+    <Composition
+      id="PhGalleryVertical"
+      component={PhGallery}
+      fps={30}
+      width={1080}
+      height={1920}
+      durationInFrames={300}
+      defaultProps={{ scenes: [], vertical: true } as PhGalleryProps}
+      calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, phGalleryFrames(props)) })}
+    />
+    <Composition
+      id="PhGallery"
+      component={PhGallery}
+      fps={30}
+      width={1920}
+      height={1080}
+      durationInFrames={300}
+      defaultProps={{ scenes: [] } as PhGalleryProps}
+      calculateMetadata={({ props }) => ({ durationInFrames: Math.max(1, phGalleryFrames(props)) })}
     />
     <Composition
       id="Promo"
