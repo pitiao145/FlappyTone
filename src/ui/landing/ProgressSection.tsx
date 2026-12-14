@@ -1,10 +1,9 @@
 import { brand } from "../../brand.ts";
+import { AccuracyDemo, ShapeDemo, TrendDemo } from "./ProgressDemos.tsx";
 
 /**
- * Landing → "Track progress". The real app filmed with example data
- * (`npm run lp-media`, brief 63): the tone-shape comparison as a short screen
- * recording, accuracy per tone and the accuracy trend as screenshots, in one row, each frame the same height, never cropped. Static media,
- * nothing live.
+ * Landing → "Track progress": the Progress tab's three views as live,
+ * clickable demos on example data (`ProgressDemos.tsx`), in one row.
  */
 
 const COPY = brand.landing.progress;
@@ -35,26 +34,16 @@ export function ProgressSection() {
       </div>
       <div className="pg-layout">
         <Feature title={shape.title} body={shape.body}>
-          <video
-            className="pg-media"
-            src="/lp/tone-evolution-demo.mp4"
-            poster="/lp/tone-evolution-poster.jpg"
-            width={540}
-            height={1168}
-            autoPlay
-            muted
-            loop
-            playsInline
-            aria-label={shape.alt}
-          />
+          <ShapeDemo />
         </Feature>
         <Feature title={accuracy.title} body={accuracy.body} tier={accuracy.tier}>
-          <img className="pg-media" src="/lp/progress-accuracy.webp" width={716} height={1046} alt={accuracy.alt} loading="lazy" />
+          <AccuracyDemo />
         </Feature>
         <Feature title={trend.title} body={trend.body}>
-          <img className="pg-media" src="/lp/progress-trend.webp" width={716} height={1214} alt={trend.alt} loading="lazy" />
+          <TrendDemo />
         </Feature>
       </div>
+      <p className="pg-example">Example data. Tap around: yours fills in as you play.</p>
     </section>
   );
 }
