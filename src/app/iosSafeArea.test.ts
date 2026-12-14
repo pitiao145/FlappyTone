@@ -12,12 +12,13 @@ import { describe, expect, it } from "vitest";
 // Read as text (like src/render/palette.test.ts), so excluded from tsconfig.app.json.
 const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
 const gameApp = readFileSync(new URL("./GameApp.tsx", import.meta.url), "utf8");
+const siteCss = readFileSync(new URL("../site/site.css", import.meta.url), "utf8");
 
 /** Declarations of every rule whose selector list includes `selector` exactly. */
-function rulesFor(selector: string): string[] {
+function rulesFor(selector: string, sheet = css): string[] {
   const out: string[] = [];
   const re = /([^{}]+)\{([^{}]*)\}/g;
-  for (let m = re.exec(css); m; m = re.exec(css)) {
+  for (let m = re.exec(sheet); m; m = re.exec(sheet)) {
     const selectors = m[1].replace(/\/\*[\s\S]*?\*\//g, "").split(",").map((s) => s.trim().replace(/\s+/g, " "));
     if (selectors.includes(selector)) out.push(m[2]);
   }
@@ -44,5 +45,23 @@ describe("iOS phone shell: no home-bar padding (DECISIONS.md)", () => {
   it("GameApp marks the shell is-ios", () => {
     expect(gameApp).toMatch(/is-ios/);
     expect(gameApp).toMatch(/isIOS\(\)/);
+  });
+});
+
+/**
+ * The top edge (DECISIONS.md "Top: clear the status-bar blur"): iOS blurs the
+ * status-bar strip a few px past the safe area, so the shell and the site nav
+ * (the sign-up screen's bar, outside the shell) clear 1.25x the top inset.
+ */
+describe("installed app: content clears the status-bar blur (DECISIONS.md)", () => {
+  const topClear = /padding-top:[^;]*env\(safe-area-inset-top[^;]*\*\s*1\.25[^;]*;/;
+  it.each([
+    [".app", css],
+    [".sky-nav-bar", siteCss],
+    [".sky-nav-bar.is-compact", siteCss],
+  ])("%s pads the top by 1.25x the safe-area inset", (selector, sheet) => {
+    const rules = rulesFor(selector, sheet);
+    expect(rules.length, `no rule for ${selector}`).toBeGreaterThan(0);
+    expect(rules.some((r) => topClear.test(r)), `${selector} lost its top clearance`).toBe(true);
   });
 });

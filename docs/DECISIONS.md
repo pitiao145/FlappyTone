@@ -1427,7 +1427,22 @@ and a run whose bottom is cut off.
 
 **Lesson:** emulated safe areas are a model, not the device. A change to the
 phone shell's edges is checked on a real iPhone, installed from the branch's
-preview URL (whose diagnostics panel shows what iOS reports).
+preview URL. (The diagnostics panel used for this, commit 0cdcc0f, was
+removed before merge; revert the revert to bring it back on a preview.)
+
+## Top: clear the status-bar blur, 1.25× the inset (14 Dec 2026)
+
+**Rule:** in the installed app, content starts at
+`calc(env(safe-area-inset-top, 0px) * 1.25)` from the top: `.app` in App.css
+(the game shell) and `.sky-nav-bar` in site.css (the landing's nav, which the
+sign-up screen uses outside the shell). In a browser tab the inset is 0, so
+nothing moves.
+
+**Why:** iOS 26 blurs the status-bar strip in an installed web app, and the
+blur reaches a few px past the 47 px safe area. With only the inset, the Play
+home logo and bell and the sign-up nav sat half in the blur; the sign-up nav
+had no inset at all and sat fully under it. Found by Pierre on an iPhone, 14
+Dec. Guarded by `src/app/iosSafeArea.test.ts`.
 
 ## Landing/game split (Aug 2026)
 
