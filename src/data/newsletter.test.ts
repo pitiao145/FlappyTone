@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { markNewsletterAsked, newsletterAsked, newsletterTool } from "./newsletter.ts";
+import {
+  cachedNewsletterStatus,
+  markNewsletterAsked,
+  newsletterAsked,
+  newsletterTool,
+  rememberNewsletterStatus,
+} from "./newsletter.ts";
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();
@@ -41,5 +47,23 @@ describe("newsletterAsked", () => {
   it("never asks when it can't remember the answer", () => {
     expect(newsletterAsked(null, memoryStorage())).toBe(true);
     expect(newsletterAsked("u1", null)).toBe(true);
+  });
+});
+
+describe("cachedNewsletterStatus", () => {
+  it("returns the last status per account", () => {
+    const s = memoryStorage();
+    expect(cachedNewsletterStatus("u1", s)).toBeUndefined();
+    rememberNewsletterStatus("u1", true, s);
+    rememberNewsletterStatus("u2", false, s);
+    expect(cachedNewsletterStatus("u1", s)).toBe(true);
+    expect(cachedNewsletterStatus("u2", s)).toBe(false);
+    rememberNewsletterStatus("u1", false, s);
+    expect(cachedNewsletterStatus("u1", s)).toBe(false);
+  });
+
+  it("knows nothing without an account or storage", () => {
+    expect(cachedNewsletterStatus(null, memoryStorage())).toBeUndefined();
+    expect(cachedNewsletterStatus("u1", null)).toBeUndefined();
   });
 });

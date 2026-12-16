@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { recordMarketingConsent } from "../data/account.ts";
-import { loadNewsletterStatus, markNewsletterAsked, newsletterAsked } from "../data/newsletter.ts";
+import { loadNewsletterStatus, markNewsletterAsked, newsletterAsked, rememberNewsletterStatus } from "../data/newsletter.ts";
 import { loadReminderPrefs } from "../data/reminders.ts";
 import { currentAccountId } from "../lib/accountStorage.ts";
 import { track } from "../analytics/client.ts";
@@ -47,6 +47,7 @@ export function NewsletterAsk() {
       setState("error");
       return;
     }
+    rememberNewsletterStatus(userId, true);
     track({ type: "newsletter_opt_in", source: "run_ask" });
     setState("on");
   };

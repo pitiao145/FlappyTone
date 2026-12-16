@@ -54,7 +54,12 @@ import { ThemeSection } from "./ThemeSection.tsx";
 import { MicrophoneIcon } from "./toneIcons.tsx";
 import { Switch } from "./Switch.tsx";
 import { loadReminderPrefs, saveReminderPrefs, type ReminderPrefs } from "../data/reminders.ts";
-import { loadNewsletterStatus, markNewsletterAsked } from "../data/newsletter.ts";
+import {
+  cachedNewsletterStatus,
+  loadNewsletterStatus,
+  markNewsletterAsked,
+  rememberNewsletterStatus,
+} from "../data/newsletter.ts";
 import { SPEECH_STYLE_LABEL } from "./speechStyleLabel.ts";
 
 const SHARING = ["on", "off"] as const;
@@ -253,11 +258,15 @@ export function Settings({
   const [reminder, setReminder] = useState<ReminderPrefs | null>(null);
   const [reminderSaving, setReminderSaving] = useState(false);
   /**
-   * The newsletter: undefined while Kit is asked, true/false once known, null
-   * when it can't be known (the card then offers Subscribe: a second
-   * subscribe is harmless).
+   * The newsletter: starts from the last status this browser saw (so the card
+   * is there at once), then the fresh answer from Kit replaces it. Undefined
+   * only on a first visit while Kit is asked (Subscribe shows, disabled);
+   * null when it can't be known (Subscribe offered: a second subscribe is
+   * harmless).
    */
-  const [newsletter, setNewsletter] = useState<boolean | null | undefined>(undefined);
+  const [newsletter, setNewsletter] = useState<boolean | null | undefined>(() =>
+    cachedNewsletterStatus(currentAccountId()),
+  );
   const [newsletterSaving, setNewsletterSaving] = useState(false);
   const [newsletterError, setNewsletterError] = useState(false);
   useEffect(() => {
@@ -266,7 +275,8 @@ export function Settings({
       if (live) setReminder(p);
     });
     void loadNewsletterStatus().then((s) => {
-      if (live) setNewsletter(s);
+      // A failed check keeps the cached answer rather than flipping the card.
+      if (live) setNewsletter((prev) => (s === null && prev !== undefined ? prev : s));
     });
     return () => {
       live = false;
@@ -744,7 +754,7 @@ export function Settings({
         </section>
       )}
 
-      {newsletter !== undefined && tier !== "guest" && (
+      {tier !== "guest" && (
         <section className="setting setting-card" id="setting-newsletter">
           <div className="setting-card-head">
             <SettingIcon>
@@ -763,7 +773,7 @@ export function Settings({
               {newsletterError && <p className="param-help">Couldn&rsquo;t subscribe. Try again?</p>}
               <div className="setting-actions">
                 <button
-                  disabled={newsletterSaving}
+                  disabled={newsletterSaving || newsletter === undefined}
                   onClick={() => {
                     setNewsletterSaving(true);
                     setNewsletterError(false);
@@ -774,6 +784,7 @@ export function Settings({
                         return;
                       }
                       setNewsletter(true);
+                      rememberNewsletterStatus(currentAccountId(), true);
                       // Subscribed here: the end-of-run ask has nothing left to offer.
                       markNewsletterAsked(currentAccountId());
                       track({ type: "newsletter_opt_in", source: "settings" });

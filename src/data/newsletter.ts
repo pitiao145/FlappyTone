@@ -7,6 +7,7 @@
  * card (Google and email alike), a one-time ask on the end-of-run screen
  * (`NewsletterAsk.tsx`), and the Settings card. Never throws (hard rule 10).
  */
+import { currentAccountId } from "../lib/accountStorage.ts";
 import { getSupabase, warn } from "./supabase.ts";
 
 /** Where an opt-in happened. Each is its own Kit tag (`api/newsletter.ts`). */
@@ -48,10 +49,46 @@ export async function loadNewsletterStatus(): Promise<boolean | null> {
       return null;
     }
     const body = (await res.json()) as { subscribed?: unknown };
-    return typeof body.subscribed === "boolean" ? body.subscribed : null;
+    if (typeof body.subscribed !== "boolean") return null;
+    rememberNewsletterStatus(currentAccountId(), body.subscribed);
+    return body.subscribed;
   } catch (err) {
     warn("newsletter", "status check threw", err);
     return null;
+  }
+}
+
+const STATUS_KEY = "flappytone.newsletterStatus.v1";
+
+/**
+ * The last status this browser saw for this account, so the Settings card
+ * renders at once and does not jump when the fresh answer lands. Undefined
+ * when never seen here.
+ */
+export function cachedNewsletterStatus(
+  userId: string | null,
+  storage: Storage | null = safeStorage(),
+): boolean | undefined {
+  if (!userId || !storage) return undefined;
+  try {
+    const raw = storage.getItem(`${STATUS_KEY}.${userId}`);
+    return raw === "1" ? true : raw === "0" ? false : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Saves the latest known status for this account (see `cachedNewsletterStatus`). */
+export function rememberNewsletterStatus(
+  userId: string | null,
+  subscribed: boolean,
+  storage: Storage | null = safeStorage(),
+): void {
+  if (!userId || !storage) return;
+  try {
+    storage.setItem(`${STATUS_KEY}.${userId}`, subscribed ? "1" : "0");
+  } catch {
+    // Private mode or a full quota: the card just waits for the fresh answer.
   }
 }
 

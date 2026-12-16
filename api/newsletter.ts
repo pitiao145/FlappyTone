@@ -15,8 +15,9 @@
  * `{action: "status"}` with the session's Bearer token answers
  * `{subscribed}`: Kit's own state for the account's email (an unsubscribe
  * link clicked in an email only changes Kit), else `profiles.marketing_consent`
- * when Kit can't be asked. Clients cannot read that column (migration 0034),
- * so this is the only way the app learns it.
+ * when Kit can't be asked. A Kit answer also writes that column when it
+ * disagrees, so the database follows unsubscribes. Clients cannot read that
+ * column (migration 0034), so this is the only way the app learns it.
  */
 import { createClient } from "@supabase/supabase-js";
 import { json } from "./_json.js";
@@ -159,7 +160,18 @@ async function status(request: Request): Promise<Response> {
 
   const apiKey = process.env.KIT_API_KEY;
   const fromKit = apiKey ? await kitStatus(user.email, apiKey) : null;
-  if (fromKit !== null) return json(200, { subscribed: fromKit, from: "kit" });
+  if (fromKit !== null) {
+    // Keep the saved consent in step with Kit: an unsubscribe link clicked in
+    // an email only reaches Kit. Updates only a row that disagrees, so most
+    // calls change nothing. Best-effort: the answer goes back either way.
+    const { error: syncError } = await supabase
+      .from("profiles")
+      .update({ marketing_consent: fromKit, marketing_consent_at: fromKit ? new Date().toISOString() : null })
+      .eq("id", user.id)
+      .eq("marketing_consent", !fromKit);
+    if (syncError) console.error("[newsletter] consent sync failed", syncError);
+    return json(200, { subscribed: fromKit, from: "kit" });
+  }
 
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
