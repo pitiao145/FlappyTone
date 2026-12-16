@@ -2150,6 +2150,63 @@
   color: var(--accent-ink);
 }
 
+/* The newsletter ask (NewsletterAsk.tsx): same layout as the reminder ask,
+   but a daytime sky card with clouds and a paper plane, so it never reads as
+   the reminder again (Pierre, 16 Dec 2026). Ink text on the light sky. */
+.go-news {
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgba(255, 243, 184, 0.85), transparent 60%),
+    linear-gradient(170deg, var(--pf-sky-1) 0%, var(--pf-sky-3) 60%, var(--pf-sky-5) 100%);
+  color: var(--ink);
+}
+
+.go-news-clouds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Only in the column under the plane, never behind the text. */
+  background:
+    radial-gradient(14px 8px at 30px 112px, #fff 98%, transparent),
+    radial-gradient(10px 7px at 44px 106px, #fff 98%, transparent),
+    radial-gradient(12px 7px at 52px 168px, #fff 98%, transparent),
+    radial-gradient(8px 6px at 62px 163px, #fff 98%, transparent);
+}
+
+.go-news .go-remind-eyebrow {
+  color: #1d5f8f;
+}
+
+.go-news .go-remind-title,
+.go-news.go-remind-done .go-remind-copy strong {
+  color: var(--ink);
+}
+
+.go-news .go-remind-copy {
+  color: rgba(36, 29, 21, 0.82);
+}
+
+.go-news .go-remind-error {
+  color: #8a2f22;
+}
+
+.go-news .go-remind-body {
+  flex: 1;
+}
+
+.go-news .go-remind-actions {
+  column-gap: var(--space-2);
+}
+
+.screen .go-news button.go-remind-no {
+  /* Narrower than the reminder's, so it fits beside "Yes, send them" at 390px. */
+  padding-inline: 6px;
+  color: rgba(36, 29, 21, 0.78);
+}
+
+.screen .go-news button.go-remind-no:hover:not(:disabled) {
+  color: var(--ink);
+}
+
 @keyframes go-remind-in {
   from { transform: translateY(10px) scale(0.97); opacity: 0; }
   to { transform: none; opacity: 1; }
