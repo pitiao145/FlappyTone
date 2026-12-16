@@ -524,6 +524,12 @@ export type AnalyticsEvent =
   | { type: "reminder_opt_out"; source: "first_run" | "settings" }
   /** Brief 56: the app opened from the reminder's link (`?src=remind`). */
   | { type: "reminder_click" }
+  /** The end-of-run newsletter ask was shown (once per account per browser, on a run after the reminder ask). */
+  | { type: "newsletter_prompt_shown" }
+  /** The account subscribed: the Sign up checkbox (Google or email), the end-of-run ask, or Settings. */
+  | { type: "newsletter_opt_in"; source: "signup" | "run_ask" | "settings" }
+  /** "No thanks" on the end-of-run ask. */
+  | { type: "newsletter_prompt_dismissed" }
   /** Leaderboard.tsx's first successful board resolution per mount. */
   | {
       type: "visualiser_session";
@@ -841,6 +847,9 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   reminder_opt_in: true,
   reminder_opt_out: true,
   reminder_click: true,
+  newsletter_prompt_shown: true,
+  newsletter_opt_in: true,
+  newsletter_prompt_dismissed: true,
   progress_earlybird_pricing_click: true,
   feedback_submitted: true,
   update_banner: true,

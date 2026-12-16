@@ -35,6 +35,7 @@ import {
   setOwnSubmit,
 } from "./authGate.ts";
 import { redirectToCheckoutForCurrentAccount } from "../data/checkout.ts";
+import { NEWSLETTER_CHECKBOX, newsletterTool } from "../data/newsletter.ts";
 import { canUseGoogleSignIn } from "../lib/inAppBrowser.ts";
 import { InAppBrowserPrompt } from "../ui/InAppBrowserPrompt.tsx";
 import { DemoLoop } from "../ui/DemoLoop.tsx";
@@ -198,7 +199,9 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
     // The redirect comes back to bare /app: park the challenge params, and
     // remember how this started for the completion event.
     parkReturn(window.location.search, storage());
-    markAuthPending({ method: "google", consent }, storage());
+    // The box is on the Sign up card only: a tick left over from it never
+    // rides along on a Log in.
+    markAuthPending({ method: "google", consent: view === "signup" && consent }, storage());
     const result = await startGoogleSignIn();
     if (!result.ok) {
       consumeAuthPending(storage());
@@ -220,7 +223,7 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
     if (!opts.resend) track({ type: "signup_started", mode: card, method: "otp" });
     // The same email carries a magic link back to bare /app.
     parkReturn(window.location.search, storage());
-    markAuthPending({ method: "magic_link", consent }, storage());
+    markAuthPending({ method: "magic_link", consent: card === "signup" && consent }, storage());
     const result = await startEmailCode(email);
     setBusy(false);
     if (!result.ok) {
@@ -246,7 +249,8 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
     setBusy(true);
     setError(null);
     setOwnSubmit(true);
-    const result = await verifyEmailCode(email, code, consent);
+    const optIn = codeFrom === "signup" && consent;
+    const result = await verifyEmailCode(email, code, optIn, newsletterTool(window.location.search));
     if (!result.ok) {
       setOwnSubmit(false);
       setBusy(false);
@@ -257,6 +261,7 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
       return;
     }
     const mode = authMode(result.createdAt, sentAt);
+    if (optIn) track({ type: "newsletter_opt_in", source: "signup" });
     finish(mode, "otp");
   }
 
@@ -270,7 +275,7 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
     track({ type: "signup_started", mode, method: "password" });
     const result =
       mode === "signup"
-        ? await signUpWithPassword(email, password, consent)
+        ? await signUpWithPassword(email, password, consent, newsletterTool(window.location.search))
         : await signInWithPassword(email, password);
     if (!result.ok) {
       setOwnSubmit(false);
@@ -283,6 +288,7 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
       );
       return;
     }
+    if (mode === "signup" && consent) track({ type: "newsletter_opt_in", source: "signup" });
     finish(mode, "password");
   }
 
@@ -350,7 +356,7 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
   const consentBox = (
     <label className="auth-consent">
       <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-      <span>Email me tips and news about FlappyTone</span>
+      <span>{NEWSLETTER_CHECKBOX}</span>
     </label>
   );
 
@@ -476,7 +482,6 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
         }}
       >
         {emailField}
-        {view === "signup" && consentBox}
         {errorBox}
         <button type="submit" className="sky-btn auth-primary" disabled={busy}>
           {busy ? "Sending…" : view === "signup" ? "Email me a sign-up code" : "Email me a login code"}
@@ -486,6 +491,8 @@ export function AuthScreen({ source, challengeScore, challengeName, weakLine = n
     );
     body = (
       <>
+        {/* Above both doors, so a Google sign-up can opt in too (Pierre, 16 Dec 2026). */}
+        {view === "signup" && consentBox}
         {googleOk && (
           <>
             <button

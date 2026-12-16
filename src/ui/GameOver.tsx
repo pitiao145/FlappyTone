@@ -47,6 +47,7 @@ import { downloadShareCard, shareRunResult } from "../share/share.ts";
 import { loadShareName, saveShareName } from "../share/shareName.ts";
 import { ShareNameModal } from "./ShareNameModal.tsx";
 import { ReminderAsk } from "./ReminderAsk.tsx";
+import { NewsletterAsk } from "./NewsletterAsk.tsx";
 
 type RunFeedbackSentiment = Extract<AnalyticsEvent, { type: "run_feedback" }>["sentiment"];
 
@@ -589,6 +590,8 @@ export function GameOver({
 
       {/* Brief 56: the streak-email ask, once per account (accounts only). */}
       {counted && tier !== "guest" && <ReminderAsk />}
+      {/* The newsletter ask: on a later run, never next to the reminder ask. */}
+      {counted && tier !== "guest" && <NewsletterAsk />}
 
       <div className="go-grid">
         {/* ---- 3. coach card */}

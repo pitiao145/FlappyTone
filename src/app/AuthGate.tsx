@@ -11,6 +11,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { setSharingEnabled, track } from "../analytics/client";
 import { loadShareData } from "../game/settings.ts";
 import { getAccount, recordMarketingConsent } from "../data/account.ts";
+import { newsletterTool } from "../data/newsletter.ts";
 import { noteAccount } from "../data/accountScope.ts";
 import { getSupabase } from "../data/supabase.ts";
 import { parseChallengeName } from "../share/shareName.ts";
@@ -91,7 +92,10 @@ export default function AuthGate() {
             const mode = authMode(account.createdAt ?? null, pending.at);
             track({ type: "signup_completed", mode, method: pending.method, ...toolEntryProps(search) });
             if (mode === "login") track({ type: "login_completed", method: pending.method });
-            if (pending.consent) void recordMarketingConsent(true);
+            if (pending.consent) {
+              void recordMarketingConsent(true, { source: "signup", tool: newsletterTool(search) });
+              track({ type: "newsletter_opt_in", source: "signup" });
+            }
           }
           if (search !== window.location.search) {
             history.replaceState(null, "", `${window.location.pathname}${search}${window.location.hash}`);

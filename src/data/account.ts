@@ -23,6 +23,7 @@ import { ensureProfile, refreshServerStats } from "./stats.ts";
 import { syncUsageAnalytics } from "./usageAnalytics.ts";
 
 import { currentSession, getSupabase, warn } from "./supabase.ts";
+import type { NewsletterSource } from "./newsletter.ts";
 
 export type AccountStatus = "signed-out" | "anonymous" | "permanent";
 
@@ -105,6 +106,8 @@ export async function verifyEmailCode(
   email: string,
   token: string,
   marketingConsent: boolean,
+  /** The tool slug the visitor came from, for its Kit tag (`newsletterTool`). */
+  tool: string | null = null,
 ): Promise<VerifyResult> {
   const supabase = getSupabase();
   if (!supabase) return { ok: false, reason: "no Supabase client" };
@@ -121,7 +124,7 @@ export async function verifyEmailCode(
     }
     const synced = await syncAccount();
     if (!synced.ok) warn("account", `post-code sync failed: ${synced.reason}`);
-    if (marketingConsent) await recordMarketingConsent(true);
+    if (marketingConsent) await recordMarketingConsent(true, { source: "signup", tool });
     return { ok: true, createdAt: (await getAccount()).createdAt ?? null };
   } catch (err) {
     warn("account", "code check threw", err);
@@ -161,6 +164,7 @@ export async function signUpWithPassword(
   email: string,
   password: string,
   marketingConsent: boolean,
+  tool: string | null = null,
 ): Promise<AuthResult> {
   const supabase = getSupabase();
   if (!supabase) return { ok: false, reason: "no Supabase client" };
@@ -178,7 +182,7 @@ export async function signUpWithPassword(
     const synced = await syncAccount();
     if (!synced.ok) warn("account", `post-signup sync failed: ${synced.reason}`);
 
-    await recordMarketingConsent(marketingConsent);
+    await recordMarketingConsent(marketingConsent, { source: "signup", tool });
     return { ok: true };
   } catch (err) {
     warn("account", "password sign-up threw", err);
@@ -262,12 +266,16 @@ export async function updatePassword(password: string): Promise<AuthResult> {
  * only the consent columns. Never a plain upsert of the whole row: that would
  * carry `display_name` along and could overwrite an existing name with this
  * device's locally cached one. Never throws, never blocks account creation on
- * the newsletter call.
+ * the newsletter call. `source` and `tool` become Kit tags (`api/newsletter.ts`).
+ * True once the email reached Kit (or, for a "no", once nothing had to be sent).
  */
-export async function recordMarketingConsent(consented: boolean): Promise<void> {
+export async function recordMarketingConsent(
+  consented: boolean,
+  opts: { source?: NewsletterSource; tool?: string | null } = {},
+): Promise<boolean> {
   const supabase = getSupabase();
   const account = await getAccount();
-  if (!supabase || !account.userId) return;
+  if (!supabase || !account.userId) return false;
   try {
     const { error: ensureError } = await supabase
       .from("profiles")
@@ -289,15 +297,18 @@ export async function recordMarketingConsent(consented: boolean): Promise<void> 
     warn("account", "could not record marketing consent", err);
   }
 
-  if (!consented) return;
+  if (!consented) return true;
   try {
-    await fetch("/api/newsletter", {
+    const res = await fetch("/api/newsletter", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: account.email, source: "earlybird" }),
+      body: JSON.stringify({ email: account.email, source: opts.source ?? "signup", tool: opts.tool ?? undefined }),
     });
+    if (!res.ok) warn("account", `newsletter subscribe failed (${res.status})`);
+    return res.ok;
   } catch (err) {
     warn("account", "newsletter subscribe failed", err);
+    return false;
   }
 }
 

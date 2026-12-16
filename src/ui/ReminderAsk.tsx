@@ -37,7 +37,7 @@ export function ReminderAsk() {
   if (state === "on") {
     return (
       <section className="go-remind go-remind-done" aria-live="polite">
-        <Envelope sealed />
+        <Envelope seal="check" />
         <p className="go-remind-copy">
           <strong>Reminder on.</strong> Turn it off anytime in Settings.
         </p>
@@ -67,8 +67,12 @@ export function ReminderAsk() {
   );
 }
 
-/** A paper envelope with a flame seal (a check once the reminder is on). */
-function Envelope({ sealed = false }: { sealed?: boolean }) {
+/**
+ * A paper envelope with a seal: a flame (the streak ask), a star (the
+ * newsletter ask), or a check once the answer is yes.
+ */
+export function Envelope({ seal = "flame" }: { seal?: "flame" | "star" | "check" }) {
+  const sealed = seal === "check";
   return (
     <svg className="go-remind-envelope" viewBox="0 0 64 52" aria-hidden="true">
       <rect x="3" y="9" width="58" height="40" rx="5" fill="#f7f1e3" stroke="#241d15" strokeWidth="3" />
@@ -76,6 +80,8 @@ function Envelope({ sealed = false }: { sealed?: boolean }) {
       <circle cx="32" cy="31" r="10" fill={sealed ? "#2c8f61" : "#e0a526"} stroke="#241d15" strokeWidth="2.5" />
       {sealed ? (
         <path d="M27 31l3.5 3.5L37.5 27" fill="none" stroke="#f7f1e3" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      ) : seal === "star" ? (
+        <path d="M32 24l2.1 4.4 4.8.6-3.5 3.3.9 4.7-4.3-2.3-4.3 2.3.9-4.7-3.5-3.3 4.8-.6z" fill="#c9481f" />
       ) : (
         <path d="M32 24.5c3.6 3 5 5.4 5 8a5 5 0 0 1-10 0c0-1.6.8-3 2-4 .2 1.5 1 2.3 2 2.5-.6-2.4.1-4.6 1-6.5z" fill="#c9481f" />
       )}

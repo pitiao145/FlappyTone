@@ -1,6 +1,6 @@
 # FlappyTone — Privacy Policy
 
-**Last updated: 11 December 2026**
+**Last updated: 16 December 2026**
 
 This policy explains what personal data FlappyTone ("we", "us") collects, why, and your rights over it. FlappyTone is operated by Pierre Bruyninckx, an independent developer, at [flappytone.com](https://flappytone.com). For any privacy question or request, contact [pierre@pierrebuilds.dev](mailto:pierre@pierrebuilds.dev).
 
@@ -73,7 +73,7 @@ FlappyTone uses your browser's **local storage** to keep your game progress and 
 
 ## Marketing emails
 
-We only send product-update emails if you **opted in** (an unchecked box you tick at signup). Account/service emails (such as sign-in codes, password resets and purchase confirmations) are sent regardless, because they're necessary to provide the service. Every marketing email includes an unsubscribe link, and you can opt out at any time.
+We only send product-update emails if you **opted in**: an unchecked box you tick at signup, a "Yes" after a run, or the Subscribe button in Settings. Account/service emails (such as sign-in codes, password resets and purchase confirmations) are sent regardless, because they're necessary to provide the service. Every marketing email includes an unsubscribe link, and you can opt out at any time.
 
 ## Streak reminder emails
 

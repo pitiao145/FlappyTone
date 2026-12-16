@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { MicError } from "../audio/mic.ts";
 import { ensurePlaybackCtx } from "../audio/reference.ts";
 import { ensureMic, MicCancelled } from "../audio/session.ts";
-import { getAccount, signOut, type Account } from "../data/account.ts";
+import { getAccount, recordMarketingConsent, signOut, type Account } from "../data/account.ts";
 import { fireAuthToast } from "../data/authToast.ts";
 import { micErrorCopy } from "./micErrors.ts";
 import { VoiceCard } from "./VoiceCard.tsx";
@@ -54,6 +54,7 @@ import { ThemeSection } from "./ThemeSection.tsx";
 import { MicrophoneIcon } from "./toneIcons.tsx";
 import { Switch } from "./Switch.tsx";
 import { loadReminderPrefs, saveReminderPrefs, type ReminderPrefs } from "../data/reminders.ts";
+import { loadNewsletterStatus, markNewsletterAsked } from "../data/newsletter.ts";
 import { SPEECH_STYLE_LABEL } from "./speechStyleLabel.ts";
 
 const SHARING = ["on", "off"] as const;
@@ -251,10 +252,21 @@ export function Settings({
   /** Brief 56: the streak email. Null until read (or unreadable): the toggle hides. */
   const [reminder, setReminder] = useState<ReminderPrefs | null>(null);
   const [reminderSaving, setReminderSaving] = useState(false);
+  /**
+   * The newsletter: undefined while Kit is asked, true/false once known, null
+   * when it can't be known (the card then offers Subscribe: a second
+   * subscribe is harmless).
+   */
+  const [newsletter, setNewsletter] = useState<boolean | null | undefined>(undefined);
+  const [newsletterSaving, setNewsletterSaving] = useState(false);
+  const [newsletterError, setNewsletterError] = useState(false);
   useEffect(() => {
     let live = true;
     void loadReminderPrefs().then((p) => {
       if (live) setReminder(p);
+    });
+    void loadNewsletterStatus().then((s) => {
+      if (live) setNewsletter(s);
     });
     return () => {
       live = false;
@@ -728,6 +740,50 @@ export function Settings({
           />
           {reminder.optIn && reminder.paused && (
             <p className="param-help">Paused after 3 reminders in a row with no run. Turn it on to start again.</p>
+          )}
+        </section>
+      )}
+
+      {newsletter !== undefined && tier !== "guest" && (
+        <section className="setting setting-card" id="setting-newsletter">
+          <div className="setting-card-head">
+            <SettingIcon>
+              <MailIcon />
+            </SettingIcon>
+            <h3>Newsletter</h3>
+          </div>
+          {newsletter ? (
+            <p className="param-help">
+              You&rsquo;re subscribed{account?.email ? <> as <strong>{account.email}</strong></> : null}. To stop,
+              use the unsubscribe link in any email.
+            </p>
+          ) : (
+            <>
+              <p className="param-help">Useful tone tips, product news and subscriber-only updates by email.</p>
+              {newsletterError && <p className="param-help">Couldn&rsquo;t subscribe. Try again?</p>}
+              <div className="setting-actions">
+                <button
+                  disabled={newsletterSaving}
+                  onClick={() => {
+                    setNewsletterSaving(true);
+                    setNewsletterError(false);
+                    void recordMarketingConsent(true, { source: "settings" }).then((ok) => {
+                      setNewsletterSaving(false);
+                      if (!ok) {
+                        setNewsletterError(true);
+                        return;
+                      }
+                      setNewsletter(true);
+                      // Subscribed here: the end-of-run ask has nothing left to offer.
+                      markNewsletterAsked(currentAccountId());
+                      track({ type: "newsletter_opt_in", source: "settings" });
+                    });
+                  }}
+                >
+                  {newsletterSaving ? "Subscribing…" : "Subscribe"}
+                </button>
+              </div>
+            </>
           )}
         </section>
       )}
