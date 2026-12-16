@@ -1,0 +1,212 @@
+<!doctype html>
+<!--
+  FlappyTone YouTube channel banner source — 2560x1440.
+  Not imported anywhere in the app (hard rule 7). Render it with headless
+  Chrome, same as og-source.svg; the command is in docs/BRAND.md,
+  "The YouTube banner".
+
+  Safe area: 1546x423, centred (x 507→2053, y 508.5→931.5). On phones YouTube
+  crops to exactly that strip, so the text, the bird and the four gates live
+  inside it. Everything outside is a quiet extension of the same scene for TV.
+
+  Palette: the dark brand table in docs/BRAND.md (surface #05070A, backdrop
+  #141821, accent trail #60CDFF, warm demo contour #EBD0AA, grid #96B4D7).
+  Faces: the public site's (src/site/site.css): Lilita One + Figtree.
+
+  The scene is the OG image's language, four times: each gate is a tone
+  contour corridor (ˉ ˊ ˇ ˋ), the dashed line is the ideal contour, the blue
+  trail is the player's voice. The trail deliberately does not match the
+  target (BRAND.md "The OG image"). The bird has flown the first three gates;
+  the fourth is still ahead, so it shows only its dashed target.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Lilita+One&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #05070A; }
+  #banner {
+    position: relative; width: 2560px; height: 1440px; overflow: hidden;
+    background: radial-gradient(ellipse 1500px 700px at 50% 52%, #141821 0%, #0b0e14 55%, #05070A 100%);
+  }
+  svg { position: absolute; inset: 0; display: block; }
+  /* The halo PNG's glow runs to the image edge, which shows as a square on
+     the dark surface: a radial mask fades it out. */
+  .bird { position: absolute; pointer-events: none;
+          -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 68%);
+                  mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 68%); }
+  .text { position: absolute; left: 0; width: 2560px; text-align: center; }
+  h1 {
+    margin: 0; font: 400 98px/1 "Lilita One", "Arial Rounded MT Bold", sans-serif;
+    color: #F4F1E8; letter-spacing: 0.5px;
+  }
+  h1 .hi { color: #60CDFF; }
+  p {
+    margin: 0; font: 600 46px/1 "Figtree", system-ui, sans-serif;
+    color: #B9CBE0; letter-spacing: 0.2px;
+  }
+  p .dot { color: #EBD0AA; padding: 0 0.35em; }
+  /* Debug: add ?safe to the URL to outline the phone crop. */
+  #safe { position: absolute; left: 507px; top: 508.5px; width: 1546px; height: 423px;
+          outline: 3px dashed #FF6E6E; display: none; }
+</style>
+</head>
+<body>
+<div id="banner">
+  <svg id="scene" width="2560" height="1440" viewBox="0 0 2560 1440"></svg>
+  <img class="bird" id="bird" src="../../public/Bird-hor-halo.png" alt="">
+  <div class="text" style="top: 766px"><h1>Mandarin tones, <span class="hi">made visual.</span></h1></div>
+  <div class="text" style="top: 870px"><p>Your voice flies the bird<span class="dot">·</span>free in your browser</p></div>
+  <div id="safe"></div>
+</div>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('scene');
+const el = (tag, attrs, parent = svg) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  parent.appendChild(n);
+  return n;
+};
+
+// ── The band the gates fly in. Chao 5 at Y5, one chao = S px.
+const Y5 = 566, S = 37, TOL = 28;
+const y = (chao) => Y5 + (5 - chao) * S;
+
+// Tone contours in (t, chao). T3 is the measured polyline from PRD §6
+// (the hold at the bottom is what makes it read as ˇ, not a V).
+const TONES = {
+  1: [[0, 5], [1, 5]],
+  2: [[0, 3], [0.3, 2.8], [1, 5]],
+  3: [[0, 3], [0.45, 1.2], [0.72, 1.2], [1, 5]],
+  4: [[0, 5], [1, 1]],
+};
+
+// Sample a polyline contour at t.
+const at = (pts, t) => {
+  for (let i = 1; i < pts.length; i++) {
+    if (t <= pts[i][0]) {
+      const [t0, c0] = pts[i - 1], [t1, c1] = pts[i];
+      return c0 + (c1 - c0) * ((t - t0) / (t1 - t0 || 1));
+    }
+  }
+  return pts[pts.length - 1][1];
+};
+const pathOf = (xy) => 'M' + xy.map(([a, b]) => a.toFixed(1) + ',' + b.toFixed(1)).join(' L');
+
+// Catmull-Rom → cubic Bézier, for the hand-drawn trail.
+const smooth = (p) => {
+  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < p.length - 1; i++) {
+    const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+};
+
+// ── Defs: trail glow, trail fade-in.
+const defs = el('defs', {});
+const glow = el('filter', { id: 'glow', x: '-20%', y: '-50%', width: '140%', height: '200%' }, defs);
+el('feGaussianBlur', { stdDeviation: '7', result: 'b' }, glow);
+const merge = el('feMerge', {}, glow);
+el('feMergeNode', { in: 'b' }, merge);
+el('feMergeNode', { in: 'SourceGraphic' }, merge);
+const fade = el('linearGradient', { id: 'trailFade', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 1500, y2: 0 }, defs);
+el('stop', { offset: '0', 'stop-color': '#60CDFF', 'stop-opacity': '0' }, fade);
+el('stop', { offset: '0.45', 'stop-color': '#60CDFF', 'stop-opacity': '0.35' }, fade);
+el('stop', { offset: '1', 'stop-color': '#60CDFF', 'stop-opacity': '1' }, fade);
+
+// ── Chao guide grid, full width (chao 3 brightest: the rest line).
+for (const c of [1, 2, 3, 4, 5]) {
+  el('line', { x1: 0, x2: 2560, y1: y(c), y2: y(c), stroke: '#96B4D7',
+    'stroke-width': 1.5, opacity: c === 3 ? 0.14 : 0.07 });
+}
+
+// ── Gates. Inside the safe area: ˉ ˊ ˇ ˋ. Outside it, faint extras.
+const GW = 300, GAP = 74;
+const safeL = 507, safeW = 1546;
+const row = 4 * GW + 3 * GAP;
+const gx0 = safeL + (safeW - row) / 2;
+const gates = [];
+// Faint gates before (already flown) and after (still ahead), for TV.
+const extraTones = { '-3': 2, '-2': 4, '-1': 1, '4': 3, '5': 2, '6': 4 };
+for (let i = -3; i <= 6; i++) {
+  const tone = i >= 0 && i <= 3 ? i + 1 : extraTones[String(i)];
+  gates.push({ i, tone, x: gx0 + i * (GW + GAP), inSafe: i >= 0 && i <= 3, flown: i <= 2 });
+}
+
+const N = 40;
+for (const g of gates) {
+  const pts = TONES[g.tone];
+  const centre = [], top = [], bot = [];
+  for (let k = 0; k <= N; k++) {
+    const t = k / N, X = g.x + t * GW, Y = y(at(pts, t));
+    centre.push([X, Y]); top.push([X, Y - TOL]); bot.push([X, Y + TOL]);
+  }
+  const op = g.inSafe ? 1 : 0.35;
+  const grp = el('g', { opacity: op });
+  // the passable gap
+  el('path', { d: pathOf(top) + ' L' + pathOf(bot.slice().reverse()).slice(1) + ' Z',
+    fill: '#96B4D7', opacity: 0.07 }, grp);
+  // the walls
+  for (const edge of [top, bot]) {
+    el('path', { d: pathOf(edge), fill: 'none', stroke: '#96B4D7', 'stroke-width': 3,
+      opacity: 0.42, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, grp);
+  }
+  // the ideal contour, dashed (warm, so it never reads as the player's line)
+  el('path', { d: pathOf(centre), fill: 'none', stroke: '#EBD0AA', 'stroke-width': 3.5,
+    'stroke-dasharray': '11 13', 'stroke-linecap': 'round', opacity: g.flown ? 0.5 : 0.85 }, grp);
+}
+
+// ── The player's trail: through every flown gate, never quite on target.
+// Per-gate wobble: (t, chao offset) nudges — overshoot the dip, ride late.
+const WOBBLE = {
+  1: [[0.15, 0.25], [0.4, -0.2], [0.7, 0.18], [0.92, -0.1]],
+  2: [[0.1, 0.0], [0.35, -0.35], [0.65, -0.3], [0.9, 0.15]],
+  3: [[0.12, 0.1], [0.45, -0.45], [0.6, 0.2], [0.72, -0.25]],
+  4: [[0.15, 0.3], [0.5, 0.35], [0.85, 0.2]],
+};
+const HEAD_T = 0.95; // where the bird is now, in the ˇ gate
+const trail = [];
+for (const g of gates.filter((g) => g.flown)) {
+  const pts = TONES[g.tone];
+  trail.push([g.x - 4, y(at(pts, 0) + 0.05)]);
+  for (const [t, d] of WOBBLE[g.tone]) trail.push([g.x + t * GW, y(at(pts, t) + d)]);
+  if (g.i === 2) trail.push([g.x + HEAD_T * GW, y(at(pts, HEAD_T) - 0.25)]);
+  else trail.push([g.x + GW, y(at(pts, 1) - 0.08)]);
+}
+// The trail starts off-canvas left.
+trail.unshift([-40, y(3.2)]);
+el('path', { d: smooth(trail), fill: 'none', stroke: 'url(#trailFade)', 'stroke-width': 9,
+  'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#glow)' });
+
+// ── Quiet TV-only shapes above and below the safe strip: huge, faint tone
+// contours, so the full image is not an empty field around the strip.
+const ghost = (pts, x0, w, yTop, yStep, op) => {
+  const xy = [];
+  for (let k = 0; k <= N; k++) { const t = k / N; xy.push([x0 + t * w, yTop + (5 - at(pts, t)) * yStep]); }
+  el('path', { d: pathOf(xy), fill: 'none', stroke: '#96B4D7', 'stroke-width': 3,
+    'stroke-dasharray': '14 18', 'stroke-linecap': 'round', opacity: op });
+};
+ghost(TONES[2], 180, 620, 120, 70, 0.08);
+ghost(TONES[4], 1900, 520, 140, 62, 0.08);
+ghost(TONES[3], 300, 760, 1080, 62, 0.07);
+ghost(TONES[1], 1640, 700, 1240, 60, 0.07);
+
+// ── The bird at the head of the trail: end of the third gate's climb.
+const head = trail[trail.length - 1];
+const BIRD = 270; // image size; the body is ~36% of it
+const bird = document.getElementById('bird');
+bird.style.width = bird.style.height = BIRD + 'px';
+bird.style.left = (head[0] - BIRD * 0.5) + 'px';
+bird.style.top = (head[1] - BIRD * 0.5) + 'px';
+bird.style.transform = 'rotate(-38deg)'; // nose up the climb, as in the OG
+
+if (location.search.includes('safe')) document.getElementById('safe').style.display = 'block';
+</script>
+</body>
+</html>

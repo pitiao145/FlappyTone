@@ -76,6 +76,28 @@ also caches the preview per *page* URL; to check a change, paste a URL it has
 never seen (e.g. `https://flappytone.com/?x=1`), and use Facebook's Sharing
 Debugger ("Scrape Again") to refresh Meta's server-side copy.
 
+## The YouTube banner
+
+2560×1440 PNG, drawn from `src/dev/youtube-banner-source.html` (not imported
+by the app). The OG image's language four times: gates shaped like ˉ ˊ ˇ ˋ,
+the bird climbing out of the third. Dark palette from the table above; the
+site's faces (Lilita One, Figtree), loaded from Google Fonts at render time.
+
+Text, bird and the four gates sit inside the 1546×423 centred safe area (the
+phone crop). Outside it: faint extra gates and contours, for TV only. Open the
+source with `?safe` to outline the crop.
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu \
+  --hide-scrollbars --virtual-time-budget=8000 --force-device-scale-factor=2 \
+  --window-size=2560,1440 --screenshot=/tmp/banner-2x.png \
+  "file://$PWD/src/dev/youtube-banner-source.html"
+ffmpeg -y -i /tmp/banner-2x.png -vf "scale=2560:1440:flags=lanczos" -pix_fmt rgb24 banner.png
+ffmpeg -y -i banner.png -vf "crop=1546:423:507:508" preview-phone.png
+```
+
+The output lives in the vault (`_system/Attachments/youtube/`), not the repo.
+
 ## The icons
 
 The icons are the OG image's art re-fitted to a square: the Tone 3 corridor,
