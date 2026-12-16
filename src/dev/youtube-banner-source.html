@@ -2,209 +2,317 @@
 <!--
   FlappyTone YouTube channel banner source — 2560x1440.
   Not imported anywhere in the app (hard rule 7). Render it with headless
-  Chrome, same as og-source.svg; the command is in docs/BRAND.md,
-  "The YouTube banner".
+  Chrome; the command is in docs/BRAND.md, "The YouTube banner".
+
+  Look: the landing page's Sky (src/ui/landing/sky.css) and the game's
+  "pixel flappy" theme (src/render/pixelTheme.ts, palette PIXEL_FLAPPY):
+  stepped sky bands, pixel clouds and sun, Taiwan ridges and skyline, and
+  green forest walls with a lit rim, cut to four tone contours (ˉ ˊ ˇ ˋ).
+  The walls stand on the game's grass; under it, a ground band in the wall
+  green holds the text, like the landing's green wall sections.
+  This file ports the theme's builders (wallColumns, wallDistance, rimColor,
+  forest tile, skyline, Taipei 101) as plain JS so it runs without a build.
+  Keep the colours in step with PIXEL_FLAPPY if the theme changes.
 
   Safe area: 1546x423, centred (x 507→2053, y 508.5→931.5). On phones YouTube
-  crops to exactly that strip, so the text, the bird and the four gates live
-  inside it. Everything outside is a quiet extension of the same scene for TV.
-
-  Palette: the dark brand table in docs/BRAND.md (surface #05070A, backdrop
-  #141821, accent trail #60CDFF, warm demo contour #EBD0AA, grid #96B4D7).
-  Faces: the public site's (src/site/site.css): Lilita One + Figtree.
-
-  The scene is the OG image's language, four times: each gate is a tone
-  contour corridor (ˉ ˊ ˇ ˋ), the dashed line is the ideal contour, the blue
-  trail is the player's voice. The trail deliberately does not match the
-  target (BRAND.md "The OG image"). The bird has flown the first three gates;
-  the fourth is still ahead, so it shows only its dashed target.
+  crops to that strip: the text, the bird and the four gates live inside it.
+  Everything outside is the same world, for TV. Add ?safe to outline it.
 -->
 <html>
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=Lilita+One&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700&family=Lilita+One&display=block" rel="stylesheet">
 <style>
-  html, body { margin: 0; padding: 0; background: #05070A; }
-  #banner {
-    position: relative; width: 2560px; height: 1440px; overflow: hidden;
-    background: radial-gradient(ellipse 1500px 700px at 50% 52%, #141821 0%, #0b0e14 55%, #05070A 100%);
-  }
-  svg { position: absolute; inset: 0; display: block; }
-  /* The halo PNG's glow runs to the image edge, which shows as a square on
-     the dark surface: a radial mask fades it out. */
-  .bird { position: absolute; pointer-events: none;
-          -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 68%);
-                  mask-image: radial-gradient(circle at 50% 50%, #000 30%, transparent 68%); }
+  html, body { margin: 0; padding: 0; background: #d7f2fb; }
+  #banner { position: relative; width: 2560px; height: 1440px; overflow: hidden; }
+  canvas { position: absolute; inset: 0; display: block; image-rendering: pixelated; }
+  .bird { position: absolute; pointer-events: none; }
   .text { position: absolute; left: 0; width: 2560px; text-align: center; }
   h1 {
-    margin: 0; font: 400 98px/1 "Lilita One", "Arial Rounded MT Bold", sans-serif;
-    color: #F4F1E8; letter-spacing: 0.5px;
+    margin: 0; font: 400 84px/1 "Lilita One", "Arial Rounded MT Bold", sans-serif;
+    color: #f4f8ea; letter-spacing: 0.5px;
+    text-shadow: 5px 5px 0 #1d3a17;
   }
-  h1 .hi { color: #60CDFF; }
+  /* The landing's accent: the beak orange with the ink offset. */
+  h1 .hi { color: #e0a453; }
   p {
-    margin: 0; font: 600 46px/1 "Figtree", system-ui, sans-serif;
-    color: #B9CBE0; letter-spacing: 0.2px;
+    margin: 0; font: 700 42px/1 "Figtree", system-ui, sans-serif;
+    color: #dcebc0; letter-spacing: 0.2px;
+    text-shadow: 3px 3px 0 #1d3a17;
   }
-  p .dot { color: #EBD0AA; padding: 0 0.35em; }
-  /* Debug: add ?safe to the URL to outline the phone crop. */
+  p .dot { color: #e0a453; padding: 0 0.35em; }
   #safe { position: absolute; left: 507px; top: 508.5px; width: 1546px; height: 423px;
-          outline: 3px dashed #FF6E6E; display: none; }
+          outline: 3px dashed #FF2E6E; display: none; z-index: 9; }
 </style>
 </head>
 <body>
 <div id="banner">
-  <svg id="scene" width="2560" height="1440" viewBox="0 0 2560 1440"></svg>
-  <img class="bird" id="bird" src="../../public/Bird-hor-halo.png" alt="">
-  <div class="text" style="top: 766px"><h1>Mandarin tones, <span class="hi">made visual.</span></h1></div>
-  <div class="text" style="top: 870px"><p>Your voice flies the bird<span class="dot">·</span>free in your browser</p></div>
+  <canvas id="art" width="2560" height="1440"></canvas>
+  <canvas id="vec" width="2560" height="1440"></canvas>
+  <img class="bird" id="bird" src="../../public/Bird-up-no-halo.png" alt="">
+  <div class="text" style="top: 790px"><h1>Mandarin tones, <span class="hi">made visual.</span></h1></div>
+  <div class="text" style="top: 880px"><p>Your voice flies the bird<span class="dot">·</span>free in your browser</p></div>
   <div id="safe"></div>
 </div>
 <script>
-const NS = 'http://www.w3.org/2000/svg';
-const svg = document.getElementById('scene');
-const el = (tag, attrs, parent = svg) => {
-  const n = document.createElementNS(NS, tag);
-  for (const k in attrs) n.setAttribute(k, attrs[k]);
-  parent.appendChild(n);
-  return n;
+// ── PIXEL_FLAPPY (src/render/palette.ts)
+const PF = {
+  sky: ['#86d0f2', '#9ad9f6', '#aee2f8', '#c3ebfa', '#d7f2fb'],
+  sun: '#fff3b8', cloud: '#ffffff', cloudShade: '#d8eef9',
+  ridgeFar: '#a6d8e8', ridgeNear: '#86c4da', skyline: '#6fb0d8', window: '#d4f0fb',
+  towerLit: '#5fa8d3', towerShade: '#4a8fbf', towerBelt: '#2f6f9f',
+  lowland: '#a8dc72', lowlandEdge: '#8ccb55', tuft: '#6ab030',
+  wallBase: '#2b6e2a', wallForest: '#1f5a24',
+  rim: ['#d3ee86', '#86cf47', '#58ae3a', '#3a8f30'],
+  outline: '#1d3a17', grass: '#7cc23a', grassHi: '#a5de52', grassNotch: '#6ab030',
 };
 
-// ── The band the gates fly in. Chao 5 at Y5, one chao = S px.
-const Y5 = 566, S = 37, TOL = 28;
-const y = (chao) => Y5 + (5 - chao) * S;
+// ── Art grid: one cell = C px.
+const C = 6, W = 2560, H = 1440;
+const COLS = Math.ceil(W / C), ROWS = H / C;
+const GROUND = 126;            // first grass row (y = 756)
+const SKY_STOPS = [30, 58, 82, 104]; // band lower edges, rows (stepped, like the game)
 
-// Tone contours in (t, chao). T3 is the measured polyline from PRD §6
-// (the hold at the bottom is what makes it read as ˇ, not a V).
+const art = document.getElementById('art').getContext('2d');
+const vec = document.getElementById('vec').getContext('2d');
+const cell = (x, y, hex, a = 1) => {
+  if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return;
+  art.globalAlpha = a; art.fillStyle = hex; art.fillRect(x * C, y * C, C, C); art.globalAlpha = 1;
+};
+const rect = (x, y, w, h, hex, a = 1) => {
+  art.globalAlpha = a; art.fillStyle = hex; art.fillRect(x * C, y * C, w * C, h * C); art.globalAlpha = 1;
+};
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0; let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── 1. Sky: flat bands.
+let y0 = 0;
+PF.sky.forEach((hex, i) => {
+  const end = i < SKY_STOPS.length ? SKY_STOPS[i] : GROUND;
+  rect(0, y0, COLS, end - y0, hex); y0 = end;
+});
+
+// ── 2. Sun, top left, TV only.
+const sun = (cx, cy, r) => {
+  for (let y = 0; y < 2 * r; y++) for (let x = 0; x < 2 * r; x++) {
+    const dx = x - r + 0.5, dy = y - r + 0.5;
+    if (dx * dx + dy * dy <= r * r + 0.5) cell(cx + x, cy + y, PF.sun);
+  }
+};
+sun(82, 14, 7); // in the gap left of the first gate
+
+// ── 3. Clouds (the game's 4-row cloud, scaled ×s).
+const CLOUD_ROWS = [[5, 11], [2, 15], [0, 18], [1, 17]];
+const cloud = (x0, yTop, s = 1, a = 1) => {
+  CLOUD_ROWS.forEach(([p, q], r) => {
+    const hex = r === CLOUD_ROWS.length - 1 ? PF.cloudShade : PF.cloud;
+    rect(x0 + p * s, yTop + r * s, (q - p) * s, s, hex, a);
+  });
+};
+cloud(140, 22, 2); cloud(310, 12, 2); cloud(395, 40, 1);
+cloud(8, 52, 1); cloud(190, 74, 1, 0.9); cloud(255, 92, 1, 0.9); cloud(118, 95, 1, 0.9);
+
+// ── 4. Ridges, far and near: stepped sine silhouettes.
+const ridge = (top, bottom, hex, harm) => {
+  const tot = harm.reduce((s, h) => s + h[1], 0);
+  for (let x = 0; x < COLS; x++) {
+    let v = 0; for (const [c, a, p] of harm) v += a * Math.sin((2 * Math.PI * c * x) / COLS + p);
+    const n = (v / tot + 1) / 2;
+    const t = Math.round(bottom - n * (bottom - top));
+    rect(x, t, 1, GROUND - t, hex);
+  }
+};
+ridge(98, 110, PF.ridgeFar, [[2, 1, 0.3], [5, 0.45, 1.7], [11, 0.2, 4.1]]);
+ridge(108, 116, PF.ridgeNear, [[1, 1, 2.2], [3, 0.4, 0.4]]);
+
+// ── 5. Skyline + Taipei 101 (TV-only, right of the safe area).
+const BASE = GROUND - 4;
+function taipei101(cx, baseRow) {
+  let y = baseRow; const left = cx - 3;
+  const body = (w, n) => {
+    const x0 = cx - w / 2;
+    for (let r = 0; r < n; r++) {
+      y -= 1;
+      for (let x = 0; x < w; x++) cell(x0 + x, y, x < w / 2 ? PF.towerLit : PF.towerShade);
+      for (let x = 1; x < w - 1; x += 2) if (r % 2 === 0) cell(x0 + x, y, PF.window, 0.45);
+    }
+  };
+  body(6, 4);
+  for (let s = 0; s < 8; s++) { body(6, 2); body(8, 2); y -= 1; rect(left, y, 6, 1, PF.towerBelt); }
+  body(4, 3); body(2, 2);
+  rect(cx - 1, y - 4, 2, 4, PF.towerBelt);
+}
+{
+  const rand = rng(101); const towerX = 392;
+  let x = 2;
+  while (x < COLS - 6) {
+    if (Math.abs(x - towerX) < 12) { x = towerX + 12; continue; }
+    const n = 3 + Math.floor(rand() * 2);
+    for (let b = 0; b < n && x < COLS - 4; b++) {
+      const bw = 3 + Math.floor(rand() * 3), bh = 5 + Math.floor(rand() * 7);
+      rect(x, BASE - bh, bw, bh, PF.skyline);
+      for (let wy = BASE - bh + 1; wy < BASE - 1; wy += 2)
+        for (let wx = x + 1; wx < x + bw - 1; wx += 2) cell(wx, wy, PF.window, 0.85);
+      x += bw;
+    }
+    x += 6 + Math.floor(rand() * 10);
+  }
+  taipei101(towerX, BASE);
+}
+// Lowland strip under the skyline.
+rect(0, BASE, COLS, GROUND - BASE, PF.lowland);
+rect(0, BASE, COLS, 1, PF.lowlandEdge);
+{ const rand = rng(7); for (let i = 0; i < COLS / 6; i++) rect(Math.floor(rand() * COLS), BASE + 1 + Math.floor(rand() * 3), 2, 1, PF.tuft); }
+
+// ── 6. Gates. Corridors in px, then walls in cells, ported from
+// wallColumns / wallDistance / wallMask.
+const Y5 = 556, S = 37, TOL = 26;
+const yOf = (chao) => Y5 + (5 - chao) * S;
 const TONES = {
   1: [[0, 5], [1, 5]],
   2: [[0, 3], [0.3, 2.8], [1, 5]],
-  3: [[0, 3], [0.45, 1.2], [0.72, 1.2], [1, 5]],
+  3: [[0, 3], [0.45, 1.2], [0.72, 1.2], [1, 5]],   // measured, PRD §6
   4: [[0, 5], [1, 1]],
 };
-
-// Sample a polyline contour at t.
 const at = (pts, t) => {
-  for (let i = 1; i < pts.length; i++) {
-    if (t <= pts[i][0]) {
-      const [t0, c0] = pts[i - 1], [t1, c1] = pts[i];
-      return c0 + (c1 - c0) * ((t - t0) / (t1 - t0 || 1));
-    }
+  for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) {
+    const [t0, c0] = pts[i - 1], [t1, c1] = pts[i];
+    return c0 + (c1 - c0) * ((t - t0) / (t1 - t0 || 1));
   }
   return pts[pts.length - 1][1];
 };
-const pathOf = (xy) => 'M' + xy.map(([a, b]) => a.toFixed(1) + ',' + b.toFixed(1)).join(' L');
-
-// Catmull-Rom → cubic Bézier, for the hand-drawn trail.
-const smooth = (p) => {
-  let d = `M${p[0][0].toFixed(1)},${p[0][1].toFixed(1)}`;
-  for (let i = 0; i < p.length - 1; i++) {
-    const p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  return d;
-};
-
-// ── Defs: trail glow, trail fade-in.
-const defs = el('defs', {});
-const glow = el('filter', { id: 'glow', x: '-20%', y: '-50%', width: '140%', height: '200%' }, defs);
-el('feGaussianBlur', { stdDeviation: '7', result: 'b' }, glow);
-const merge = el('feMerge', {}, glow);
-el('feMergeNode', { in: 'b' }, merge);
-el('feMergeNode', { in: 'SourceGraphic' }, merge);
-const fade = el('linearGradient', { id: 'trailFade', gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: 1500, y2: 0 }, defs);
-el('stop', { offset: '0', 'stop-color': '#60CDFF', 'stop-opacity': '0' }, fade);
-el('stop', { offset: '0.45', 'stop-color': '#60CDFF', 'stop-opacity': '0.35' }, fade);
-el('stop', { offset: '1', 'stop-color': '#60CDFF', 'stop-opacity': '1' }, fade);
-
-// ── Chao guide grid, full width (chao 3 brightest: the rest line).
-for (const c of [1, 2, 3, 4, 5]) {
-  el('line', { x1: 0, x2: 2560, y1: y(c), y2: y(c), stroke: '#96B4D7',
-    'stroke-width': 1.5, opacity: c === 3 ? 0.14 : 0.07 });
-}
-
-// ── Gates. Inside the safe area: ˉ ˊ ˇ ˋ. Outside it, faint extras.
-const GW = 300, GAP = 74;
-const safeL = 507, safeW = 1546;
-const row = 4 * GW + 3 * GAP;
-const gx0 = safeL + (safeW - row) / 2;
+const GW = 40, GGAP = 22;               // gate width and gap, in cells
+const g0 = 100;                          // first in-safe gate, cell column (x = 600)
 const gates = [];
-// Faint gates before (already flown) and after (still ahead), for TV.
-const extraTones = { '-3': 2, '-2': 4, '-1': 1, '4': 3, '5': 2, '6': 4 };
-for (let i = -3; i <= 6; i++) {
-  const tone = i >= 0 && i <= 3 ? i + 1 : extraTones[String(i)];
-  gates.push({ i, tone, x: gx0 + i * (GW + GAP), inSafe: i >= 0 && i <= 3, flown: i <= 2 });
+const extra = { '-3': 2, '-2': 4, '-1': 1, '4': 3, '5': 2 };
+for (let i = -3; i <= 5; i++) {
+  const tone = i >= 0 && i <= 3 ? i + 1 : extra[i];
+  gates.push({ i, tone, col: g0 + i * (GW + GGAP), flown: i <= 2 });
 }
+const FOREST = new Set(['1,0', '0,1', '1,1', '2,1', '1,2', '4,3', '3,4', '4,4', '5,4', '4,5']);
+const rimColor = (d) => d === 1 ? PF.rim[0] : d === 2 ? PF.rim[1] : d <= 4 ? PF.rim[2] : d <= 6 ? PF.rim[3] : null;
 
-const N = 40;
 for (const g of gates) {
   const pts = TONES[g.tone];
-  const centre = [], top = [], bot = [];
-  for (let k = 0; k <= N; k++) {
-    const t = k / N, X = g.x + t * GW, Y = y(at(pts, t));
-    centre.push([X, Y]); top.push([X, Y - TOL]); bot.push([X, Y + TOL]);
+  const topRows = [], botStart = [];
+  for (let c = 0; c < GW; c++) {
+    // channel-most edge over the column's span, rounded into the channel
+    let topY = -Infinity, botY = Infinity;
+    for (let k = 0; k <= 4; k++) {
+      const t = (c + k / 4) / GW, Y = yOf(at(pts, t));
+      topY = Math.max(topY, Y - TOL); botY = Math.min(botY, Y + TOL);
+    }
+    topRows.push(Math.ceil(topY / C));
+    botStart.push(Math.min(GROUND, Math.floor(botY / C)));
   }
-  const op = g.inSafe ? 1 : 0.35;
-  const grp = el('g', { opacity: op });
-  // the passable gap
-  el('path', { d: pathOf(top) + ' L' + pathOf(bot.slice().reverse()).slice(1) + ' Z',
-    fill: '#96B4D7', opacity: 0.07 }, grp);
-  // the walls
-  for (const edge of [top, bot]) {
-    el('path', { d: pathOf(edge), fill: 'none', stroke: '#96B4D7', 'stroke-width': 3,
-      opacity: 0.42, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, grp);
+  g.topRows = topRows; g.botStart = botStart;
+  // distance to the open channel (BFS); outside columns count as open
+  const isWall = (c, r) => r < topRows[c] || (r >= botStart[c] && r < GROUND);
+  const dist = new Int32Array(GW * GROUND).fill(-1); const q = [];
+  for (let c = 0; c < GW; c++) for (let r = 0; r < GROUND; r++) {
+    const i = r * GW + c;
+    if (!isWall(c, r)) { dist[i] = 0; q.push(i); }
+    else if (c === 0 || c === GW - 1) { dist[i] = 1; q.push(i); }
   }
-  // the ideal contour, dashed (warm, so it never reads as the player's line)
-  el('path', { d: pathOf(centre), fill: 'none', stroke: '#EBD0AA', 'stroke-width': 3.5,
-    'stroke-dasharray': '11 13', 'stroke-linecap': 'round', opacity: g.flown ? 0.5 : 0.85 }, grp);
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], c = i % GW, r = (i - c) / GW, d = dist[i] + 1;
+    for (const [cc, rr] of [[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]]) {
+      if (cc < 0 || cc >= GW || rr < 0 || rr >= GROUND) continue;
+      const j = rr * GW + cc; if (dist[j] === -1) { dist[j] = d; q.push(j); }
+    }
+  }
+  for (let c = 0; c < GW; c++) for (let r = 0; r < GROUND; r++) {
+    const d = dist[r * GW + c]; if (d <= 0) continue;
+    const X = g.col + c, rim = rimColor(d);
+    if (rim) { cell(X, r, rim); continue; }
+    cell(X, r, PF.wallBase);
+    const fc = ((X % 6) + 6) % 6;
+    if (FOREST.has(`${fc},${r % 6}`)) cell(X, r, PF.wallForest, 0.55);
+  }
 }
 
-// ── The player's trail: through every flown gate, never quite on target.
-// Per-gate wobble: (t, chao offset) nudges — overshoot the dip, ride late.
+// ── 7. Ground: grass rows, then the wall-green band the text sits on.
+rect(0, GROUND, COLS, 1, PF.grassHi);
+rect(0, GROUND + 1, COLS, 1, PF.grass);
+for (let x = 0; x < COLS; x += 4) { cell(x, GROUND, PF.grassNotch); cell(x, GROUND + 1, PF.grassNotch); }
+rect(0, GROUND + 2, COLS, ROWS - GROUND - 2, PF.wallBase);
+// Forest texture in the band, faint, so it reads as the walls' own ground.
+for (let r = GROUND + 2; r < ROWS; r++) for (let x = 0; x < COLS; x++) {
+  if (FOREST.has(`${x % 6},${r % 6}`)) cell(x, r, PF.wallForest, 0.4);
+}
+// A darker step down the band, every 20 rows: strata, for TV.
+for (const r of [GROUND + 36, GROUND + 64, GROUND + 90]) rect(0, r, COLS, 1, PF.wallForest, 0.8);
+
+// ── 8. Vectors: chao grid, wall outlines, the player's trail.
+// Chao grid: dark-green dashes over the sky (PIXEL_GRID).
+vec.setLineDash([12, 12]); vec.lineWidth = 3;
+for (let c = 1; c <= 5; c++) {
+  vec.strokeStyle = `rgba(29,58,23,${c === 3 ? 0.30 : 0.2})`;
+  vec.beginPath(); vec.moveTo(0, yOf(c)); vec.lineTo(W, yOf(c)); vec.stroke();
+}
+vec.setLineDash([]);
+// Staircase outline along each wall, ink.
+vec.strokeStyle = PF.outline; vec.lineWidth = 5; vec.lineJoin = 'miter';
+for (const g of gates) {
+  const x0 = g.col * C, x1 = (g.col + GW) * C;
+  vec.beginPath(); vec.moveTo(x0, 0);
+  g.topRows.forEach((r, c) => { vec.lineTo(x0 + c * C, r * C); vec.lineTo(x0 + (c + 1) * C, r * C); });
+  vec.lineTo(x1, 0);
+  vec.moveTo(x0, GROUND * C);
+  g.botStart.forEach((r, c) => { vec.lineTo(x0 + c * C, r * C); vec.lineTo(x0 + (c + 1) * C, r * C); });
+  vec.lineTo(x1, GROUND * C);
+  vec.stroke();
+}
+// Ink line on top of the grass, as in the game.
+vec.fillStyle = PF.outline; vec.fillRect(0, GROUND * C - 2, W, 5);
+
+// The trail: the bird's flown path, jade (the light theme's accent), never
+// quite on the centreline. Starts off-canvas left.
 const WOBBLE = {
-  1: [[0.15, 0.25], [0.4, -0.2], [0.7, 0.18], [0.92, -0.1]],
-  2: [[0.1, 0.0], [0.35, -0.35], [0.65, -0.3], [0.9, 0.15]],
-  3: [[0.12, 0.1], [0.45, -0.45], [0.6, 0.2], [0.72, -0.25]],
-  4: [[0.15, 0.3], [0.5, 0.35], [0.85, 0.2]],
+  1: [[0.15, 0.2], [0.45, -0.15], [0.75, 0.15]],
+  2: [[0.1, 0.0], [0.4, -0.3], [0.7, -0.25]],
+  3: [[0.12, 0.1], [0.45, -0.4], [0.6, 0.15], [0.72, -0.2]],
+  4: [[0.2, 0.25], [0.6, 0.3]],
 };
-const HEAD_T = 0.95; // where the bird is now, in the ˇ gate
-const trail = [];
+const HEAD_T = 0.95;
+const trail = [[-40, yOf(3.6)]];
 for (const g of gates.filter((g) => g.flown)) {
-  const pts = TONES[g.tone];
-  trail.push([g.x - 4, y(at(pts, 0) + 0.05)]);
-  for (const [t, d] of WOBBLE[g.tone]) trail.push([g.x + t * GW, y(at(pts, t) + d)]);
-  if (g.i === 2) trail.push([g.x + HEAD_T * GW, y(at(pts, HEAD_T) - 0.25)]);
-  else trail.push([g.x + GW, y(at(pts, 1) - 0.08)]);
+  const pts = TONES[g.tone], gx = g.col * C, gw = GW * C;
+  trail.push([gx - 6, yOf(at(pts, 0) + 0.05)]);
+  for (const [t, d] of WOBBLE[g.tone]) trail.push([gx + t * gw, yOf(at(pts, t) + d)]);
+  if (g.i === 2) trail.push([gx + HEAD_T * gw, yOf(at(pts, HEAD_T) - 0.2)]);
+  else trail.push([gx + gw, yOf(at(pts, 1) - 0.05)]);
 }
-// The trail starts off-canvas left.
-trail.unshift([-40, y(3.2)]);
-el('path', { d: smooth(trail), fill: 'none', stroke: 'url(#trailFade)', 'stroke-width': 9,
-  'stroke-linecap': 'round', 'stroke-linejoin': 'round', filter: 'url(#glow)' });
-
-// ── Quiet TV-only shapes above and below the safe strip: huge, faint tone
-// contours, so the full image is not an empty field around the strip.
-const ghost = (pts, x0, w, yTop, yStep, op) => {
-  const xy = [];
-  for (let k = 0; k <= N; k++) { const t = k / N; xy.push([x0 + t * w, yTop + (5 - at(pts, t)) * yStep]); }
-  el('path', { d: pathOf(xy), fill: 'none', stroke: '#96B4D7', 'stroke-width': 3,
-    'stroke-dasharray': '14 18', 'stroke-linecap': 'round', opacity: op });
-};
-ghost(TONES[2], 180, 620, 120, 70, 0.08);
-ghost(TONES[4], 1900, 520, 140, 62, 0.08);
-ghost(TONES[3], 300, 760, 1080, 62, 0.07);
-ghost(TONES[1], 1640, 700, 1240, 60, 0.07);
-
-// ── The bird at the head of the trail: end of the third gate's climb.
 const head = trail[trail.length - 1];
-const BIRD = 270; // image size; the body is ~36% of it
+const grad = vec.createLinearGradient(0, 0, head[0], 0);
+grad.addColorStop(0, 'rgba(28,122,99,0)');
+grad.addColorStop(0.5, 'rgba(28,122,99,0.45)');
+grad.addColorStop(1, 'rgba(28,122,99,0.95)');
+vec.strokeStyle = grad; vec.lineWidth = 9; vec.lineCap = 'round'; vec.lineJoin = 'round';
+vec.beginPath(); vec.moveTo(trail[0][0], trail[0][1]);
+for (let i = 0; i < trail.length - 1; i++) {
+  const p0 = trail[i - 1] || trail[i], p1 = trail[i], p2 = trail[i + 1], p3 = trail[i + 2] || p2;
+  vec.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+                    p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+}
+vec.stroke();
+
+// ── 9. The bird, climbing out of the ˇ gate.
+const BIRD = 250; // image size; the body is ~36% of it
 const bird = document.getElementById('bird');
 bird.style.width = bird.style.height = BIRD + 'px';
 bird.style.left = (head[0] - BIRD * 0.5) + 'px';
-bird.style.top = (head[1] - BIRD * 0.5) + 'px';
-bird.style.transform = 'rotate(-38deg)'; // nose up the climb, as in the OG
+bird.style.top = (head[1] - BIRD * 0.52) + 'px';
+bird.style.transform = 'rotate(-12deg)';
 
 if (location.search.includes('safe')) document.getElementById('safe').style.display = 'block';
 </script>

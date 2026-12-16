@@ -79,13 +79,16 @@ Debugger ("Scrape Again") to refresh Meta's server-side copy.
 ## The YouTube banner
 
 2560×1440 PNG, drawn from `src/dev/youtube-banner-source.html` (not imported
-by the app). The OG image's language four times: gates shaped like ˉ ˊ ˇ ˋ,
-the bird climbing out of the third. Dark palette from the table above; the
-site's faces (Lilita One, Figtree), loaded from Google Fonts at render time.
+by the app). The landing page's Sky look: the game's pixel-flappy theme
+(stepped sky, clouds, Taipei skyline, green forest walls with a lit rim), four
+gates cut to ˉ ˊ ˇ ˋ, the bird climbing out of the third. The text sits on a
+wall-green ground band under the grass. The source ports the theme's wall
+builders to plain JS; keep its colours in step with `PIXEL_FLAPPY`. Faces:
+Lilita One and Figtree, loaded from Google Fonts at render time.
 
 Text, bird and the four gates sit inside the 1546×423 centred safe area (the
-phone crop). Outside it: faint extra gates and contours, for TV only. Open the
-source with `?safe` to outline the crop.
+phone crop). Outside it: more gates, sun, Taipei 101 and the ground band, for
+TV only. Open the source with `?safe` to outline the crop.
 
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu \
