@@ -1,6 +1,6 @@
 ---
 name: reel-editing
-description: Use when Pierre wants a raw talking-head take (Reel, Short, TikTok, story video) edited into a finished FlappyTone video - cuts, retakes, pauses, captions, on-screen boards, tone shapes, gameplay B-roll, CTA. Our fork of Melvynx/video-agent-skills short-editing - fast Chrome render engine, Parakeet transcription, FlappyTone brand style. Not for rendering the game itself (that is demo-video).
+description: Use when Pierre wants a raw talking-head take (Reel, Short, TikTok, story video) edited into a finished FlappyTone video - cuts, retakes, pauses, captions, on-screen boards, tone shapes, gameplay B-roll, CTA. Fast Chrome render engine, Parakeet transcription, FlappyTone brand style. Not for rendering the game itself (that is demo-video).
 argument-hint: "<take file> [slug] [brief]"
 ---
 
@@ -62,11 +62,11 @@ Read before writing a spec:
 - [references/scene-library.md](references/scene-library.md): every scene and item, every parameter, the time keys
 - [references/music.md](references/music.md): the 8 beds, which fits which hook, where to start it
 - [references/style.md](references/style.md): the house rules of the edit
-- [examples/](examples/README.md): real shorts made with this engine (spec, components, contact sheets). Open the one closest to the request before planning: it is the quality bar.
+- Reel 1, `video/reels/reel-1-7eleven/source/`: a finished reel (spec, HTML components, `_kit.js`). Open it before planning: it is the quality bar.
 
 ## How to run it
 
-- Talk in the creator's language (`creator.lang` of the style, else `video-agent/voice.md`, else English). Say in one line what each long step does and how long it takes.
+- Talk in English (or the style's `creator.lang`). Say in one line what each long step does and how long it takes.
 - `<slug>`: lowercase, dashes, no dots or spaces.
 - Every command runs from the project root (the folder that holds `video-agent/`).
 
@@ -92,7 +92,7 @@ No audio stream: stop and say so. Then create the project:
 node <skill>/engine/short.mjs init video-agent/edits/short-<slug> --source "<take>" [--style <name>]
 ```
 
-- The style: `style <name>` in the request = `video-agent/styles/<name>/style.json`, passed as `--style <name>` (only when that folder exists: an unknown name stops `init`, so list `video-agent/styles/` instead). Without it, `init` takes the default one (`video-agent/style.json` names it). No style at all: first write `video-agent/styles/default/style.json` = `{"version": 1, "name": "default"}` plus the `style` of the `default` look of `<skill>/assets/looks.json` (system font, camera full width, mono caps captions on a black band), and `video-agent/style.json` = `{"default": "default"}`, then say once that `/studio-setup style` makes it theirs in 2 minutes.
+- The style: `style <name>` in the request = `video-agent/styles/<name>/style.json`, passed as `--style <name>` (only when that folder exists: an unknown name stops `init`, so list `video-agent/styles/` instead). Without it, `init` takes the default one (`video-agent/style.json` names it). No style at all: first write `video-agent/styles/default/style.json` = `{"version": 1, "name": "default"}` plus the `style` of the `default` look of `<skill>/assets/looks.json` (system font, camera full width, mono caps captions on a black band), and `video-agent/style.json` = `{"default": "default"}`.
 - `init` makes `assets/ files/ source/ output/ stills/`, copies the take to `assets/source.mp4`, frames `cam` on the face, writes the starter `source/spec.js` and snapshots the style into `source/style.json` (engine defaults < style < spec: the spec only sets what differs for this one short). The style's `assets/` (logos, images) are copied into the project.
 - Format: `9:16` by default. `1:1` = `format: 'square'` (X feed), `16:9` = `format: 'wide'` in the spec.
 
@@ -104,11 +104,11 @@ node <skill>/engine/short.mjs words video-agent/edits/short-<slug> [lang]
 
 whisper.cpp on this computer, about real time (a 60 s take, about a minute), free. With an ElevenLabs key (`ELEVENLABS_API_KEY=` or `ELEVEN_KEY=` in `video-agent/.env`, the project `.env` or the environment), ElevenLabs Scribe instead, on its own: it hears every retake and false start that whisper smooths over, and names; a few cents a take. Recommend it once when a take has retakes. Never ask for a key in chat, never print one.
 
-Then `prepare` (step 4) once: it writes `files/words.md`, every word with its SOURCE time and the SHORT time it lands on after the cuts. Fix misheard words from the script with `captions.replace: [['clics cloud', 'skills Claude']]`, never by editing the times.
+Then `prepare` (step 4) once: it writes `files/words.md`, every word with its SOURCE time and the SHORT time it lands on after the cuts. Fix misheard words from the script with `captions.replace: [['clawed code', 'Claude Code']]`, never by editing the times.
 
 ## 3. The spec
 
-Author `source/spec.js` from `files/words.md`. All times are SOURCE seconds; the engine maps them onto the tightened cut. Start from the starter spec `init` wrote, and from the closest example.
+Author `source/spec.js` from `files/words.md`. All times are SOURCE seconds; the engine maps them onto the tightened cut. Start from the starter spec `init` wrote, and from Reel 1.
 
 Plan the beats first, in a comment block at the top of the spec:
 
@@ -118,7 +118,7 @@ Plan the beats first, in a comment block at the top of the spec:
 - **Camera**: `layout.keys: [[t, seam]]`, seam 1160 = split (paper above, camera card below), 1920 = paper alone, 0 = full camera. Full camera only for the direct lines (a story, a reaction, the CTA) and for 5 s or more of SHORT time; a style with a fixed `layout.seam` keeps that one size all along.
 - **Every beat is an action**, never an image sitting there. A software idea (source code, privacy, price, speed) is played in a recreated UI: code that scrolls then blacks out line by line, a lock that closes, a price that drops to 0 under a stamp. A platform named with a number is its real interface recreated and animated (the GitHub repo page, the stars curve settling on the real figure). Never a screenshot pasted as an image (even zoomed or circled), a lone logo, a text card or a still illustration: a screenshot is only a reference to rebuild in HTML.
 - **The hook gets the most work**: a 2 or 3 act mini story with a reversal, several layers moving together, an impact (stamp + thud) on each keyword, the payoff as a badge. For example: the big apps crush the viewer's app under a REPLACED stamp; on the turning word ("now") it flips, the viewer's app becomes the giant. A hook that places one object and slides it is not enough: rebuild it richer, never tweak it.
-- **Motion components**: what the library cannot draw well (a real app in its own UI, an Instagram comment sheet, a notification, a GitHub repo page, a software idea, the hook's mini story, an illustration that acts) becomes an HTML page with `window.setT(t)`, captured into a clip (step 3b). The examples hold a dozen of them to copy.
+- **Motion components**: what the library cannot draw well (a real app in its own UI, an Instagram comment sheet, a notification, a GitHub repo page, a software idea, the hook's mini story, an illustration that acts) becomes an HTML page with `window.setT(t)`, captured into a clip (step 3b). Reel 1's `source/` holds working ones to copy.
 - **Captions**: on by default, on the seam. `captions.emph` = the words in the accent color, `captions.hide: [[a, b]]` over a board that carries the same words.
 - **Music**: one bed from [music.md](references/music.md) picked by the hook's emotion, `music: { bed: '<id>', offset }`. Never the same bed as the previous short.
 - **Sound**: `sfx: { swish: 0, accents: 0, extra: [[t, 'thud', -6]] }`: no movement noise, a `thud` or `pop` only on a real payoff. Bigger moments (the hook cut, the payoff, a shatter) take a bundled file from `assets/sfx/` (`zhhh`, `impact-boom`, `riser`, `glass-shatter`...), all in [references/sfx.md](references/sfx.md). Never generate a sound with ElevenLabs unless the creator asks for one the library lacks.
@@ -133,7 +133,7 @@ One HTML file per component in `source/<name>.html`, 1080 wide (or the card size
 node <skill>/engine/short.mjs capture video-agent/edits/short-<slug> source/<name>.html --dur 4.5 --alpha --out assets/<name>.mov
 ```
 
-Read its `stills/<name>-sheet.jpg`, then wire it: `media: { x: { src: 'assets/<name>.mov', width: 1080, alpha: true } }` plus an `overlay` scene (or an actor on the board), see `examples/thinking-orbs/source/spec.js`.
+Read its `stills/<name>-sheet.jpg`, then wire it: `media: { x: { src: 'assets/<name>.mov', width: 1080, alpha: true } }` plus an `overlay` scene (or an actor on the board), see `video/reels/reel-1-7eleven/source/spec.js`.
 
 ## 4. Prepare
 
@@ -179,20 +179,18 @@ In `video-agent/edits/short-<slug>/output/`: `short-<slug>.mp4` and its poster. 
 - `short-<slug>.srt`: from `files/words.md` (the SHORT times), up to 7 words per cue, a new cue after each sentence.
 - `post.md`: the post copy (below).
 
-Open the video so they watch it right away: `open <mp4>` (macOS), `start "" "<mp4>"` (Windows), `xdg-open <mp4>` (Linux). Say the length, what was cut, the bed and why, and offer one change ("another hook? a board on another word? full camera on the story?"). A change = edit `spec.js`, stills, `all` again. A change they want on every video (accent, font, captions, pace) goes in their style (`video-agent/styles/<name>/style.json`, schema in [style-schema.md](references/style-schema.md)), not only in this spec. Next: `/publish short-<slug>`.
+Open the video so they watch it right away: `open <mp4>` (macOS), `start "" "<mp4>"` (Windows), `xdg-open <mp4>` (Linux). Say the length, what was cut, the bed and why, and offer one change ("another hook? a board on another word? full camera on the story?"). A change = edit `spec.js`, stills, `all` again. A change they want on every video (accent, font, captions, pace) goes in their style (`video-agent/styles/<name>/style.json`, schema in [style-schema.md](references/style-schema.md)), not only in this spec.
 
 
 ## Post copy
 
-`post.md`, from the script and voice.md, in the language of the video:
+`post.md`, from the script, in the language of the video:
 
 - **Title** (YouTube Shorts): under 60 characters, the topic in the first 3 words.
 - **Caption**: the first 125 characters work on their own. Then 1 or 2 short lines and one ask (the CTA of the style).
 - **Search words**: the 2 or 3 words their viewer would type, written plainly in the title or the first line.
 - **Hashtags**: 3 to 5 about the topic. No #fyp or #viral.
 - Nothing the video doesn't say.
-
-Run the humanize pass of `studio-script` (its `references/humanize.md`) on it when that skill is installed.
 
 ## CapCut or Premiere
 

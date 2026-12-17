@@ -41,17 +41,17 @@ export function palette(c = {}) {
 // 'rise' and 'hard' follow the spoken word (runtime.js): the word being said sits on an accent block.
 //   rise: white words with a soft shadow (ink on the paper), the block blurs in, sharp in ~.15 s, then fades out in place (DM Sans 900)
 //   hard: ink words with a paper outline, the block is a flat rect with a hard ink shadow (Bricolage Grotesque 800)
-// 'stack' (nico-slowdown, runtime.js stackCaption) switches with the layout. Full camera or paper alone: the chunk builds
+// 'stack' (runtime.js stackCaption) switches with the layout. Full camera or paper alone: the chunk builds
 // word by word into a centered stack, small bold words flowing on a line, the key word (captions.emph, else the longest
 // content word) alone on its own line, huge, uppercase, condensed (Archivo 900). Split: one word at a time, regular
 // weight, accent text on a tight white label straddling the camera's top edge.
-// 'band' (justyn-ai, runtime.js bandCaption): the whole line on one flat block (captions.bg, default ink), words in
+// 'band' (runtime.js bandCaption): the whole line on one flat block (captions.bg, default ink), words in
 // captions.font, white (captions.color), emphasised words in captions.hi (default the tint). No motion: hard in, hard out.
-// captions.bg 'none' (aiwithremy): no block, the words sit on the video with a soft shadow (captions.shadow false = none).
-// 'dim' (speedy-devv, runtime.js dimCaption, appended last so numeric indexes stay put): the phrase builds word by word,
+// captions.bg 'none': no block, the words sit on the video with a soft shadow (captions.shadow false = none).
+// 'dim' (runtime.js dimCaption, appended last so numeric indexes stay put): the phrase builds word by word,
 // spoken words in captions.color (grey, captions.dimWeight 500), the word being said in captions.hi (white) at
 // captions.weight, an emphasised word keeps a dark pill (captions.pill, default #2B2B2B) once said; each word blurs in.
-// 'mix' (thuan-aime, runtime.js mixCaption): each phrase a small poster built word by word, ordinary words in one family
+// 'mix' (runtime.js mixCaption): each phrase a small poster built word by word, ordinary words in one family
 // (captions.base look, Montserrat), the key word alone on its line, bigger, its look picked by ROLE: captions.marks
 // [[word | source t, look]] (serif, caps, gold, lien, claude, rsans, yellow, glow, strike, or captions.looks), unmarked
 // key words cycle captions.cycle (default ['serif']); with spec.behindSpans the words sit behind the speaker's head.
@@ -73,7 +73,7 @@ export const ctaDefaults = lang => CTA[String(lang || 'fr').slice(0, 2).toLowerC
 
 // Long-form sound (format youtube): the shorts profile's sfx never applies. Only paper slides, tweet shutters and the
 // quiet marker, at most one hit every 20 s (about 3 per minute), SFX bus at -36 LUFS. A spec.sfx / spec.mix key still
-// wins. YouTube comments on the Mistral video (2026-10-08): "j'en peux plus des tings", "les clochettes c'est fini",
+// wins. viewer comments on an upstream video: "sick of the dings", "enough with the bells",
 // "ding dong, flush, slide": it had 17 hits per minute with bells and blips.
 export const LONG_SFX = { appear: 'slide', accents: 0, marker: .4, swish: 0, only: ['slide', 'shutter', 'marker'], minGap: 20 };
 

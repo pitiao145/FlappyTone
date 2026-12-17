@@ -76,7 +76,7 @@ export async function boot() {
 
   // ---- layout: one vertical edge, sprung between keys (layout.w = stiffness, softer than shorts: the moves are longer)
   // A swap between two full frames (full camera 0 <-> full paper >= 1920) is a blur cross-fade by default, never a
-  // slide from the side (the creator 2026-10-26): the seam steps at the key and the new frame blurs in over the old one in
+  // slide from the side: the seam steps at the key and the new frame blurs in over the old one in
   // layout.blurDur s (default .5). layout.blur false = the old slide everywhere; a key's 4th element 'blur' or 'slide'
   // forces one key. Keys to or from a split (1080...) keep the spring.
   const rawKeys = spec.layout?.keys || [[0, SW]], LW = spec.layout?.w ?? 9, BD = spec.layout?.blurDur ?? .5;

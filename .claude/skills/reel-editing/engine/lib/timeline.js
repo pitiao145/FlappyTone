@@ -22,7 +22,7 @@ export function mapper(tl) {
 const norm = s => String(s).toLowerCase().replace(/[.,!?;:…]+$/, '');
 
 // Word chunks for captions. words are in SHORT time: [{text, start, end}].
-// cfg: {replace:[['cent pour cent','100%']], emph:['Opus 5.5'], maxWords, maxChars, gap, hide:[[a,b]] (short time),
+// cfg: {replace:[['a hundred percent','100%']], emph:['Opus 5.5'], maxWords, maxChars, gap, hide:[[a,b]] (short time),
 // bleep:[[a,b]] (short time, spec.bleep: those words never show)}
 export function captionChunks(words, cfg = {}) {
   const rep = (cfg.replace || []).map(([k, v]) => [k.toLowerCase().split(/\s+/), v]);
@@ -46,7 +46,7 @@ export function captionChunks(words, cfg = {}) {
   const chunks = []; let cur = null, prev = null;
   for (const w of merged) {
     if (hidden(w.start)) { cur = null; prev = null; continue; }
-    // cfg.lower: every spoken word in lower case (benkimball.ai); captions.replace values keep their own case
+    // cfg.lower: every spoken word in lower case; captions.replace values keep their own case
     const text = (cfg.lower && !w.rep ? w.text.toLowerCase() : w.text).replace(/[.,;:]+$/, '').replace(/^["«“]|["»”]$/g, '');
     if (!text) { prev = w; continue; }   // a lone ':' or '.' token: no word, but it still breaks the line
     const word = { text, start: w.start, end: w.end, emph: emph.has(norm(text)) };

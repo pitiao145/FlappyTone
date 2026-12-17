@@ -29,7 +29,7 @@ export const setTexture = b => { TEXTURE = b; };
 let PAPER_GRID = null;   // style.paper.grid {pitch (108), alpha (.13), width (1.5), color (white)}: the line grid of bg 'velvet'
 let DOTS = null;   // style.paper.dots {pitch (40), r (2), alpha (.07), color (white)}: a faint dot grid on the background (lemondedumarketing's dark split panel)
 let BG = 'paper';   // background (style.paper.bg): 'paper' = textured sheet with a warm vignette, 'clean' = flat light gradient + a soft accent glow,
-// 'flat' = the paper color alone (no grain, relief or vignette: a solid poster color like the nico-slowdown orange),
+// 'flat' = the paper color alone (no grain, relief or vignette: a solid poster color ),
 // 'velvet' = the velvet-orange full screen (felt grain, light from the top, white 108 px grid) in the paper color
 // shadow tints 'r,g,b' (style.paper.shadow recolors all three, e.g. a cool '16,40,64' for the clean look): sheet shadows, drop shadows, hairlines
 let SH = '40,28,10', DROP = '20,16,8', EDGE = '60,45,20';
@@ -176,7 +176,7 @@ export function makeBackground(W = WD, H = HD, res = 1) {   // any size (format 
   return c;
 }
 
-// velvet: the full screens of the velvet-orange preset (Nico's VELVET look, 2026-11-06): the paper
+// velvet: the full screens of the velvet-orange preset (velvet look): the paper
 // color (#F25500, or white) with a coarse felt grain, a soft light from the top, a darker edge and a faint 108 px grid
 function velvetProcedural(W, H, res = 1) {
   const c = new OffscreenCanvas(W, H), x = c.getContext('2d'), r = rng(41), LT = lum(C.paper) > .6;

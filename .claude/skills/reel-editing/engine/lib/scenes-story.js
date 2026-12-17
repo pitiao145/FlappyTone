@@ -3,7 +3,7 @@
 //   foilHat (over)  a crinkled tinfoil hat with a little antenna that drops onto the speaker's head (face-tracked)
 //   stampOver (over) a rubber stamp over the camera
 //   sea             Eiffel tower line drawing, rising water, year counter, stamp, sea gauge, "simulation" wireframe
-//   giec            flip-book of yearly reports that always say "dans 5 ans"
+//   giec            flip-book of yearly reports that always say "in 5 years"
 //   bike            recycling bins struck out, then a 100 km commute with a moving bike, km counter and a passing sun
 //   equation        CQFD: IA = climat x10, then a callback stamp
 //   crowd           GPT -> Mistral: a crowd of dots flows between two logo tiles, then regroups into a pyramid (elite on top)
@@ -234,7 +234,7 @@ function report(ctx, x, y, w, h, year) {
   ctx.fillStyle = C.line; ctx.fillRect(x + 60, y + 300, w - 120, 3);
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.roundRect(x + 60, y + 340 + i * 42, (w - 120) * [1, .86, .62][i], 16, 8); ctx.fillStyle = C.dim; ctx.fill(); }
   text(ctx, 'Fin du monde :', x + 60, y + h - 70, { size: 46, weight: 800, color: C.ink });
-  chip(ctx, x + w - 60, y + h - 86, 'dans 5 ans', { align: 'right', size: 46, h: 92, fill: C.blue, color: C.white, border: false });
+  chip(ctx, x + w - 60, y + h - 86, 'in 5 years', { align: 'right', size: 46, h: 92, fill: C.blue, color: C.white, border: false });
 }
 const giec = {
   draw(R, s, t) {
@@ -494,7 +494,7 @@ const cheque = {
       ctx.fillStyle = C.line; ctx.fillRect(lx, y + 164, w - pad * 2 - 8, 2);
       // payee
       const pw = E.io(seg(t, s.writeAt ?? 1e9, (s.writeAt ?? 1e9) + .8));
-      text(ctx, "Payez à l'ordre de", lx, y + 226, { size: 34, weight: 500, color: C.ink3 });
+      text(ctx, 'Pay to the order of', lx, y + 226, { size: 34, weight: 500, color: C.ink3 });
       ctx.fillStyle = C.ink3; ctx.fillRect(lx, y + 312, w - pad * 2 - 8, 2);
       handwrite(ctx, s.payee || '', lx + 10, y + 298, 84, pw, C.ink);
       // amount in words (struck when the amount rolls back) + amount box

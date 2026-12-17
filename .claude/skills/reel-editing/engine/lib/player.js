@@ -27,10 +27,10 @@ export async function play() {
     <div id="bar"><button id="pp">▶ Play</button><button id="mute" class="ghost"></button><span class="muted" id="fps"></span></div>
     <input id="seek" type="range" min="0" max="${DUR}" step="${1 / FPS}" value="0">
     <div><span class="clock" id="tShort"></span> <span class="muted">short</span> &nbsp; <span class="clock muted" id="tSrc"></span> <span class="muted">source (spec.js)</span></div>
-    <div class="card"><b>Mot prononcé</b> <span id="word" class="muted"></span><br><b>Seam</b> <span id="seam" class="muted"></span></div>
-    <div class="muted">Ce qui est vivant dans spec.js à cet instant (temps source) :</div>
+    <div class="card"><b>Word spoken</b> <span id="word" class="muted"></span><br><b>Seam</b> <span id="seam" class="muted"></span></div>
+    <div class="muted">What is live in spec.js at this moment (source time):</div>
     <div id="list"></div>
-    <div class="muted">Espace play/pause · ← → 1 s · , . une image · M son · R recharge spec.js</div>
+    <div class="muted">Space play/pause · ← → 1 s · , . one frame · M sound · R reload spec.js</div>
   </div>`);
   const $ = id => document.getElementById(id);
 
@@ -44,7 +44,7 @@ export async function play() {
   let muted = q.has('mute'), playing = false, t = +q.get('t') || 0, t0 = 0, c0 = 0, src = null;
   const now = () => buf ? ac.currentTime : performance.now() / 1000;
   const clock = () => playing ? Math.min(DUR, t0 + now() - c0) : t;
-  const setMute = m => { muted = m; gain.gain.value = m ? 0 : 1; $('mute').textContent = m ? '🔇 Son coupé' : '🔊 Son'; };
+  const setMute = m => { muted = m; gain.gain.value = m ? 0 : 1; $('mute').textContent = m ? '🔇 Muted' : '🔊 Sound'; };
   const start = () => {
     if (t >= DUR - .05) t = 0;
     t0 = t; c0 = now(); playing = true; $('pp').textContent = '❚❚ Pause';
@@ -83,12 +83,12 @@ export async function play() {
     $('tShort').textContent = fmt(t) + ' s'; $('tSrc').textContent = fmt(toSource(t)) + ' s';
     if (document.activeElement !== $('seek')) $('seek').value = t;
     const w = tl.words.find(w => t >= w.start - .03 && t <= w.end + .12);
-    $('word').textContent = w ? `« ${w.text} »  (source ${w.s0.toFixed(2)})` : '';
+    $('word').textContent = w ? `“${w.text}”  (source ${w.s0.toFixed(2)})` : '';
     const keys = RAW.layout?.keys || [], k = keys.filter(([s]) => s <= toSource(t)).at(-1);
-    $('seam').textContent = k ? `y = ${k[1]} depuis ${k[0]} s source (${k[1] === 0 ? 'caméra plein écran' : k[1] >= 1900 ? 'papier plein écran' : 'papier en haut, caméra en bas'})` : 'défaut';
+    $('seam').textContent = k ? `y = ${k[1]} since ${k[0]} s source (${k[1] === 0 ? 'full camera' : k[1] >= 1900 ? 'full paper' : 'paper on top, camera below'})` : 'default';
     const L = live(t), key = L.map(x => x.kind + x.from).join('|');
     if (key === lastKey) return; lastKey = key;
-    $('list').innerHTML = L.length ? '' : '<div class="muted">rien, juste la caméra et les sous-titres</div>';
+    $('list').innerHTML = L.length ? '' : '<div class="muted">nothing, just the camera and the captions</div>';
     for (const x of L) {
       const el = document.createElement('div'); el.className = 'card';
       el.innerHTML = `<span class="tag">${x.kind}</span><b>${x.type}</b> <span class="muted">${x.raw.from ?? ''} → ${x.raw.to ?? ''} s source · layer ${x.raw.layer || 'stage'}</span><pre></pre>`;
@@ -108,7 +108,7 @@ export async function play() {
     busy = true;
     render(Math.round(tc * FPS) / FPS).finally(() => { busy = false; n++; });
     const dt = performance.now() - tf;
-    if (dt > 1000) { $('fps').textContent = `${Math.round(n * 1000 / dt)} images/s dessinées`; n = 0; tf = performance.now(); }
+    if (dt > 1000) { $('fps').textContent = `${Math.round(n * 1000 / dt)} frames/s drawn`; n = 0; tf = performance.now(); }
   };
   loop();
 }

@@ -5,7 +5,7 @@ import { ep, piano, kal, mar, vib, bell, pad, sub, upright, syn, flute, kick, sn
 export const STYLES = {};
 
 STYLES['lofi-nuit'] = {
-  name: 'Nuit lo-fi', mood: 'chill', desc: 'Rhodes feutré, vinyle, kick doux, mélodie en écho',
+  name: 'Lo-fi night', mood: 'chill', desc: 'Muted Rhodes, vinyl, soft kick, echoing melody',
   bpm: 74, swing: .6, cb: 1, tone: 10000, air: 7, mud: 2.5, wow: [.8, .45, .06],
   verb: { room: .8, damp: .55, db: -12 }, dly: { t: .75, fb: .38, db: -19 },
   prog: [{ b: 34, v: [50, 57, 60, 65] }, { b: 33, v: [48, 55, 59, 64] }, { b: 31, v: [46, 53, 57, 62] }, { b: 36, v: [46, 53, 55, 62] }],
@@ -46,7 +46,7 @@ STYLES['lofi-nuit'] = {
 };
 
 STYLES.enquete = {
-  name: 'Enquête', mood: 'tension', desc: 'Drone grave, pulse filtré, battement de coeur, piano feutré',
+  name: 'Investigation', mood: 'tension', desc: 'Low drone, filtered pulse, heartbeat, muted piano',
   bpm: 90, cb: 2,
   verb: { room: .88, damp: .5, db: -9 }, dly: { t: .75, fb: .45, db: -16 },
   prog: [{ b: 33, v: [57, 60, 64, 71] }, { b: 29, v: [57, 60, 64, 71] }, { b: 33, v: [57, 60, 64, 71] }, { b: 34, v: [57, 62, 64, 69] }],
@@ -98,7 +98,7 @@ STYLES.nappe = {
 };
 
 STYLES['piano-feutre'] = {
-  name: 'Piano feutré', mood: 'chill', desc: 'Piano feutré intime, cordes douces, souffle de bande',
+  name: 'Muted piano', mood: 'chill', desc: 'Intimate muted piano, soft strings, tape hiss',
   bpm: 68, cb: 1, hum: .012, tone: 9000, tail: 7, air: 7, mud: 2.5,
   verb: { room: .82, damp: .5, db: -10 },
   prog: [{ b: 41, l: [41, 48], v: [56, 60, 63, 67] }, { b: 37, l: [37, 44], v: [56, 60, 63, 65] }, { b: 44, l: [44, 51], v: [58, 60, 63, 67] }, { b: 39, l: [39, 46], v: [56, 58, 63, 65] }],
@@ -120,7 +120,7 @@ STYLES['piano-feutre'] = {
 };
 
 STYLES.dub = {
-  name: 'Dub', mood: 'stylé', desc: 'Accords dub en écho, sub rond, kick feutré',
+  name: 'Dub', mood: 'stylish', desc: 'Echoing dub chords, round sub, muted kick',
   bpm: 112, cb: 8, tail: 7,
   verb: { room: .9, damp: .5, db: -10 }, dly: { t: .75, fb: .55, lp: 1800, db: -8 },
   prog: [{ b: 36, v: [51, 55, 58, 62] }, { b: 41, v: [51, 55, 56, 60] }],
@@ -146,7 +146,7 @@ STYLES.dub = {
 };
 
 STYLES.arpege = {
-  name: 'Arpège sombre', mood: 'tension', desc: 'Arpège synthé qui s\'ouvre lentement, basse pulsée, lead lointain',
+  name: 'Dark arpeggio', mood: 'tension', desc: 'Synth arpeggio that opens slowly, pulsing bass, distant lead',
   bpm: 96, cb: 2, tone: 8500, tail: 7,
   verb: { room: .86, damp: .5, db: -10 }, dly: { t: .75, fb: .45, db: -14 },
   prog: [{ b: 38, v: [50, 57, 62, 65], p: [57, 62, 65, 69] }, { b: 34, v: [50, 53, 58, 62], p: [58, 62, 65, 70] }, { b: 31, v: [50, 55, 58, 62], p: [55, 62, 67, 70] }, { b: 33, v: [49, 52, 57, 61], p: [57, 61, 64, 69] }],
@@ -202,7 +202,7 @@ STYLES['trip-hop'] = {
 };
 
 STYLES.nostalgie = {
-  name: 'Nostalgie', mood: 'chill', desc: 'Synthés sur bande qui ondule, boîte à musique, batterie compressée',
+  name: 'Nostalgia', mood: 'chill', desc: 'Wobbling tape synths, music box, compressed drums',
   bpm: 88, cb: 2, swing: .55, tone: 8000, wow: [2.2, .33, .15],
   verb: { room: .84, damp: .5, db: -10 }, dly: { t: .75, fb: .4, db: -16 },
   prog: [{ b: 38, v: [54, 57, 61, 64] }, { b: 35, v: [54, 57, 61, 62] }, { b: 31, v: [54, 57, 59, 62] }, { b: 33, v: [52, 57, 59, 62] }],
@@ -234,7 +234,7 @@ STYLES.nostalgie = {
 };
 
 STYLES.bali = {
-  name: 'Bali calme', mood: 'chill', desc: 'Kalimba, marimba, flûte douce, percussions à la main',
+  name: 'Calm Bali', mood: 'chill', desc: 'Kalimba, marimba, soft flute, hand percussion',
   bpm: 90, cb: 2, swing: .54, swingUnit: .25, tone: 9000,
   verb: { room: .85, damp: .5, db: -10 }, dly: { t: .75, fb: .35, db: -17 },
   prog: [{ b: 43, v: [59, 62, 66, 69] }, { b: 40, v: [59, 62, 66, 67] }, { b: 36, v: [59, 62, 64, 67] }, { b: 38, v: [57, 59, 62, 64] }],
@@ -263,7 +263,7 @@ STYLES.bali = {
 };
 
 STYLES['jazz-feutre'] = {
-  name: 'Jazz feutré', mood: 'chill', desc: 'Rhodes, contrebasse, balais et ride, vibraphone',
+  name: 'Muted jazz', mood: 'chill', desc: 'Rhodes, double bass, brushes and ride, vibraphone',
   bpm: 72, cb: 1, swing: .64, tone: 8000, mud: 2,
   verb: { room: .8, damp: .5, db: -11 },
   prog: [{ b: 36, v: [51, 55, 58, 62] }, { b: 41, v: [51, 55, 57, 62] }, { b: 34, v: [50, 53, 57, 60] }, { b: 39, v: [50, 53, 55, 58] }],
@@ -295,7 +295,7 @@ STYLES['jazz-feutre'] = {
 
 // ---------- tension, in the vein of enquete and arpege ----------
 STYLES.filature = {
-  name: 'Filature', mood: 'tension', desc: 'Ostinato pincé en sourdine, contrebasse qui rôde, vibraphone de film noir',
+  name: 'Stakeout', mood: 'tension', desc: 'Muted pizzicato ostinato, prowling double bass, film-noir vibraphone',
   bpm: 92, cb: 2,
   verb: { room: .85, damp: .5, db: -10 }, dly: { t: .75, fb: .4, db: -16 },
   prog: [{ b: 40, v: [52, 55, 59, 62] }, { b: 36, v: [48, 52, 55, 59] }, { b: 33, v: [48, 52, 55, 57] }, { b: 35, v: [47, 51, 54, 57] }],
@@ -325,7 +325,7 @@ STYLES.filature = {
 };
 
 STYLES['compte-a-rebours'] = {
-  name: 'Compte à rebours', mood: 'tension', desc: 'Horloge qui tique, basse pulsée qui s\'ouvre, nappe qui monte, impacts lointains',
+  name: 'Countdown', mood: 'tension', desc: 'Ticking clock, pulsing bass that opens, rising pad, distant impacts',
   bpm: 100, cb: 2,
   verb: { room: .88, damp: .5, db: -10 }, dly: { t: 1.5, fb: .4, db: -17 },
   prog: [{ b: 36, v: [48, 51, 55, 58] }, { b: 32, v: [48, 51, 56, 60] }, { b: 29, v: [48, 53, 56, 60] }, { b: 31, v: [47, 50, 55, 62] }],
@@ -356,7 +356,7 @@ STYLES['compte-a-rebours'] = {
 };
 
 STYLES.sonar = {
-  name: 'Sonar', mood: 'tension', desc: 'Pings de sonar en écho, drone profond, pouls lent sous la surface',
+  name: 'Sonar', mood: 'tension', desc: 'Echoing sonar pings, deep drone, slow pulse under the surface',
   bpm: 80, cb: 2, tone: 7000, tail: 8,
   verb: { room: .9, damp: .45, db: -9 }, dly: { t: 1.5, fb: .55, lp: 4500, db: -12 },
   prog: [{ b: 38, v: [50, 53, 57, 64] }, { b: 34, v: [50, 53, 57, 58] }, { b: 38, v: [50, 53, 57, 64] }, { b: 36, v: [48, 52, 55, 62] }],
@@ -380,7 +380,7 @@ STYLES.sonar = {
 };
 
 STYLES.labo = {
-  name: 'Labo', mood: 'tension', desc: 'Cloches de verre en arpège, sub qui pulse, clics de machine, piano grave',
+  name: 'Lab', mood: 'tension', desc: 'Arpeggiated glass bells, pulsing sub, machine clicks, low piano',
   bpm: 88, cb: 2, tail: 7,
   verb: { room: .86, damp: .45, db: -10 }, dly: { t: .75, fb: .45, lp: 4500, db: -15 },
   prog: [{ b: 42, v: [54, 57, 61, 64] }, { b: 38, v: [54, 57, 61, 62] }, { b: 35, v: [54, 57, 59, 62] }, { b: 37, v: [53, 56, 59, 61] }],
@@ -406,7 +406,7 @@ STYLES.labo = {
 };
 
 STYLES['code-noir'] = {
-  name: 'Code noir', mood: 'tension', desc: 'Techno minimale feutrée, kick sourd, accords dub en écho, basse qui pompe',
+  name: 'Dark code', mood: 'tension', desc: 'Muted minimal techno, dull kick, echoing dub chords, pumping bass',
   bpm: 98, cb: 2, tone: 9000, tail: 7, mud: 1.5,
   verb: { room: .84, damp: .55, db: -11 }, dly: { t: .75, fb: .55, lp: 2600, db: -12 },
   prog: [{ b: 33, v: [57, 60, 64, 67] }, { b: 33, v: [57, 60, 64, 67] }, { b: 29, v: [57, 60, 64, 65] }, { b: 28, v: [55, 59, 62, 64] }],
@@ -485,7 +485,7 @@ STYLES['nuit-blanche'] = {
 };
 
 STYLES.neon = {
-  name: 'Néon', mood: 'tension', desc: 'Arpège en 16e qui pompe, basse en octaves, lead lointain, ville de nuit',
+  name: 'Neon', mood: 'tension', desc: 'Pumping 16th arpeggio, octave bass, distant lead, city at night',
   bpm: 104, cb: 2, tone: 8500, tail: 7,
   verb: { room: .86, damp: .5, db: -10 }, dly: { t: .75, fb: .45, db: -14 },
   prog: [{ b: 41, v: [53, 56, 60, 63], p: [56, 60, 63, 68] }, { b: 37, v: [53, 56, 60, 61], p: [56, 60, 61, 65] }, { b: 32, v: [51, 56, 60, 63], p: [56, 60, 63, 68] }, { b: 39, v: [51, 55, 58, 63], p: [55, 58, 63, 67] }],
@@ -510,10 +510,10 @@ STYLES.neon = {
   },
 };
 
-// Drum-forward boom-bap for the nico-slowdown style (his reel DcJNevhtfuw: ~90 BPM hip-hop, the kit carries it,
+// Drum-forward boom-bap for a hard-cut style (~90 BPM hip-hop, the kit carries it,
 // pads around 2 kHz). The beat is on from bar 1: the short lays it from the hook impact (music.start).
 STYLES['boom-bap'] = {
-  name: 'Boom bap', mood: 'énergie', desc: 'Beat hip-hop sec et en avant, Rhodes mineur, sub, nappe claire',
+  name: 'Boom bap', mood: 'energy', desc: 'Dry forward hip-hop beat, minor Rhodes, sub, clear pad',
   bpm: 90, cb: 1, swing: .57, tone: 11000, air: 6, mud: 2,
   verb: { room: .7, damp: .55, db: -15 },
   prog: [{ b: 33, v: [57, 60, 64, 67] }, { b: 29, v: [57, 60, 64, 65] }, { b: 31, v: [55, 59, 62, 65] }, { b: 28, v: [55, 59, 60, 64] }],
@@ -539,10 +539,10 @@ STYLES['boom-bap'] = {
   },
 };
 
-// Drum-led 123 BPM bed for the aiwithremy style (his demucs stems: low kick, snare, hats to 10 kHz, A minor bass,
+// Drum-led 123 BPM bed for a drum-led style (low kick, snare, hats to 10 kHz, A minor bass,
 // quiet 1 kHz pluck line). Straight and on the grid (hum 0) so bar 0 starts on the kick: the style's beat.mp3 is a whole-bar loop cut from it.
-STYLES['remy-beat'] = {
-  name: 'Remy beat', mood: 'énergie calme', desc: 'Beat moderne droit, kick grave, sub en la mineur, petit pluck à 1 kHz',
+STYLES['straight-beat'] = {
+  name: 'Straight beat', mood: 'calm energy', desc: 'Straight modern beat, low kick, A-minor sub, small 1 kHz pluck',
   bpm: 123, cb: 2, swing: .5, hum: 0, tone: 12000, air: 4, mud: 2,
   verb: { room: .72, damp: .55, db: -16 }, dly: { t: .75, fb: .3, lp: 2600, db: -20 },
   prog: [{ b: 33, v: [57, 60, 64] }, { b: 33, v: [57, 60, 65] }, { b: 33, v: [57, 60, 64] }, { b: 31, v: [55, 59, 62] }],
@@ -562,13 +562,13 @@ STYLES['remy-beat'] = {
   },
 };
 
-// Minimal trap / R&B bed for the thuan-aime style (@thuan.aime.academy, her demucs stems): only an 808 kick and a
+// Minimal trap / R&B bed for a trap style: only an 808 kick and a
 // gliding 808 sub in C, no hats, no snare, no melody. 83 BPM on a straight 16th grid (hum 0), kicks on steps 0, 6, 10
 // (0, 3, 6, 10 on bars 1 and 4 of each 8), the sub slides C2 -> C1 over 0.8 s and stops before the step-10 kick, so every bar ends
 // on a ~1 s hole like hers; bar 8 of each 8 drops its downbeat (her 2.2 s drop-outs), every 4th bar ends on a C-Bb-G-C pickup.
-// Deterministic and whole-bar: 8-bar phrases loop sample for sample (styles/thuan-aime/assets/music/beat.wav is cut from it).
+// Deterministic and whole-bar: 8-bar phrases loop sample for sample.
 STYLES['808-min'] = {
-  name: '808 minimal', mood: 'calme grave', desc: 'Kick 808 et sub 808 qui glisse en do mineur, rien dans les aigus, trous dans le pattern',
+  name: '808 minimal', mood: 'low calm', desc: '808 kick and gliding 808 sub in C minor, nothing up top, gaps in the pattern',
   bpm: 83, cb: 1, swing: .5, hum: 0, tone: 8000, air: 0, tail: 2,
   prog: [{ b: 24, v: [48, 51, 55] }],
   form: [['a', 32, 'drums bass']],

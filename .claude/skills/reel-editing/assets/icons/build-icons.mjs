@@ -1,5 +1,5 @@
 // House icon set = Google Noto Emoji (Apache 2.0, github.com/googlefonts/noto-emoji), the default icon library everywhere
-// (the creator 2026-10-15, after a side-by-side test of Fluent 3D, Noto and Phosphor on the Editing IA Pro VSL).
+// (picked after a side-by-side test of Fluent 3D, Noto and Phosphor).
 // Bare color emoji on transparent, never on a tile: <name>.png and glyph/<name>.png are the same 512 px image
 // (both paths kept so older specs keep working), svg/<name>.svg is the source.
 // The names stay the house names, so specs that use assets/icons/<name>.png or glyph/<name>.png keep working.
@@ -31,7 +31,7 @@ const ICONS = {
   wrench: 'wrench', car: 'automobile', tyre: 'wheel',
   house: 'house', server: 'desktop-computer', support: 'technologist', repeat: 'counterclockwise-arrows-button', pin: 'pushpin', link: 'link',
   image: 'framed-picture', music: 'musical-notes', upload: 'outbox-tray', film: 'film-frames', waveform: 'speaker-high-volume',
-  // podcast ép. 4 v3 (the creator 2026-10-16: « on utilise les émojis Google maintenant, que ce soit plus clean »): house name = Noto name
+  // (Google Noto emoji, cleaner than the old set): house name = Noto name
   fire: 'fire', 'money-bag': 'money-bag', 'money-with-wings': 'money-with-wings', 'chart-increasing': 'chart-increasing', 'chart-decreasing': 'chart-decreasing', 'bar-chart': 'bar-chart',
   handshake: 'handshake', 'thumbs-up': 'thumbs-up', 'thumbs-down': 'thumbs-down', 'clapping-hands': 'clapping-hands', 'raising-hands': 'raising-hands', 'flexed-biceps': 'flexed-biceps',
   'face-with-tears-of-joy': 'face-with-tears-of-joy', 'rolling-on-the-floor-laughing': 'rolling-on-the-floor-laughing', 'exploding-head': 'exploding-head', 'face-screaming-in-fear': 'face-screaming-in-fear', 'thinking-face': 'thinking-face', 'face-with-monocle': 'face-with-monocle',

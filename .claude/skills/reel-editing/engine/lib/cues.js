@@ -9,14 +9,14 @@
 // spec.sfx.accents (default 0 = off, profile `sfx.accents`) adds a few glassy blips on key moments only: a logo or icon
 // landing, a blue bar reaching its value, a speaker tag or blue chip, a strike. At most one every spec.sfx.accentGap s
 // (default 1.5). Clicks on every text, swells on every bar and typing sounded like noise.
-// spec.sfx.appear = 'slide' (soft mode, review 2026-10-06 "trop de bruit, toujours le même bruit"): every actor and
+// spec.sfx.appear = 'slide' (soft mode: "too much noise, always the same noise"): every actor and
 // board item appearing gets one very quiet paper slide (spec.sfx.appearGain, default .1), at most one every
 // spec.sfx.appearGap s (default 1.2); board pops, bells, blips, zips and tick runs are dropped. Pair it with a lower
 // spec.mix.sfx, the SFX bus is normalized to that level.
 // spec.sfx.only = ['slide', 'shutter', ...] keeps only those sounds, spec.sfx.minGap s then thins every hit left (hits
 // within .3 s count as one) to at most one per minGap, keeping tweet shutters and paper slides first. Long-form
-// (format youtube) gets this by default, see LONG_SFX in lib/style.js (YouTube comments 2026-10-08 on the Mistral
-// video: "les tings", "les clochettes c'est fini", 17 hits/min). Manual spec.sfx.extra hits bypass both.
+// (format youtube) gets this by default, see LONG_SFX in lib/style.js (viewer comments
+// on an upstream video: "the dings", "enough with the bells", 17 hits/min). Manual spec.sfx.extra hits bypass both.
 import { typing } from './timeline.js';
 import { hz } from './dsp.js';
 
@@ -25,16 +25,16 @@ const KEEP = { shutter: 3, slide: 2, thud: 1, marker: 1 };   // which hit surviv
 export function sfxCues(spec, tl, X0) {
   if (spec.sfx?.mute) return;
   // spec.sfx.bell (profile sfx.bell, default 1) scales EVERY bell, the automatic ones and spec.sfx.extra 'bell' hits;
-  // 0 = no bell at all (a style that finds the bell grating, review 2026-11-28: « le bell est là tout le temps »)
+  // 0 = no bell at all (a style that finds the bell grating: it is there all the time)
   const BELL = spec.sfx?.bell ?? 1;
   if (BELL !== 1) X0 = new Proxy(X0, { get: (o, k) => k !== 'bell' ? o[k] : (t, f, g = .06, ...r) => { if (BELL > 0) o.bell(t, f, g * BELL, ...r); } });
   const ONLY = spec.sfx?.only && new Set(spec.sfx.only), GAPS = spec.sfx?.minGap ?? 0, rec = [];
   const X1 = ONLY || GAPS ? new Proxy(X0, { get: (o, k) => typeof o[k] === 'function' && k !== 'rand'
     ? (...a) => { if (!ONLY || ONLY.has(k)) rec.push([k, a]); } : o[k] }) : X0;
   // spec.sfx.tick (profile sfx.tick): 'tick' (default) keeps the clock ticks; 0 drops them; 'mallet' turns every tick run
-  // (counters, rows, lists) into a rising marimba arpeggio, one note per .14 s at most (the creator 2026-10-16 on the podcast
-  // counters: « le tick est insupportable »). Four notes per run at most, one per .22 s, well under the voice
-  // (2026-10-16 on vendre-saas v3: « pourquoi tu mutes ce qu'il dit avec des bruits »)
+  // (counters, rows, lists) into a rising marimba arpeggio, one note per .14 s at most (the tick on
+  // counters was unbearable). Four notes per run at most, one per .22 s, well under the voice
+  // (noises must never mask what is said)
   const TK = spec.sfx?.tick ?? 'tick', ARP = [0, 4, 7, 12], tk = { t: -9, k: 0, n: 0, at: [] };
   const X = TK === 'tick' ? X1 : new Proxy(X1, { get: (o, k) => k !== 'tick' ? o[k] : (t, f, g = .03, p = 0) => {
     if (!TK || tk.at.some(u => Math.abs(u - t) < .22)) return;
@@ -346,7 +346,7 @@ export function sfxCues(spec, tl, X0) {
   }
 }
 
-// spec.sfx.kit: a hard-cut style's own sound files (profile sfx.kit, e.g. nico-slowdown), laid on the edit by itself:
+// spec.sfx.kit: a hard-cut style's own sound files (profile sfx.kit), laid on the edit by itself:
 // {cut, pop, punch, gain: {cut: -13, pop: -11, punch: -9}, gap: .12}. cut = every seam change, every B-roll and cutout
 // start or end; pop = every board img / logo / icon landing (sticker heads, swaps through imgKeys); punch = every instant
 // zoom (a zoom key with a spring of 60 or more, e.g. [t, 1.39, 400]). Same kind closer than gap s plays once; a cut that

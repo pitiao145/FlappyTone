@@ -182,7 +182,7 @@ function tighten(spec) {
     const i = merged.findIndex(([a, b]) => PZ.at > a && PZ.at < b);
     if (i >= 0) merged.splice(i, 1, [merged[i][0], PZ.at], [PZ.at, merged[i][1]]);
   }
-  // spec.inserts: [{at, voice, tail?, gain?}] short voice clips (a chapter line, "Piège numéro deux") dropped between
+  // spec.inserts: [{at, voice, tail?, gain?}] short voice clips (a chapter line, "Trap number two") dropped between
   // two sentences at SOURCE time `at`: the short makes room for each one, the camera holds its frame, the music runs
   // on (no grey drain, no tape stop). Time slots take 'iK+X' = X seconds into insert K.
   const INS = (spec.inserts || []).map((v, k) => ({ k, at: snap(v.at), dur: snap(+probe(P(v.voice)) + (v.tail ?? .12)) }));
@@ -276,10 +276,10 @@ function keepSeek(tl) {
 // 0.96 saturation, the black point stays, and a gentle mids lift that fades out as the take gets brighter (full at face
 // luma 108 or less, none at 128). 80 to 100 blends the two. Both add a touch of clarity. A string = your own ffmpeg filter
 // chain, false/absent = the raw take. Baked into frames/cam (and so into the cutout matte); prepare writes stills/grade.jpg
-// (raw | graded, same frame) to check it. Rejected: a contrasty cool grade ("trop saturé, pas assez lumineux"), the DIM lift
-// on a well lit take ("les couleurs de la caméra sont pas bonnes": washed out face, pale greenish skin), then the old
-// DIM/LIT blend on a 108 take (red cut in the mids, lifted blacks: grey washed out skin, "les couleurs de la caméra sont
-// pas top", 2026-10-10).
+// (raw | graded, same frame) to check it. Rejected: a contrasty cool grade ("too saturated, not bright enough"), the DIM lift
+// on a well lit take ("the camera colors are off": washed out face, pale greenish skin), then the old
+// DIM/LIT blend on a 108 take (red cut in the mids, lifted blacks: grey washed out skin, "the camera colors
+// are not great").
 const GRADE_X = [0, .12, .3, .5, .75];
 const DIM = { rs: -.025, bs: .015, rm: -.035, bm: .01, curve: [.012, .18, .46, .69, .89], sat: .84 };
 const NAT = { rs: 0, bs: 0, rm: 0, bm: 0, lift: [0, .005, .025, .04, .03], sat: .96 };
@@ -296,8 +296,8 @@ function faceLuma(spec) {   // mean luma (0-255) of a box on the face, median ov
     return ys.length ? ys[ys.length >> 1] : null;
   } catch { return null; }
 }
-// white point: a webcam balanced for the warm lamp turns a white cap or shirt lit by the window mint/cyan ("les couleurs
-// sont pas top"). Mean of the near-white pixels on him (a box under cam.eyes, skips the wood and the lamp-lit wall),
+// white point: a webcam balanced for the warm lamp turns a white cap or shirt lit by the window mint/cyan ("the colors
+// are not great"). Mean of the near-white pixels on him (a box under cam.eyes, skips the wood and the lamp-lit wall),
 // 5 frames; each channel's highlights are bent so that white reads neutral (at most .07), the shadows and mids barely move,
 // so the skin and the wood keep their colour. cam.wb: false turns it off. Returns a curves filter or ''.
 function whitePoint(spec) {
@@ -443,8 +443,8 @@ function repeats(dir) {
   }
   return alias;
 }
-// iPhone B-roll is HDR (HLG or PQ, BT.2020) too: read as SDR it comes out grey and washed ("les couleurs du B-roll sont
-// à chier"). On a Mac, VideoToolbox tone-maps it to SDR BT.709 while decoding (the look the iPhone shows); elsewhere it
+// iPhone B-roll is HDR (HLG or PQ, BT.2020) too: read as SDR it comes out grey and washed ("the B-roll colors
+// are awful"). On a Mac, VideoToolbox tone-maps it to SDR BT.709 while decoding (the look the iPhone shows); elsewhere it
 // stays as is, with a warning.
 const SDR_VT = 'scale_vt=color_matrix=bt709:color_primaries=bt709:color_transfer=bt709,hwdownload,format=nv12,';
 function hdrClip(f) {

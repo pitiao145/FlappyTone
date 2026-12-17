@@ -13,7 +13,7 @@ video-agent/
     │   └── assets/
     │       ├── logos/    real logos of the tools the creator talks about (notion.png, claude.png...)
     │       └── fonts/    an own font file, optional
-    └── <name>/           other styles (made by /steal or copied from default/)
+    └── <name>/           other styles (copied from default/)
 ```
 
 `short.mjs init` snapshots the style into the project (`source/style.json`) and copies its `assets/` there, so a board logo is `assets/logos/notion.png`. `--style <name>` picks another one. No style at all: the engine defaults, already finished.
@@ -36,7 +36,7 @@ video-agent/
 {
   "version": 1,
   "name": "Default",
-  "creator": { "name": "Léa", "handle": "@lea.ia", "lang": "fr", "niche": "IA pour les indépendants" },
+  "creator": { "name": "Sam", "handle": "@sam.builds", "lang": "en", "niche": "AI for freelancers" },
   "colors": { "accent": "#258EFF" },
   "captions": { "style": "rise", "size": 82 },
   "display": { "font": "Bricolage Grotesque", "weight": 800, "text": "Bricolage Grotesque", "flat": true },

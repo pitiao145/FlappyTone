@@ -1,34 +1,34 @@
 [
   {
     "id": "enquete",
-    "name": "Enquête",
+    "name": "Investigation",
     "mood": "tension",
     "bpm": 90,
-    "desc": "Drone grave, pulse filtré, battement de coeur, piano feutré",
+    "desc": "Low drone, filtered pulse, heartbeat, muted piano",
     "dur": 155.3
   },
   {
     "id": "arpege",
-    "name": "Arpège sombre",
+    "name": "Dark arpeggio",
     "mood": "tension",
     "bpm": 96,
-    "desc": "Arpège synthé qui s'ouvre lentement, basse pulsée, lead lointain",
+    "desc": "Synth arpeggio that opens slowly, pulsing bass, distant lead",
     "dur": 147
   },
   {
     "id": "filature",
-    "name": "Filature",
+    "name": "Stakeout",
     "mood": "tension",
     "bpm": 92,
-    "desc": "Ostinato pincé en sourdine, contrebasse qui rôde, vibraphone de film noir",
+    "desc": "Muted pizzicato ostinato, prowling double bass, film-noir vibraphone",
     "dur": 152.1
   },
   {
     "id": "compte-a-rebours",
-    "name": "Compte à rebours",
+    "name": "Countdown",
     "mood": "tension",
     "bpm": 100,
-    "desc": "Horloge qui tique, basse pulsée qui s'ouvre, nappe qui monte, impacts lointains",
+    "desc": "Ticking clock, pulsing bass that opens, rising pad, distant impacts",
     "dur": 150
   },
   {
@@ -36,15 +36,15 @@
     "name": "Sonar",
     "mood": "tension",
     "bpm": 80,
-    "desc": "Pings de sonar en écho, drone profond, pouls lent sous la surface",
+    "desc": "Echoing sonar pings, deep drone, slow pulse under the surface",
     "dur": 152
   },
   {
     "id": "code-noir",
-    "name": "Code noir",
+    "name": "Dark code",
     "mood": "tension",
     "bpm": 98,
-    "desc": "Techno minimale feutrée, kick sourd, accords dub en écho, basse qui pompe",
+    "desc": "Muted minimal techno, dull kick, echoing dub chords, pumping bass",
     "dur": 153.9
   },
   {
@@ -57,10 +57,10 @@
   },
   {
     "id": "neon",
-    "name": "Néon",
+    "name": "Neon",
     "mood": "tension",
     "bpm": 104,
-    "desc": "Arpège en 16e qui pompe, basse en octaves, lead lointain, ville de nuit",
+    "desc": "Pumping 16th arpeggio, octave bass, distant lead, city at night",
     "dur": 154.7
   }
 ]

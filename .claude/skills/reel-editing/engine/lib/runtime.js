@@ -113,18 +113,18 @@ export async function boot() {
   }).filter(o => o.urls.length);
   const U = { cam: camURL, cut: cutURL };   // scenes' needs() may return these raw frame URLs
   // cuts: 'hard' (style or spec): every scene, media card (actor), cutout and B-roll appears and leaves in one frame, a straight cut like a
-  // camera cut (Nico-style montage), instead of the default spring in / .26 s fade out. A scene or cutout can opt out with hard: false.
+  // camera cut (montage style), instead of the default spring in / .26 s fade out. A scene or cutout can opt out with hard: false.
   const HARD = spec.cuts === 'hard';
   const actors = (spec.actors || []).map(a => (HARD ? { hard: true, ...a } : a)), scenes = linkScenes((spec.scenes || []).map(s => ({ layer: 'stage', ...(HARD ? { hard: true } : {}), ...s })));
   // full-screen B-roll: [{media, from, to, offset, zoom: .05}] covers camera and paper, captions stay on top.
   // Pair each with a media entry that has fill: true (cropped to the frame at prepare, sharp at full size).
   const brolls = spec.broll || [];
   // spec.behindSpans [[a, b], ...] (source s): inside those spans the speaker is drawn again over the captions and the
-  // 'over' / 'top' scenes, so the words sit BEHIND his head (thuan-aime). Scenes with front: true stay in front of him.
+  // 'over' / 'top' scenes, so the words sit BEHIND his head. Scenes with front: true stay in front of him.
   // prepare mattes these spans (frames/matte); cam.keep still holds a mic in front of him.
   const BEH = spec.behindSpans || [], behOn = t => BEH.some(([a, b]) => t >= a - .02 && t < b);
   // spec.iso [{from, to, mode: 'mono' | 'silhouette', bg: '#E8DFD0', ink: '#191207', filter}] (source s): the speaker cut
-  // out on a flat bg, in black and white (mono) or as a black shape (silhouette), hard in and out (thuan-aime's hook on
+  // out on a flat bg, in black and white (mono) or as a black shape (silhouette), hard in and out (a hook on
   // cream and her face-tracking HUD). Mix captions take ink there. prepare mattes these spans.
   const ISO = spec.iso || [], isoAt = t => ISO.find(i => t >= i.from - .01 && t < i.to);
   const isoFilt = i => i ? i.filter || (i.mode === 'silhouette' ? 'brightness(0)' : 'grayscale(1) contrast(1.12) brightness(1.04)') : 'none';
@@ -156,8 +156,8 @@ export async function boot() {
   const seamKeys = spec.layout?.keys || [[0, 960]], zoomKeys = spec.zoom?.keys || [[0, 1]];
   // zoom.drift (scale per s, e.g. .02): a slow push-in on every camera shot, restarting from 1 at each seam key and each
   // instant punch (a zoom key with a spring of 60 or more, e.g. [t, 1.39, 400]), capped at 4 s of drift. Hard-cut styles
-  // (nico-slowdown) never hold a still frame this way. zoom.wideOnly: only the wide shots push (keyed zoom 1.02 or less),
-  // the punched-in shots hold still (aiwithremy).
+  // never hold a still frame this way. zoom.wideOnly: only the wide shots push (keyed zoom 1.02 or less),
+  // the punched-in shots hold still.
   const DRIFT = spec.zoom?.drift || 0, shotStarts = DRIFT ? [...seamKeys.map(k => k[0]), ...zoomKeys.filter(k => (k[2] ?? 0) >= 60).map(k => k[0])].sort((a, b) => a - b) : [];
   const zoomAt = t => {
     let z = track(t, zoomKeys, 9);
@@ -231,7 +231,7 @@ export async function boot() {
   const camClip = seam => FR && seam > 2 ? rectPath(camRect(seam)) : edgePath(seam, true);
   // the white border plate under the video, lifted off the paper like a sheet (no plate once it is full screen)
   function framePlate(R, a = 1) {
-    if (FR.bleed && FR.border === 0) {   // layout.frame {border: 0}: no white border, a soft shadow cast up onto the paper instead (the creator 2026-10-14)
+    if (FR.bleed && FR.border === 0) {   // layout.frame {border: 0}: no white border, a soft shadow cast up onto the paper instead
       const s = FR.shadow ?? 40, y = R.y; if (y <= 2 || y >= H) return;
       const g = ctx.createLinearGradient(0, y - s, 0, y);
       g.addColorStop(0, 'rgba(20,16,8,0)'); g.addColorStop(.6, `rgba(20,16,8,${(.07 * a).toFixed(3)})`); g.addColorStop(1, `rgba(20,16,8,${(.24 * a).toFixed(3)})`);
@@ -276,7 +276,7 @@ export async function boot() {
   const BIGF = scap.bigFont ? K.famCss(scap.bigFont) : 'Archivo', BIGW = scap.bigWeight || (scap.bigFont ? 800 : 900);
   if (STACK || HOOK) { for (const f of [`${BIGW} 40px ${BIGF}`, `${LBW} 40px ${LBF}`, `${SWT} 40px ${SCF}`]) await document.fonts.load(f); }
   const wordW = w => K.measure(ctx, w.text, CS, WT, LS, CF);
-  // captions.space: word gap as a multiple of the font's space (a pixel font's space is wide: .6 = aiwithremy's tight gap)
+  // captions.space: word gap as a multiple of the font's space (a pixel font's space is wide: .6 = a tight gap)
   const spW = () => K.measure(ctx, ' ', CS, WT, LS, CF) * (cap.space ?? 1);
   const chunkW = c => { const sp = BLOCK ? GAP + 2 * PADX : spW(); return c.words.reduce((a, w, i) => a + wordW(w) + (i ? sp : 0), BLOCK ? 2 * PADX : 0); };
   chunks.forEach(c => c.w = chunkW(c));
@@ -286,7 +286,7 @@ export async function boot() {
   // Block looks never straddle the seam: in split the line sits on the paper just above the camera.
   // captions.straddle (rise): in split the line's middle sits on the camera's top edge instead, ink above it, white below.
   // captions.straddleDy (px): the straddle line sits that far below the camera's top edge, fully on the video (white words
-  // on a soft dark shadow, no paper halo: the creator 2026-10-14 wanted shadows instead of the white border).
+  // on a soft dark shadow, no paper halo: shadows instead of the white border).
   const camTopAt = seam => FR ? camRect(seam).y - camRect(seam).b : seam;
   const capRest = (t, seam) => {
     const yk = (cap.yKeys || []).reduce((v, k) => t >= k[0] ? k[1] : v, null);
@@ -329,7 +329,7 @@ export async function boot() {
     if (BLOCK) blockCaption(c, t, y, seam, onB ? -1e4 : mv?.camTop, big ? [ay, sk] : null); else captionLine(c, t, y, base);
     if (ga < 1 || big) ctx.restore();
   }
-  // 'stack' (nico-slowdown): hard cuts, no box, no slide. Full camera: the chunk builds word by word into a stack
+  // 'stack': hard cuts, no box, no slide. Full camera: the chunk builds word by word into a stack
   // (captions.fullY = its middle, default 760): small words in the caption font, a word or two per short line
   // (captions.smallW px wide), each line nudged left or right (captions.stagger px), the key word (captions.emph, else
   // the chunk's longest content word) alone on its own line, uppercase, Archivo 900 (captions.stretch, default
@@ -339,8 +339,8 @@ export async function boot() {
   // captions.labelWeight (500) and captions.labelSize, accent text on a tight white label across the camera's top edge.
   // captions.zoomDrop (px per 1x of zoom): on a punch-in the face grows down, so the full-camera stack slides down with it.
   // captions.outline {color (accent), width (.07 of the word size), until (source s, default the first chunk's end)}: the
-  // hook's big words get a thick colored outline under the white fill (Nico's orange-rimmed hook), later ones stay plain.
-  // captions.tall (default 1): every stack word is drawn that many times taller than wide (Nico's 1.5: tall, tight
+  // hook's big words get a thick colored outline under the white fill (an orange-rimmed hook), later ones stay plain.
+  // captions.tall (default 1): every stack word is drawn that many times taller than wide (1.5: tall, tight
   // poster letters, lines almost touching). captions.smallDisplay: the small words use the big words' face (Archivo 900
   // condensed, lowercase) instead of the caption font. captions.snap: each word cuts in at once (no fade, no scale).
   // captions.bigFont / bigWeight: the big words' face instead of Archivo 900 (e.g. Bricolage Grotesque 800,
@@ -366,7 +366,7 @@ export async function boot() {
     const maxW = (W - 2 * (scap.margin ?? 90)) / (PS || 1), smallW = scap.smallW ?? 380, st = scap.stagger ?? 70, lines = []; let cur = null;
     ctx.save();
     // captions.paperBig (x the caption size): on bare paper the words pack into full-width poster lines at that size
-    // (each line shrunk to fit), like Nico's « FAUT LE / TRANSFORMER / EN / VIDÉO », instead of one word per line
+    // (each line shrunk to fit), like "TURN IT / INTO / A / VIDEO", instead of one word per line
     if (paper && scap.paperBig && !PS) {
       const PB = SCS * scap.paperBig; fBig(PB); const sp = ctx.measureText(' ').width * 1.6; let ln = null;
       for (const w of c.words) {
@@ -388,8 +388,8 @@ export async function boot() {
       cur.width += sp; cur.items.push({ w, text, x: cur.width, wd }); cur.width += wd;
     }
     ctx.restore();
-    // captions.tuck: a short small line just before a big word sits beside it, left of its top (Nico's « étant ASSEZ »),
-    // and a short small line just after it hangs right-aligned under it (« COMPÉTENT / maintenant »)
+    // captions.tuck: a short small line just before a big word sits beside it, left of its top ("being GOOD"),
+    // and a short small line just after it hangs right-aligned under it ("ENOUGH / now")
     if (scap.tuck) lines.forEach((l, i) => {
       if (!l.big) return; const mL = scap.margin ?? 90, g = SCS * .3, bl = W / 2 - l.width / 2 + l.dx, pv = lines[i - 1], nx = lines[i + 1];
       if (pv && !pv.big && !pv.tuck && pv.items.length <= 2 && bl - g - pv.width >= mL) { pv.tuck = l; pv.dx = bl - g - pv.width / 2 - W / 2; }
@@ -447,14 +447,14 @@ export async function boot() {
     }
     ctx.restore();
   }
-  // 'mix' (thuan-aime): every phrase is its own little poster, built word by word. Ordinary words take captions.base (a
+  // 'mix': every phrase is its own little poster, built word by word. Ordinary words take captions.base (a
   // look of captions.looks, default 'sans': Montserrat 700, as said) in captions.color; the phrase's key word (a
   // captions.marks hit, else an emph word, else its longest content word of captions.keyMin letters, default 5) sits alone
   // on its own line, captions.big times bigger (default 2), in the look captions.cycle gives that phrase (default
   // ['serif']: one look for every unmarked key word; give several to rotate). captions.marks [[word or source s, look]]:
   // that word (normalised text, or the word starting within .15 s of the time) always takes that look and is a key word.
-  // Built-in looks (measured on thuan.aime.academy): sans, serif (Playfair 700 italic), caps (Archivo 900 condensed, tall),
-  // gold (Playfair 800 italic, her 5-stop vertical gold, brown outline: money and reward words), lien (caps in a brighter
+  // Built-in looks (measured upstream): sans, serif (Playfair 700 italic), caps (Archivo 900 condensed, tall),
+  // gold (Playfair 800 italic, a 5-stop vertical gold, brown outline: money and reward words), lien (caps in a brighter
   // gold, extruded, pops from .4: the CTA word), claude (Nunito 900 coral #CD6C50, inline, icon if captions.claudeIcon),
   // rsans (Nunito 900 italic: energy words), yellow (#EBCC34 Montserrat 900, inline: numbers), glow (light blue halo),
   // strike (caps struck through in red #C1474C: the thing you drop).
@@ -462,16 +462,16 @@ export async function boot() {
   // gradient), stroke ('#hex' outline), extrude ('#hex', px down), glow ('#hex'), icon (project image before the word),
   // size (x the line size), inline (stays on the small line, at size x captions.size), pop (scales in from .4),
   // strike ('#hex': a line drawn through the word, strikeDelay s after it is said, default .3), join (block words of this
-  // look said one after the other share one line while it fits: her « QUE JE BOUGE, » built word by word), fit (px: the
-  // block word is scaled up or down to the frame width minus 2 x fit, negative bleeds off the edges: « lumineuses »),
+  // look said one after the other share one line while it fits: "EVERY TIME I MOVE," built word by word), fit (px: the
+  // block word is scaled up or down to the frame width minus 2 x fit, negative bleeds off the edges: "luminous"),
   // enter ('rise' | 'blur': this look's own entry), glowFor (s: the glow halo holds that long once the word is said,
   // then fades out over .35 s), swap (look names: the whole line redraws in each in turn, every s apart (default .2),
-  // re-centred, blurred at each change, and holds the last: « le style change »), wrap (px: a small line holding this
+  // re-centred, blurred at each change, and holds the last: "the style changes"), wrap (px: a small line holding this
   // look wraps there instead of captions.smallW), bounce (the word builds letter by letter, letter s apart (default .04):
-  // each letter comes in small and low and springs up into place: « dynamiques »)}.
+  // each letter comes in small and low and springs up into place: "dynamic")}.
   // More built-ins: ital (Montserrat 900 italic), capsline (caps with join), swap (inline, ital/sans/ital/sans/ital then
   // serif), bounce (Nunito 900 italic letters). captions.phraseSpans [[a, b]] (source s): those words are one phrase,
-  // never split (e.g. « et que à chaque fois / QUE JE BOUGE, » on one poster).
+  // never split (e.g. "and every single time / I MOVE," on one poster).
   // Entry: captions.enter 'rise' (default) = grey to color and up .18em over ~3 frames, 'blur' = blur in. The phrase blurs
   // out over .18 s. Middle of the block: captions.fullY (default 760), captions.yKeys [[t, y]] per phrase; captions.anchor
   // 'bottom' = those y are the block's BOTTOM edge, so every poster overlaps the head by the same amount whatever its height. Pair it with
@@ -627,7 +627,7 @@ export async function boot() {
     ctx.globalAlpha = A0;
     ctx.restore();
   }
-  // 'dim' (speedy-devv): the phrase builds word by word on 1-2 centered lines; spoken words grey (captions.color,
+  // 'dim': the phrase builds word by word on 1-2 centered lines; spoken words grey (captions.color,
   // captions.dimWeight), the current word white (captions.hi) at captions.weight, an emphasised word keeps its dark
   // pill (captions.pill, full radius) once said. Each word blurs in like rise's block-less words. Lines are laid out
   // on the whole chunk, so a word appears in place and the line never re-centers under the reader.
@@ -705,7 +705,7 @@ export async function boot() {
     if (lineB > .3) ctx.filter = `blur(${(lineB * ctx.getTransform().a).toFixed(2)}px)`;
     ctx.font = K.font(CS, WT, CF); ctx.letterSpacing = LS + 'px'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
     const ga = ctx.globalAlpha, inkC = rise ? cap.color || mixHex('#FFFFFF', C.ink, inkMix) : C.ink;   // captions.color (rise): one word color everywhere, e.g. white on a dark paper
-    if (split) {   // ink words on a soft paper glow (no hard outline: the creator 2026-10-14 found the white border dirty), so they read on the video
+    if (split) {   // ink words on a soft paper glow (no hard outline: the white border looked dirty), so they read on the video
       ctx.save(); ctx.shadowColor = C.sheet; ctx.shadowOffsetY = 0;
       for (const bl of [.5, .22]) { ctx.shadowBlur = CS * bl; for (const o of ws) word(o, C.ink); }
       ctx.restore();
@@ -768,7 +768,7 @@ export async function boot() {
   // ---- camera
   const eyes = spec.cam?.eyes || [600, 400], [, , CW, CHh] = spec.cam?.crop || [0, 0, 1200, 1080];
   // cam.panKeys [[t, dx, w?]]: reframe sideways (dx in crop px, + = the window moves right, the speaker goes left) so a
-  // gesture out of the 9:16 window shows (thuan-aime: the logo in his open hand). w >= 60 = a hard reframe, like a cut.
+  // gesture out of the 9:16 window shows (e.g. a logo in the open hand). w >= 60 = a hard reframe, like a cut.
   const PAN = spec.cam?.panKeys?.length ? [[0, 0], ...spec.cam.panKeys] : null, panAt = t => PAN ? track(t, PAN, 9) : 0;
   const camFit = (t, seam) => {
     const full = 1 - clamp(seam / 760), R = camRect(seam), z = zoomAt(t) * lerp(spec.cam?.splitZoom ?? 1.2, 1, full);
@@ -1134,7 +1134,7 @@ export async function boot() {
     }
     ctx.restore();
   }
-  // spec.fx {keys: [[t, {blur, bright, warm, sat, bloom}]]}: a whole-frame lens pass keyed in time (thuan-aime): blur px
+  // spec.fx {keys: [[t, {blur, bright, warm, sat, bloom}]]}: a whole-frame lens pass keyed in time: blur px
   // (a defocus, the blur-in of the open), bright (1 = none), warm (sepia 0-1), sat (1 = none), bloom (0-1: a blurred
   // brighter copy screened on top = glow / overexposed flash). Values ease (smoothstep) between keys, a missing value is
   // neutral, nothing is applied before the first key or after the last. Captions and scenes are in the pass too.

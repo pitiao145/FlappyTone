@@ -130,7 +130,7 @@ const ITEMS = {
     if (it.img) logo(R, ctx, it.img, x + 20, mid - 28, 56, { round: true });
     text(ctx, it.name || '', x + 92, mid - 4, { size: 24, weight: 700, ls: -.4 });
     if (it.handle) text(ctx, it.handle, x + 92, mid + 24, { size: 20, weight: 500, color: C.ink2 });
-    if (it.text) text(ctx, '« ' + it.text + ' »', x + w - 28, midBase(mid, 28), { size: 28, weight: 600, ls: -.4, align: 'right', color: C.ink });
+    if (it.text) text(ctx, '“' + it.text + '”', x + w - 28, midBase(mid, 28), { size: 28, weight: 600, ls: -.4, align: 'right', color: C.ink });
   },
 
   logo(R, ctx, it, e) {

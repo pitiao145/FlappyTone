@@ -7,7 +7,6 @@ import { STORY } from './scenes-story.js';
 import { LIFE } from './scenes-life.js';
 import { META } from './scenes-meta.js';
 import { FACE } from './scenes-faceless.js';
-import { MASTER } from './scenes-master.js';
 import { CRASH } from './scenes-crash.js';
 import { CLEAN } from './scenes-clean.js';
 
@@ -253,9 +252,9 @@ const chat = {
       ctx.beginPath(); ctx.arc(X + 58, hy, 11, 0, TAU); ctx.fillStyle = C.blue; ctx.fill();
       text(ctx, 'Claude', X + 82, midBase(hy, 40), { size: 40, weight: 700, ls: -.5 });
       const pr = press(t, s.newChatAt, .22);
-      chip(ctx, X + Wd - 30, hy, '+ Nouveau chat', { align: 'right', size: 34, h: 70, padX: 26, fill: pr > 0 ? mix('#FCFBF8', '#E6F0FD', pr) : undefined, scale: 1 - .05 * pr, elev: .3 });
+      chip(ctx, X + Wd - 30, hy, '+ New chat', { align: 'right', size: 34, h: 70, padX: 26, fill: pr > 0 ? mix('#FCFBF8', '#E6F0FD', pr) : undefined, scale: 1 - .05 * pr, elev: .3 });
       ctx.fillStyle = C.line; ctx.fillRect(X + 30, Y + 130, Wd - 60, 1.5);
-      // old conversation skeleton, swept away by "Nouveau chat"
+      // old conversation skeleton, swept away by "New chat"
       const old = 1 - S(t - s.newChatAt, 16);
       alpha(ctx, old, () => {
         ctx.translate(0, -40 * (1 - old));
@@ -269,7 +268,7 @@ const chat = {
       const gOut = S(t - s.sendAt + .05, 30), gP = S(t - s.newChatAt - .12, 12) * (1 - gOut);
       if (gP > .002) rise(ctx, Math.min(1, S(t - s.newChatAt - .12, 12)), 30, () => alpha(ctx, 1 - gOut, () => {
         ctx.translate(0, -30 * gOut);
-        text(ctx, s.greeting ?? "Qu'est-ce qu'on crée ?", X + Wd / 2, Y + 420, { size: 54, weight: 700, ls: -1.2, align: 'center' });
+        text(ctx, s.greeting ?? 'What shall we make?', X + Wd / 2, Y + 420, { size: 54, weight: 700, ls: -1.2, align: 'center' });
       }));
       // composer
       const nL = track(t, P.hKeys, 20), ch = 44 + nL * lh + 40, cb = Y + Hd - 34, ct = cb - ch, cx = X + 34, cw = Wd - 68;
@@ -280,7 +279,7 @@ const chat = {
       let n = 0;  // revealed chars
       if (!sent) toks.forEach((k, i) => { const sp = i ? 1 : 0, d = Math.min(.26, Math.max(.08, k.end - k.start)); n += t >= k.start ? sp + Math.round(k.tok.length * clamp((t - k.start) / d)) : 0; });
       const tx = cx + 36, ty0 = ct + 44 + fs * .74;
-      if (n === 0) text(ctx, sent ? 'Répondre…' : s.placeholder ?? 'Décris ta vidéo…', tx, ty0, { size: fs, weight: 500, color: C.ink3 });
+      if (n === 0) text(ctx, sent ? 'Reply…' : s.placeholder ?? 'Describe your video…', tx, ty0, { size: fs, weight: 500, color: C.ink3 });
       let cxr = tx, cyr = ty0;
       lines.forEach((l, i) => {
         const vis_ = clamp(n - P.lineStart[i], 0, l.length); if (vis_ <= 0) return;
@@ -306,7 +305,7 @@ const chat = {
         const wP = S(t - s.workFrom, 13) * (s.result ? 1 - S(t - s.result.at, 18) : 1);
         alpha(ctx, wP, () => {
           ctx.beginPath(); ctx.arc(X + 56, ry, 10, 0, TAU); ctx.fillStyle = C.blue; ctx.fill();
-          text(ctx, s.workText || 'Opus 5.5 crée ta vidéo', X + 80, midBase(ry, 40), { size: 40, weight: 700, color: C.ink2 });
+          text(ctx, s.workText || 'Opus 5.5 is making your video', X + 80, midBase(ry, 40), { size: 40, weight: 700, color: C.ink2 });
           ctx.beginPath(); ctx.roundRect(X + 44, ry + 48, 520, 10, 5); ctx.fillStyle = C.line; ctx.fill();
           const g = E.io(seg(t, s.workFrom + .1, s.workTo));
           if (g > 0) { ctx.beginPath(); ctx.roundRect(X + 44, ry + 48, Math.max(10, 520 * g), 10, 5); ctx.fillStyle = C.blue; ctx.fill(); }
@@ -732,7 +731,7 @@ const sfxtrack = {
 };
 
 // ---- popover: a macOS alert that lands over the camera and follows where the speaker points.
-// {keys: [[t, [x, y]]] (top-left), w: 780, icon: 'claude', title, message: {text, from, to}, buttons: ['Annuler', 'OK'], clickAt}
+// {keys: [[t, [x, y]]] (top-left), w: 780, icon: 'claude', title, message: {text, from, to}, buttons: ['Cancel', 'OK'], clickAt}
 const popover = {
   prep(s, R) {
     if (s._p) return s._p;
@@ -761,7 +760,7 @@ const popover = {
       text(ctx, str, x + w / 2 - full / 2, yy, { size: fs, weight: 500, color: C.ink2 }); cxr = x + w / 2 - full / 2 + measure(ctx, str, fs, 500); cyr = yy;
     });
     if (t < s.message.to + .2 && t > s.message.from - .3) alpha(ctx, .5 + .5 * Math.round((Math.sin(t * 12) + 1) / 2), () => { ctx.fillStyle = C.blue; ctx.fillRect(cxr + 3, cyr - fs * .8, 3.5, fs * .98); });
-    const by = y + h - 44 - 96, bs = s.buttons || ['Annuler', 'OK'], gw = (w - 60 * 2 - 24) / 2, pr = press(t, s.clickAt, .2);
+    const by = y + h - 44 - 96, bs = s.buttons || ['Cancel', 'OK'], gw = (w - 60 * 2 - 24) / 2, pr = press(t, s.clickAt, .2);
     bs.forEach((b, i) => {
       const bx = x + 60 + i * (gw + 24), last = i === bs.length - 1;
       ctx.save(); if (last && pr) { ctx.translate(bx + gw / 2, by + 48); ctx.scale(1 - .05 * pr, 1 - .05 * pr); ctx.translate(-(bx + gw / 2), -(by + 48)); }
@@ -859,7 +858,7 @@ const comment = {
       if (focus > .1 && Math.sin(t * 11) > -.2) { const cx = fx + (str ? measure(ctx, str, 42, 600) + 4 : 0); ctx.fillStyle = C.blue; ctx.fillRect(cx, ay - 30, 3.5, 44); }
       const ready = str.length === (s.typed || '').length && str ? S(t - s.typeTo, 14) : 0, bw = 150, bx = x + w - 40 - bw;
       ctx.beginPath(); ctx.roundRect(bx, ay - 42, bw, 84, 42); ctx.fillStyle = mix('#ECE8DF', C.blue, ready); ctx.fill();
-      text(ctx, s.button || 'Publier', bx + bw / 2, midBase(ay, 34), { size: 34, weight: 700, align: 'center', color: mix(C.ink3, C.white, ready) });
+      text(ctx, s.button || 'Post', bx + bw / 2, midBase(ay, 34), { size: 34, weight: 700, align: 'center', color: mix(C.ink3, C.white, ready) });
       const [px, py] = track(t, [[s.from, [W + 60, y + h + 260]], [s.clickAt - .6, [fx + 200, ay + 10]], [s.typeTo + .1, [bx + bw * .6, ay + 12]]], 9);
       cursor(ctx, px, py, { alpha: S(t - s.from - .15, 10), press: Math.max(press(t, s.clickAt, .2), s.sendAt ? press(t, s.sendAt, .2) : 0) });
     }));
@@ -1101,7 +1100,7 @@ const columns = {
   },
 };
 
-// ---- recap: numbered list on one sheet ("les 9 changements"). {rect: [x, y, w], header: {text, count, at}, rh: 98,
+// ---- recap: numbered list on one sheet ("the 9 changes"). {rect: [x, y, w], header: {text, count, at}, rh: 98,
 // rows: [{title, sub, at}]}. Rows land in a quick cascade; the number sits in a blue disc.
 const recap = {
   draw(R, s, t) {
@@ -1270,7 +1269,7 @@ const overlay = {
     const f = s.fade || 0, a = f ? Math.min(1, (t - s.from) / f, (to - t) / f) : 1;
     const [x, y, w, h] = s.rect || [0, 0, W, H], m = R.media?.(s.media), c = m?.crop;   // crop: only the clip's visible box is stored
     const kx = c ? w / m.w : 0, ky = c ? h / m.h : 0;
-    // zoomIn {scale: 1.5, dur: .3, origin: [x, y]} (Nick Saraev's arrival, 26/11/2026): the clip lands scaled up around origin
+    // zoomIn {scale: 1.5, dur: .3, origin: [x, y]} (a punchy arrival): the clip lands scaled up around origin
     // and settles to 1 with a soft quart-out, no overshoot. Pair it with a hard layout cut + a short fx blur dip.
     const z = s.zoomIn, u = z ? Math.min(1, Math.max(0, (t - s.from) / (z.dur || .3))) : 1;
     const k = u < 1 ? 1 + ((z.scale ?? 1.5) - 1) * Math.pow(1 - u, 4) : 1, [ox, oy] = z?.origin || [W / 2, H / 2];
@@ -1394,7 +1393,7 @@ const mdDiffuse = {
       rise(ctx, S(t - s.from - .1, 11), 50, () => {
         sheet(ctx, x, y, w, 110, 55, { elev: 1.1 });
         const n = Math.round(s.prompt.text.length * clamp((t - s.prompt.from) / (s.prompt.to - s.prompt.from))), str = s.prompt.text.slice(0, Math.max(0, n));
-        text(ctx, str || 'Décris une image…', x + 44, midBase(y + 55, 40), { size: 40, weight: 600, color: str ? C.ink : C.ink3 });
+        text(ctx, str || 'Describe an image…', x + 44, midBase(y + 55, 40), { size: 40, weight: 600, color: str ? C.ink : C.ink3 });
         if (n < s.prompt.text.length && t > s.prompt.from - .2 && Math.sin(t * 11) > -.2) { ctx.fillStyle = C.blue; ctx.fillRect(x + 48 + measure(ctx, str, 40, 600), y + 30, 3.5, 50); }
         const go = S(t - s.prompt.to, 14); ctx.beginPath(); ctx.arc(x + w - 55, y + 55, 36, 0, TAU); ctx.fillStyle = mix(C.dim, C.blue, go); ctx.fill();
         ctx.save(); ctx.strokeStyle = C.white; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + w - 55, y + 72); ctx.lineTo(x + w - 55, y + 38); ctx.moveTo(x + w - 70, y + 52); ctx.lineTo(x + w - 55, y + 38); ctx.lineTo(x + w - 40, y + 52); ctx.stroke(); ctx.restore();
@@ -1836,7 +1835,7 @@ const bill = {
   },
 };
 
-// ---- pin: a project image held by the speaker (thuan-aime: the real Claude logo in his open hand). It follows keyed
+// ---- pin: a project image held by the speaker (e.g. a real logo in the open hand). It follows keyed
 // frame positions, pops in (scale .4 -> 1.08 -> 1 over ~.25 s) and shrinks out. {src, from, to, keys: [[t, [x, y, size], w?]]
 // (frame px of the image centre, size = its width; w = follow sharpness, default 30), glow ('#hex', a soft halo), rot (rad),
 // bob (px of idle float, default 6)}. Pair it with front: true and spec.behindSpans so it sits in the hand, over the body.
@@ -1856,7 +1855,7 @@ const pin = {
   },
 };
 
-export const SCENES = { race, bill, stat, bars, columns, recap, tiles, title, chat, convo, scatter, chip: chipScene, cta, switch: switchScene, tree, snap, xylo, sfxtrack, popover, pause: pauseScene, pipeline, comment, tweet, article, usage, mdGrid, mdIntro, mdRec, mdWave, mdVision, overlay, pin, mdDiffuse, mdCode, mdAssemble, mdCut, mdStills, mdRender, ...STORY, ...LIFE, ...META, ...FACE, ...MASTER, ...CRASH, ...CLEAN };
+export const SCENES = { race, bill, stat, bars, columns, recap, tiles, title, chat, convo, scatter, chip: chipScene, cta, switch: switchScene, tree, snap, xylo, sfxtrack, popover, pause: pauseScene, pipeline, comment, tweet, article, usage, mdGrid, mdIntro, mdRec, mdWave, mdVision, overlay, pin, mdDiffuse, mdCode, mdAssemble, mdCut, mdStills, mdRender, ...STORY, ...LIFE, ...META, ...FACE, ...CRASH, ...CLEAN };
 // A scene with a push (or a board's own `zooms`) draws into a zoom layer, so its slow push-in moves as one image (kit zoomLayer)
 const zoomWrapped = new WeakSet();
 for (const sc of Object.values(SCENES)) if (sc?.draw && !zoomWrapped.has(sc)) {

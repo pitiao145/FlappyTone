@@ -7,10 +7,10 @@ The main session is the supervisor. It runs on the strongest model, plans the be
 | | supervisor (main session) | sub-agent (one per component) |
 |---|---|---|
 | reads | words, transcript, style, the whole spec | only its prompt and the files it names |
-| writes | `source/spec.js` (the only writer), `About.md`, `Roadmap.md` | `source/<name>.html`, `assets/<name>.mov` or `.mp4`, `stills/<name>-*` |
-| runs | `prepare`, `stills`, `render`, `audio`, `final`, the studio | `short.mjs capture` on its own page only |
+| writes | `source/spec.js` (the only writer) | `source/<name>.html`, `assets/<name>.mov` or `.mp4`, `stills/<name>-*` |
+| runs | `prepare`, `stills`, `render`, `audio`, `final` | `short.mjs capture` on its own page only |
 
-A sub-agent never edits `spec.js`, `style.json`, the engine or another component's files, and never runs `prepare`, `render`, `audio` or `final`. A sub-agent cannot launch its own sub-agents: an agent that edits a whole short (`video-editing-agent`) builds its components itself, one after the other, with this same template.
+A sub-agent never edits `spec.js`, `style.json`, the engine or another component's files, and never runs `prepare`, `render`, `audio` or `final`. A sub-agent cannot launch its own sub-agents: an agent that edits a whole short builds its components itself, one after the other, with this same template.
 
 ## What is a component
 
@@ -22,7 +22,7 @@ Anything the scene library cannot draw well, written as an HTML page and turned 
 - a fun illustration that acts: a mascot, an object or a character that does something, with a new action every 2 to 3 s;
 - a chart or a diagram, drawn and animated in code (a curve that draws, bars that fill), never a still.
 
-A component never pastes a screenshot or a generated image as the beat (the creator 2026-10-21: source code = motion design, never an image). A screenshot is a reference to rebuild in HTML; a generated illustration is a layer that moves and acts inside the page.
+A component never pastes a screenshot or a generated image as the beat. A screenshot is a reference to rebuild in HTML; a generated illustration is a layer that moves and acts inside the page.
 
 The engine-native beats (cards, tiles, counters, `term`, texts, `board`) stay with the supervisor: writing them in `spec.js` is faster than a round trip.
 
@@ -35,10 +35,10 @@ The engine-native beats (cards, tiles, counters, `term`, texts, `board`) stay wi
    - its size: `1080x1920 --alpha` for an `overlay` over the camera, the card's own size for an actor on the paper;
    - the spoken words over it with their τ (short time of the word minus the component's short start);
    - the assets it needs (logos in `assets/logos/`, the avatar, a reference image of a real UI to rebuild: never an image to paste).
-3. Launch one sub-agent per component in ONE message: several Agent calls, each in the background, general-purpose type. Every sub-agent runs on Sonnet: `model: "sonnet"` (the creator 2026-11-19: « oui on utilise Sonnet »; this file is the one home of that rule, the supervisor stays on the strongest model). Up to about 6 at a time; past that, give one agent 2 small components.
+3. Launch one sub-agent per component in ONE message: several Agent calls, each in the background, general-purpose type. Every sub-agent runs on Sonnet: `model: "sonnet"` (the supervisor stays on the strongest model). Up to about 6 at a time; past that, give one agent 2 small components.
 4. While they work, write the engine-native beats, run `prepare`, then stills on those beats.
 5. When a report lands, wire the clip in:
-   - add `media: { <id>: { src: 'assets/<name>.mov', width: 1080, alpha: true } }` plus an `overlay` scene, or an actor with `media` for a card; Never two full-frame overlays on the same frame (the shadow blink, the creator 23/11/2026: at a cut both pieces drew the frame and every soft shadow doubled): the engine's `linkScenes` stops an overlay where the next one starts, and `node .agents/skills/short-editing/engine/tools/overlap-check.mjs <project>` must print `0 double-drawn` before every render;
+   - add `media: { <id>: { src: 'assets/<name>.mov', width: 1080, alpha: true } }` plus an `overlay` scene, or an actor with `media` for a card; Never two full-frame overlays on the same frame (the shadow blink: at a cut both pieces drew the frame and every soft shadow doubled): the engine's `linkScenes` stops an overlay where the next one starts, and `node <skill>/engine/tools/overlap-check.mjs <project>` must print `0 double-drawn` before every render;
    - turn each reported event τ into `sfx.extra` (short time = component start + τ, then back to source time through `words.md`);
    - rerun `prepare` (the media cache follows the file, so a recaptured clip is picked up), then stills on that beat.
 6. To fix a component, send a message to the same agent (it keeps its context and its page). Never start a new agent for a fix.
@@ -46,7 +46,7 @@ The engine-native beats (cards, tiles, counters, `term`, texts, `board`) stay wi
 
 ## Prompt template (one per component)
 
-Before launching, copy `references/component-rules.md` to `<project>/files/beats/RULES.md`, fill it (paths, style, stage, real data, assets) and write `files/beats/<id>.txt` for each beat (timings, `τ=word`). The shared rules live there once; each prompt only holds its beat. The agent sees nothing of the conversation: absolute paths, real values.
+Before launching, write `<project>/files/beats/RULES.md` once (the page contract of SKILL step 3b, the style's colors and fonts, the stage zone, real data, asset paths) and write `files/beats/<id>.txt` for each beat (timings, `τ=word`). The shared rules live there once; each prompt only holds its beat. The agent sees nothing of the conversation: absolute paths, real values.
 
 ```text
 You build ONE motion component of the short <slug>. First read, fully, <absolute project path>/files/beats/RULES.md (all rules apply, it points you to the style) and your timing file files/beats/<id>.txt. Your id: `<id>` (source/<id>.html -> assets/<id>.mov). Capture LOCK number: <n>. Duration: <dur> s.
