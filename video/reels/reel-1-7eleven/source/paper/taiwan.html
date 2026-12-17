@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: 'Hanken Grotesk', sans-serif; color: #241d15; }
+  .abs { position: absolute; }
+  #head { left: 0; width: 1080px; top: 130px; text-align: center; font-family: 'Fraunces'; font-weight: 600; font-size: 80px; }
+  #word { left: 60px; top: 400px; width: 680px; height: 300px; }
+  .part { position: absolute; top: 60px; font-family: 'Fraunces'; font-weight: 600; font-size: 250px; line-height: 1; }
+  #curve { position: absolute; left: 190px; top: -20px; }
+  .pill { padding: 6px 28px; border-radius: 999px; font-size: 50px; font-weight: 800; color: #fffaf0; white-space: nowrap; }
+  #tTone { left: 170px; top: 290px; background: #1c7a63; }
+  #tVowel { left: 175px; top: 760px; background: #c98a3c; }
+  #rest { left: 0; width: 760px; top: 880px; text-align: center; font-size: 50px; font-weight: 700; color: #8a8070; }
+  #ear { left: 770px; top: 410px; width: 260px; }
+  .fly { position: absolute; }
+</style></head>
+<body>
+  <div id="head" class="abs">In Taiwan, people hear</div>
+  <div id="word" class="abs">
+    <svg id="curve" width="260" height="120" viewBox="0 0 260 120"><path id="cp" d="M 20 100 C 100 100, 170 80, 240 18" fill="none" stroke="#241d15" stroke-width="18" stroke-linecap="round"/></svg>
+    <div id="pL" class="part" style="left:110px">l</div>
+    <div id="pI" class="part" style="left:205px">ı</div>
+    <div id="pN" class="part" style="left:300px">ng</div>
+  </div>
+  <div id="tTone" class="abs pill">tone ✓</div>
+  <div id="tVowel" class="abs pill">vowel ✓</div>
+  <div id="rest" class="abs">the rest: auto-corrected</div>
+  <img id="ear" class="abs" src="../assets/icons/ear.png">
+  <svg id="fC" class="fly" width="220" height="100" viewBox="0 0 260 120"><path d="M 20 100 C 100 100, 170 80, 240 18" fill="none" stroke="#1c7a63" stroke-width="22" stroke-linecap="round"/></svg>
+  <div id="fI" class="fly" style="font-family:'Fraunces';font-weight:600;font-size:200px;color:#c98a3c;line-height:1">ı</div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "The thing is" (short 34.35). Words: Taiwan .88 · people 1.44 · tones 2.75 · vowels 3.29 ·
+// understand 3.92 · auto-correct 5.88 · filter 6.72 · rest 7.48
+const T = { people: 1.44, tones: 2.75, vowels: 3.29, auto: 5.88, filter: 6.72, end: 7.71 };
+window.setT = t => {
+  $('head').style.opacity = ease(ramp(t, 0, .35));
+  pop($('word'), t, .5, .4, .7);
+  pop($('ear'), t, T.people, .35, .5);
+  // tone: the curve turns green and grows
+  const tg = ramp(t, T.tones - .05, .3);
+  $('cp').setAttribute('stroke', tg > 0 ? '#1c7a63' : '#241d15');
+  $('curve').style.transform = `scale(${1 + .2 * Math.sin(Math.PI * tg)})`;
+  pop($('tTone'), t, T.tones, .3, .5);
+  // vowel: the i turns orange
+  const vg = ramp(t, T.vowels - .05, .3);
+  $('pI').style.color = vg > 0 ? '#c98a3c' : '#241d15';
+  $('pI').style.transform = `scale(${1 + .2 * Math.sin(Math.PI * vg)})`;
+  pop($('tVowel'), t, T.vowels, .3, .5);
+  // the rest fades out: auto-corrected
+  const a = ease(ramp(t, T.auto, .5));
+  for (const id of ['pL', 'pN']) { $(id).style.opacity = 1 - .75 * a; $(id).style.filter = `blur(${5 * a}px)`; }
+  $('rest').style.opacity = a;
+  // tone + vowel fly into the ear, which nods
+  const f = ease(ramp(t, T.filter, .6));
+  const go = (el, x0, y0) => { el.style.opacity = f > 0 && f < 1 ? 1 : 0; el.style.left = `${x0 + (850 - x0) * f}px`; el.style.top = `${y0 + (520 - y0) * f - 120 * Math.sin(Math.PI * f)}px`; el.style.transform = `scale(${1 - .4 * f})`; };
+  go($('fC'), 330, 420); go($('fI'), 300, 560);
+  const nod = Math.sin(Math.PI * ramp(t, T.filter + .55, .35));
+  $('ear').style.transform = `scale(${(t > T.people ? 1 : 0) * (1 + .12 * nod)})`;
+};
+window.setT(0);
+</script>
+</body></html>

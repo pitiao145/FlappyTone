@@ -95,3 +95,11 @@ backups/
 # Brief 54's phone screenshots and contact sheet (npm run shots).
 shots-out/
 lp-media-out/
+
+# Reel edits (reel-editing skill): only source/ (spec + components) and the studio style are committed
+video/reels/*/assets/
+video/reels/*/frames/
+video/reels/*/output/
+video/reels/*/stills/
+video/reels/*/files/
+video/reels/*/.cache/

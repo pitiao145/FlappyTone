@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "name": "FlappyTone",
+  "creator": { "name": "Pierre", "lang": "en", "niche": "Mandarin tones for learners, founder of FlappyTone, lives in Taiwan" },
+  "colors": { "paper": "#f7f1e3", "ink": "#241d15", "accent": "#1c7a63", "pop": "#c98a3c" },
+  "font": { "family": "Hanken Grotesk" },
+  "display": { "font": "Fraunces", "weight": 600, "text": "Hanken Grotesk", "title": "ink2", "flat": true },
+  "paper": { "grain": 0.8 },
+  "captions": { "style": "band", "font": "Hanken Grotesk", "weight": 800, "size": 64, "maxWords": 3, "upper": false,
+    "bg": "#241d15", "color": "#f7f1e3", "hi": "#7fd1b9", "radius": 0.2, "shadow": true, "straddle": true },
+  "layout": { "frame": { "bleed": true, "r": 0 }, "seam": 1160 },
+  "pace": { "speed": 1.15, "tighten": { "sentence": 0.08, "comma": 0.05, "word": 0.03, "lead": 0.03, "tail": 0.8 } },
+  "music": { "mute": true },
+  "mix": { "sfx": -28.5 },
+  "sfx": { "accents": 0 },
+  "notes": [
+    "Hanzi always Traditional. Tone names in copy: first tone ... fourth tone, never T3.",
+    "Never say Pip or name Jane on screen. CTA keyword: TONES.",
+    "Pinyin with tone marks on boards (líng, yī); draw tone shapes, not numbers."
+  ]
+}

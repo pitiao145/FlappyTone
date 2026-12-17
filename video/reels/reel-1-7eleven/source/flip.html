@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: 'Figtree', sans-serif; color: #1d3a17; }
+  .abs { position: absolute; }
+  #h1, #h2 { left: 0; width: 1080px; text-align: center; font-family: 'Lilita One'; font-size: 96px; line-height: 1; }
+  #h1 { top: 110px; } #h2 { top: 215px; }
+  #h2 em { font-style: normal; color: #3a8f30; }
+  #stage { left: 270px; top: 350px; width: 540px; height: 720px; perspective: 1600px; }
+  .face { position: absolute; inset: 0; border-radius: 34px; background: #fff; backface-visibility: hidden; box-sizing: border-box;
+    border: 5px solid #1d3a17; box-shadow: 8px 8px 0 #1d3a17; text-align: center; }
+  .face .hz { position: absolute; left: 0; width: 530px; top: 30px; font-size: 170px; font-weight: 700; line-height: 1; }
+  .face .py { position: absolute; left: 0; width: 530px; top: 218px; font-size: 96px; font-weight: 800; line-height: 1; }
+  .face .en { position: absolute; left: 0; width: 530px; top: 330px; font-size: 56px; font-weight: 700; color: #3d5a36; }
+  .face .ch { left: 50px; top: 430px; }
+  #card { position: absolute; inset: 0; transform-style: preserve-3d; }
+  #back { transform: rotateY(180deg); }
+</style></head>
+<body>
+  <div id="h1" class="abs">Wrong tone</div>
+  <div id="h2" class="abs">= <em>different</em> word.</div>
+  <div id="stage" class="abs"><div id="card">
+    <div id="front" class="face"><div class="hz">買</div><div class="py" style="color:#3a8f30">mǎi</div><div class="en">to buy</div><div id="chF" class="abs ch"></div></div>
+    <div id="back" class="face"><div class="hz">賣</div><div class="py" style="color:#c98a3c">mài</div><div class="en">to sell</div><div id="chB" class="abs ch"></div></div>
+  </div></div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "Get the tone wrong" (short 55.25). Words: tone .44 · wrong .72 · different 1.48 · word 1.97
+// 買 mǎi (buy, third tone) and 賣 mài (sell, fourth tone): one tone apart, Traditional characters
+const T = { wrong: .72, flip: 1.15, different: 1.48 };
+const F = chart($('chF'), { w: 430, h: 230, tone: 3 }), B = chart($('chB'), { w: 430, h: 230, tone: 4 });
+F.trail('real', t => smooth(TONES[3])(t) + .1 * Math.sin(t * 8));
+B.trail('real', t => smooth(TONES[4])(t) - .1 * Math.sin(t * 6), SKY.orange);
+window.setT = t => {
+  $('h1').style.opacity = ease(ramp(t, 0, .25));
+  pop($('stage'), t, 0, .3, .8);
+  F.draw('real', ease(ramp(t, .05, .75)));
+  B.draw('real', ease(ramp(t, T.flip + .35, .45)));
+  const f = ease(ramp(t, T.flip, .4));
+  $('card').style.transform = `translateX(${shake(t, T.wrong, .35, 10)}px) rotateY(${180 * f}deg) scale(${1 + .08 * Math.sin(Math.PI * f)})`;
+  pop($('h2'), t, T.different - .05, .3, .6);
+};
+window.setT(0);
+</script>
+</body></html>

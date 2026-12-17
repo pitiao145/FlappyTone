@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden}
+.abs{position:absolute}
+/* the game's stepped sky (src/ui/landing/sky.css .lp-sky), hard bands, no blend */
+#sky{left:0;top:0;width:1080px;height:1920px;background:linear-gradient(to bottom,#86d0f2 0 210px,#9ad9f6 210px 420px,#aee2f8 420px 630px,#c3ebfa 630px 840px,#d7f2fb 840px)}
+.cl{position:absolute;background:#fff;height:30px;box-shadow:0 7px 0 #d8eef9}
+#skyline{left:0;top:1000px;width:1080px;height:120px}
+#grass{left:0;top:1112px;width:1080px;height:808px;background:#2b6e2a}
+#rim{left:0;top:1112px;width:1080px;height:22px;background:#7cc23a;border-top:8px solid #a5de52}
+</style></head><body>
+<div id="sky" class="abs"></div>
+<!-- pixel clouds: stacked 30 px rows -->
+<div class="cl" style="left:110px;top:150px;width:90px"></div><div class="cl" style="left:80px;top:180px;width:180px"></div>
+<div class="cl" style="left:830px;top:80px;width:120px"></div><div class="cl" style="left:790px;top:110px;width:210px"></div><div class="cl" style="left:810px;top:140px;width:150px"></div>
+<div class="cl" style="left:560px;top:700px;width:80px;opacity:.85"></div><div class="cl" style="left:530px;top:730px;width:150px;opacity:.85"></div>
+<div class="cl" style="left:30px;top:880px;width:110px;opacity:.8"></div>
+<svg id="skyline" class="abs" viewBox="0 0 1080 120" preserveAspectRatio="none"><path fill="#a6d8e8" d="M0 120V70h60V50h40v20h50V40h30v30h70V60h40v10h60V30h18V12h8V0h6v12h8v18h18v40h80V55h50v15h60V45h40v25h70V60h50v10h80V50h30v20h90V65h70v55z"/><path fill="#86c4da" d="M0 120V95h90V82h60v13h120V88h70v7h140V80h50v15h160V85h80v10h150V90h160v30z"/></svg>
+<div id="grass" class="abs"></div><div id="rim" class="abs"></div>
+<script>window.setT=()=>{};</script>
+</body></html>

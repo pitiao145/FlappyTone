@@ -1,0 +1,80 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;700;800&family=Lilita+One&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: 'Figtree', sans-serif; color: #1d3a17; }
+  .abs { position: absolute; }
+  #head { left: 0; width: 1080px; top: 150px; text-align: center; font-family: 'Lilita One'; font-weight: 400; font-size: 84px; }
+  .card { top: 290px; width: 470px; height: 760px; border-radius: 40px; background: #ffffff;
+    box-shadow: 8px 8px 0 #1d3a17; outline: 5px solid #1d3a17; }
+  .num { left: 0; width: 470px; top: 40px; text-align: center; font-family: 'Lilita One'; font-weight: 400; font-size: 150px; line-height: 1; }
+  .han { left: 0; width: 470px; top: 210px; text-align: center; font-size: 64px; font-weight: 600; color: #3d5a36; }
+  .py  { left: 0; width: 470px; top: 300px; text-align: center; font-size: 96px; font-weight: 800; }
+  .tag { left: 0; width: 470px; top: 690px; text-align: center; font-size: 40px; font-weight: 700; }
+  svg { position: absolute; left: 35px; top: 420px; }
+  #stamp { left: 0; width: 1080px; top: 990px; text-align: center; }
+  #stamp span { display: inline-block; background: #c98a3c; color: #ffffff; font-weight: 800; font-size: 76px;
+    padding: 10px 34px; border-radius: 18px; transform: rotate(-3deg); }
+</style></head>
+<body>
+  <div id="head" class="abs">Why 312?</div>
+
+  <div id="cL" class="abs card" style="left:55px">
+    <div class="abs num">0</div><div class="abs han">零</div><div id="pyL" class="abs py">líng</div>
+    <svg width="400" height="250" viewBox="0 0 400 250">
+      <g stroke="#cfe9f5" stroke-width="2"><line x1="0" y1="25" x2="400" y2="25"/><line x1="0" y1="75" x2="400" y2="75"/><line x1="0" y1="125" x2="400" y2="125"/><line x1="0" y1="175" x2="400" y2="175"/><line x1="0" y1="225" x2="400" y2="225"/></g>
+      <path id="rise" d="M 30 150 C 140 150, 250 110, 370 30" fill="none" stroke="#3a8f30" stroke-width="22" stroke-linecap="round"/>
+      <path id="mine" d="M 30 40 L 370 40" fill="none" stroke="#c98a3c" stroke-width="18" stroke-linecap="round" stroke-dasharray="1 0"/>
+    </svg>
+    <div id="tagL" class="abs tag" style="color:#3a8f30">rises ↗</div>
+  </div>
+
+  <div id="cR" class="abs card" style="left:555px">
+    <div class="abs num">1</div><div class="abs han">一</div><div id="pyR" class="abs py">yī</div>
+    <svg width="400" height="250" viewBox="0 0 400 250">
+      <g stroke="#cfe9f5" stroke-width="2"><line x1="0" y1="25" x2="400" y2="25"/><line x1="0" y1="75" x2="400" y2="75"/><line x1="0" y1="125" x2="400" y2="125"/><line x1="0" y1="175" x2="400" y2="175"/><line x1="0" y1="225" x2="400" y2="225"/></g>
+      <path id="flat" d="M 30 40 L 370 40" fill="none" stroke="#1d3a17" stroke-width="22" stroke-linecap="round"/>
+    </svg>
+    <div id="tagR" class="abs tag">high &amp; flat →</div>
+  </div>
+
+  <div id="stamp" class="abs"><span>flat līng = yī = 1</span></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
+const spring = x => { x = clamp(x); return 1 - Math.pow(1 - x, 3) * Math.cos(x * 2.2) ; };
+const len = {};
+['rise', 'mine', 'flat'].forEach(id => { len[id] = $(id).getTotalLength(); $(id).style.strokeDasharray = len[id]; });
+function draw(id, a, b, t) { const p = ease((t - a) / (b - a)); $(id).style.strokeDashoffset = len[id] * (1 - p); $(id).style.opacity = p > 0 ? 1 : 0; }
+function enter(el, at, t, dy = 60) { const p = ease((t - at) / .35); el.style.opacity = p; el.style.transform = `translateY(${(1 - p) * dy}px) scale(${.96 + .04 * p})`; }
+// τ of each word = its SHORT time in files/words.md minus the scene start ("Turns", 21.94). Re-read them after every
+// prepare that changes the cut, then recapture (short.mjs capture ... --dur T.end).
+const T = { zero: 2.99, ling: 3.90, rises: 4.64, one: 5.39, yi: 5.86, high: 6.85, flat: 7.41, said: 7.57, high2: 10.02, flat2: 10.58, so: 10.67, understood: 11.32, one2: 12.22, end: 12.8 };
+window.setT = t => {
+  const ans = t >= T.so;
+  $('head').textContent = ans ? 'Flat līng → they heard yī' : 'Why 312?';
+  $('head').style.opacity = ans ? ease((t - T.so) / .35) : ease(t / .35);
+  enter($('cL'), T.zero - .05, t); enter($('cR'), T.one - .05, t);
+  $('pyL').style.color = t > T.ling ? '#3a8f30' : '#1d3a17';
+  $('pyR').style.color = t > T.yi ? '#1d3a17' : '#3d5a36';
+  draw('rise', T.rises - .05, T.rises + .65, t);
+  $('tagL').style.opacity = ease((t - T.rises - .2) / .3);
+  draw('flat', T.high, T.flat + .1, t);
+  $('tagR').style.opacity = ease((t - T.high - .3) / .3);
+  // "I said my zero as líng, so high and flat": my attempt, flat, over the rising shape
+  draw('mine', T.high2 - .05, T.flat2 + .1, t);
+  const mine = t > T.high2 - .05;
+  $('tagL').textContent = mine ? 'mine: flat ✗' : 'rises ↗'; $('tagL').style.color = mine ? '#c98a3c' : '#3a8f30';
+  $('pyL').textContent = mine ? 'līng' : 'líng'; if (mine) $('pyL').style.color = '#c98a3c';
+  if (mine) $('rise').style.opacity = .35;
+  // "they understood it as one": the right card lights up, stamp
+  const lit = ease((t - T.so) / .4);
+  $('cR').style.boxShadow = `8px 8px 0 #1d3a17, 0 0 0 ${10 * lit}px rgba(201,138,60,${.9 * lit})`;
+  const s = clamp((t - T.understood) / .3); $('stamp').style.opacity = s;
+  $('stamp').style.transform = `scale(${1.3 - .3 * ease(s)})`;
+};
+window.setT(0);
+</script>
+</body></html>

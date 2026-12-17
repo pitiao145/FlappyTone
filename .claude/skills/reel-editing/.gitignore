@@ -1,0 +1,4 @@
+engine/node_modules/
+.runtime/
+assets/music/*.mp3
+assets/icons/*.png

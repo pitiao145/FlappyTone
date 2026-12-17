@@ -1,0 +1,116 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: 'Figtree', sans-serif; color: #1d3a17; }
+  .abs { position: absolute; }
+  /* the phone: 480 x 900, shrinks to the top-left corner in act 2 */
+  #phone { left: 300px; top: 140px; width: 480px; height: 900px; border-radius: 64px; background: #1d3a17; transform-origin: 0 0; }
+  #screen { left: 18px; top: 18px; width: 444px; height: 864px; border-radius: 48px; background: #ffffff; overflow: hidden; }
+  #scrHead { left: 0; width: 444px; top: 54px; text-align: center; font-size: 40px; font-weight: 800; }
+  #pk { left: 162px; top: 118px; width: 120px; }
+  #ask { left: 30px; width: 384px; top: 256px; text-align: center; font-size: 32px; font-weight: 700; color: #3d5a36; line-height: 1.2; }
+  .dg { top: 352px; width: 112px; height: 136px; border-radius: 22px; border: 5px solid #cfe9f5; box-sizing: border-box;
+    text-align: center; line-height: 126px; font-family: 'Lilita One'; font-weight: 400; font-size: 96px; background: #fff; }
+  .key { width: 104px; height: 74px; border-radius: 37px; background: #d7f2fb; text-align: center; line-height: 74px; font-size: 40px; font-weight: 700; }
+  #bubble { left: 330px; top: 170px; width: 710px; height: 400px; border-radius: 48px; background: #ffffff;
+    box-shadow: 8px 8px 0 #1d3a17; outline: 5px solid #1d3a17; transform-origin: 30% 100%; }
+  #bubble:after { content: ''; position: absolute; left: 150px; bottom: -46px; border: 26px solid transparent; border-top: 30px solid #ffffff; border-left: 30px solid #ffffff; }
+  #me { left: 0; width: 710px; top: 34px; text-align: center; font-size: 44px; font-weight: 700; color: #3d5a36; }
+  .syl { top: 120px; width: 236px; text-align: center; }
+  .syl b { display: block; font-size: 120px; font-weight: 800; line-height: 1; }
+  .syl i { display: block; font-style: normal; font-size: 64px; font-weight: 600; color: #3d5a36; margin-top: 18px; }
+  #slip { left: 330px; top: 160px; width: 700px; height: 420px; border-radius: 16px; background: #fff;
+    box-shadow: 8px 8px 0 #1d3a17; outline: 5px solid #1d3a17; transform: rotate(2deg); }
+  #slipHead { left: 0; width: 700px; top: 40px; text-align: center; font-size: 46px; font-weight: 700; color: #3d5a36; }
+  .hd { top: 120px; width: 160px; text-align: center; font-family: 'Lilita One'; font-weight: 600; font-size: 220px; line-height: 1; }
+  #ring { left: 245px; top: 112px; width: 210px; height: 250px; border-radius: 50%; border: 10px solid #c98a3c; box-sizing: border-box; }
+  #pos { left: 140px; top: 730px; width: 800px; height: 330px; border-radius: 36px; background: #1d3a17; color: #f7f1e3; box-shadow: 8px 8px 0 #2b6e2a; }
+  #posA { left: 0; width: 800px; top: 120px; text-align: center; font-size: 66px; font-weight: 700; }
+  #posB { left: 0; width: 800px; top: 70px; text-align: center; }
+  #posB img { width: 130px; vertical-align: middle; }
+  #posB span { font-size: 88px; font-weight: 800; color: #e9a85a; vertical-align: middle; margin-left: 24px; }
+</style></head>
+<body>
+  <div id="phone" class="abs"><div id="screen" class="abs">
+    <div id="scrHead" class="abs">Package pickup</div>
+    <img id="pk" class="abs" src="../assets/icons/package.png">
+    <div id="ask" class="abs">Last 3 digits of<br>your phone number</div>
+    <div id="d0" class="abs dg" style="left:42px"></div><div id="d1" class="abs dg" style="left:166px"></div><div id="d2" class="abs dg" style="left:290px"></div>
+    <div id="keys"></div>
+  </div></div>
+
+  <div id="bubble" class="abs">
+    <div id="me" class="abs">Me, confident:</div>
+    <div id="s0" class="abs syl" style="left:0"><b>sān</b><i>三</i></div>
+    <div id="s1" class="abs syl" style="left:237px"><b>līng</b><i>零</i></div>
+    <div id="s2" class="abs syl" style="left:474px"><b>èr</b><i>二</i></div>
+  </div>
+
+  <div id="slip" class="abs">
+    <div id="slipHead" class="abs">The clerk writes:</div>
+    <div id="h0" class="abs hd" style="left:110px">3</div><div id="h1" class="abs hd" style="left:270px">1</div><div id="h2" class="abs hd" style="left:430px">2</div>
+    <div id="ring" class="abs"></div>
+  </div>
+
+  <div id="pos" class="abs">
+    <div id="posA" class="abs">Searching 312<span id="dots"></span></div>
+    <img id="bird" class="abs" src="../assets/bird/Bird-hor-no-halo.png" style="left:590px;top:-178px;width:230px;height:230px;transform:scaleX(-1)">
+    <div id="q" class="abs" style="left:560px;top:-230px;font-family:'Lilita One';font-size:90px;color:#c98a3c;-webkit-text-stroke:4px #1d3a17;opacity:0">?</div>
+    <div id="posB" class="abs"><img src="../assets/icons/cross.png"><span>No package</span></div>
+  </div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "To get the package" (short 7.91). Words: digits 2.39 · phone 3.05 · is 302 4.63 ·
+// So I went 5.83 · confident 7.07 · sān 7.97 · līng 8.44 · èr 8.96 · So the clerk 9.28 · writes 10.15 · down 10.54 ·
+// number 10.89 · check 11.60 · no package 13.14
+const T = { digits: 2.39, k3: 4.75, k0: 5.05, k2: 5.38, went: 5.83, conf: 7.07, san: 7.97, ling: 8.44, er: 8.96,
+  clerk: 9.28, w3: 10.15, w1: 10.45, w2: 10.75, number: 10.89, check: 11.60, no: 13.14 };
+const keys = ['1','2','3','4','5','6','7','8','9','','0',''];
+$('keys').innerHTML = keys.map((k, i) => k ? `<div id="k${k}" class="abs key" style="left:${42 + (i % 3) * 126}px;top:${530 + Math.floor(i / 3) * 84}px">${k}</div>` : '').join('');
+const typed = [['3', T.k3], ['0', T.k0], ['2', T.k2]];
+window.setT = t => {
+  // act 1: the phone slides up, the boxes call for the digits, 3-0-2 typed
+  const shrink = ease(ramp(t, T.went, .5));
+  const up = ease(ramp(t, 0, .45));
+  $('phone').style.transform = `translate(${-260 * shrink}px, ${(1 - up) * 300 + 20 * shrink}px) scale(${1 - .4 * shrink})`;
+  $('phone').style.opacity = up;
+  const call = t > T.digits && t < T.k3 ? .5 + .5 * Math.sin((t - T.digits) * 8) : 0;
+  typed.forEach(([k, at], i) => {
+    const on = t >= at, press = ramp(t, at, .22);
+    $('k' + k).style.background = press > 0 && press < 1 ? '#3a8f30' : '#d7f2fb';
+    $('k' + k).style.color = press > 0 && press < 1 ? '#ffffff' : '#1d3a17';
+    const d = $('d' + i); d.textContent = on ? k : '';
+    d.style.borderColor = t > T.k2 + .25 ? '#3a8f30' : on ? '#1d3a17' : `rgba(28,122,99,${.25 + .75 * call})`;
+    d.style.color = t > T.k2 + .25 ? '#3a8f30' : '#1d3a17';
+    d.style.transform = `scale(${1 + .15 * Math.sin(Math.PI * ramp(t, at, .25))})`;
+  });
+  // act 2: me, confident: sān līng èr
+  const bubOut = ease(ramp(t, T.clerk, .3));
+  pop($('bubble'), t, T.went + .2, .4, .5);
+  if (bubOut > 0) { $('bubble').style.opacity = 1 - bubOut; $('bubble').style.transform = `translateY(${-40 * bubOut}px) scale(${1 - .1 * bubOut})`; }
+  $('me').style.opacity = ease(ramp(t, T.conf - .3, .3));
+  [['s0', T.san], ['s1', T.ling], ['s2', T.er]].forEach(([id, at]) => pop($(id), t, at - .05, .3, .4));
+  // act 3: the clerk writes 3-1-2, the 1 gets a ring, the system finds nothing
+  pop($('slip'), t, T.clerk + .2, .4, .7, 'rotate(2deg)');
+  [['h0', T.w3], ['h1', T.w1], ['h2', T.w2]].forEach(([id, at]) => {
+    const p = ease(ramp(t, at, .25)); $(id).style.opacity = p; $(id).style.clipPath = `inset(0 ${100 - 100 * p}% 0 0)`;
+  });
+  $('h1').style.color = t > T.number ? '#c98a3c' : '#1d3a17';
+  const r = ease(ramp(t, T.number, .35)); $('ring').style.opacity = r; $('ring').style.transform = `scale(${1.4 - .4 * r}) rotate(-8deg)`;
+  // the phone's 0 answers the slip's 1
+  $('d1').style.background = t > T.number ? `rgba(201,138,60,${.25 * r})` : '#fff';
+  pop($('pos'), t, T.check - .1, .35, .8);
+  const found = t >= T.no;
+  $('posA').style.display = found ? 'none' : 'block'; $('posB').style.display = found ? 'block' : 'none';
+  $('dots').textContent = '.'.repeat(1 + Math.floor(Math.max(0, t - T.check) * 4) % 3);
+  const hop = Math.sin(Math.PI * ramp(t, T.no, .45));
+  $('bird').src = found ? '../assets/bird/Bird-down-no-halo.png' : '../assets/bird/Bird-hor-no-halo.png';
+  $('bird').style.transform = `translateY(${-70 * hop}px) scaleX(-1)`;
+  pop($('q'), t, T.no + .25, .3, .3);
+  if (found) $('pos').style.transform = `translateX(${shake(t, T.no, .5, 22)}px)`;
+  $('pos').style.boxShadow = found ? `0 0 0 ${10 * (1 - ramp(t, T.no, .6))}px rgba(201,138,60,.8)` : 'none';
+};
+window.setT(0);
+</script>
+</body></html>
