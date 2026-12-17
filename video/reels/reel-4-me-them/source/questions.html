@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  #bird { left: 330px; top: 560px; width: 420px; height: 420px; }
+  .q { position: absolute; width: 130px; height: 130px; }
+  #bub { left: 60px; top: 150px; width: 960px; --tail: 470px; font-size: 84px; min-height: 230px; }
+  #tag { top: 440px; }
+  #tag span { font-size: 70px; }
+</style></head>
+<body class="split">
+  <div id="qs"></div>
+  <img id="bird" class="abs" src="../assets/bird/Bird-hor-no-halo.png">
+  <div id="bub" class="bubble"><div id="words"></div></div>
+  <div id="tag" class="abs stamp"><span>in English</span></div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "I" (short 23.71, source 129.05). so .59 · many .80 · questions 1.08 · what's 2.80 · wrong 3.08 · knee 3.57 · start 4.24 · speaking 4.51 · English 5.35 (end 5.48)
+const T = { so: .59, q: 1.08, what: 2.80, knee: 3.57, speaking: 4.51 };
+const spots = [[110, 560, -12], [860, 600, 10], [190, 830, 8], [790, 860, -10], [60, 700, 14], [920, 760, -6], [250, 470, -4], [700, 470, 12]];
+const qs = spots.map(([x, y]) => { const i = document.createElement('img'); i.className = 'q'; i.src = '../assets/icons/question.png'; i.style.left = x + 'px'; i.style.top = y + 'px'; $('qs').appendChild(i); return i; });
+const W = ["What's", 'wrong', 'with', 'my', 'knee?'];
+window.setT = t => {
+  // question marks pile up on "so many questions"
+  qs.forEach((q, i) => pop(q, t, T.so + i * .1, .3, .3, `rotate(${spots[i][2]}deg)`));
+  const lean = Math.sin(Math.PI * ramp(t, T.q, .4));
+  $('bird').src = lean > .2 ? BIRD.up : BIRD.hor; $('bird').style.transform = `translateY(${-50 * lean}px)`;
+  // the question, typed on the words, then said in English
+  pop($('bub'), t, T.what - .15, .3, .7);
+  typed($('words'), W, t, T.what, T.knee);
+  pop($('tag'), t, T.speaking, .3, 1.7, 'rotate(-4deg)');
+};
+window.setT(0);
+</script>
+</body></html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  #box { left: 70px; top: 1180px; width: 940px; height: 470px; }
+  #q { left: 0; width: 940px; top: 40px; text-align: center; font-family: 'Lilita One'; font-size: 92px; line-height: 1; }
+  .btn { position: absolute; top: 190px; height: 170px; border: 5px solid #1d3a17; border-radius: 30px; box-shadow: 8px 8px 0 #1d3a17;
+    font-family: 'Lilita One'; font-size: 112px; color: #fff; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+  #me { left: 50px; width: 360px; background: #3a8f30; }
+  #or { left: 410px; width: 120px; top: 240px; text-align: center; font-family: 'Lilita One'; font-size: 60px; }
+  #them { left: 530px; width: 360px; background: #c98a3c; }
+  #sub { left: 0; width: 940px; top: 390px; text-align: center; font-size: 44px; font-weight: 800; color: #3d5a36; }
+  #sub img { width: 50px; height: 50px; vertical-align: -10px; margin-right: 10px; }
+</style></head>
+<body>
+  <div id="box" class="abs card">
+    <div id="q" class="abs">Whose job is it?</div>
+    <div id="me" class="btn">ME</div>
+    <div id="or" class="abs">or</div>
+    <div id="them" class="btn">THEM</div>
+    <div id="sub" class="abs"><img src="../assets/icons/chat.png">Comment below</div>
+  </div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "Comment" (short 47.25, source 205.92). down .54 · below .96 · Me 1.16 · or 1.41 · them 1.69 · Whose 1.85 · job 2.23 · is 2.65 (end ~3.0)
+const T = { below: .96, me: 1.16, them: 1.69, whose: 1.85, job: 2.23 };
+window.setT = t => {
+  pop($('box'), t, 0, .35, .8);
+  pop($('me'), t, T.me - .05, .3, .5);
+  pop($('them'), t, T.them - .05, .3, .5);
+  $('or').style.opacity = ease(ramp(t, T.me + .2, .2));
+  const j = Math.sin(Math.PI * ramp(t, T.job, .4));
+  $('q').style.transform = `scale(${1 + .1 * j})`;
+  $('q').style.color = j > .3 ? SKY.orange : SKY.ink;
+  $('sub').style.opacity = ease(ramp(t, .15, .3));
+};
+window.setT(0);
+</script>
+</body></html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  #head { left: 0; width: 1080px; top: 150px; text-align: center; font-family: 'Lilita One'; font-size: 112px; line-height: 1; }
+  .tc { position: absolute; width: 238px; height: 300px; }
+  .tc svg { position: absolute; left: 19px; top: 30px; }
+  .tc b { position: absolute; left: 0; width: 238px; bottom: 18px; text-align: center; font-family: 'Lilita One'; font-weight: 400; font-size: 46px; }
+  #stamp { top: 720px; }
+  #stamp span { font-size: 130px; }
+  #bird { left: 40px; top: 690px; width: 330px; height: 330px; }
+</style></head>
+<body class="split">
+  <div id="head" class="abs">The hardest part?</div>
+  <div id="cards"></div>
+  <div id="stamp" class="abs stamp"><span>TONES</span></div>
+  <img id="bird" class="abs" src="../assets/bird/Bird-hor-no-halo.png">
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "hardest" (short 39.67, source 175.62). part .56 · learning .78 · Mandarin 1.13 · always 2.03 · tones 2.66 · That's 2.91 · why 3.14 · building 3.52 · game 4.01 (end 4.30, the gameplay on "train")
+// Round 2 (Pierre): stay longer on the tones: the four cards come one by one from "learning", each line drawn, then TONES on "tones"
+const T = { tones: 2.66, thats: 2.91 }, IN = [.6, 1.1, 1.6, 2.1];
+const names = ['first', 'second', 'third', 'fourth'], cols = [SKY.green, SKY.grass, SKY.orange, SKY.ink2];
+const cards = [1, 2, 3, 4].map((k, i) => {
+  const N = 30, X = t => 14 + t * 172, Y = c => 170 - (c - 1) / 4 * 150; let d = '';
+  for (let j = 0; j <= N; j++) { const t = j / N; d += (j ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(smooth(TONES[k])(t)).toFixed(1); }
+  const el = document.createElement('div'); el.className = 'tc card';
+  el.style.left = (22 + i * 262) + 'px'; el.style.top = '310px';
+  el.innerHTML = `<svg width="200" height="190"><path pathLength="1" stroke-dasharray="1 1" d="${d}" fill="none" stroke="#1d3a17" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path pathLength="1" stroke-dasharray="1 1" d="${d}" fill="none" stroke="${cols[i]}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${names[i]}</b>`;
+  $('cards').appendChild(el); return el;
+});
+window.setT = t => {
+  pop($('head'), t, 0, .3, .8);
+  // one card per beat, its tone line drawn in; all four bounce on "tones"
+  cards.forEach((c, i) => {
+    const b = Math.sin(Math.PI * ramp(t, T.tones + i * .05, .35));
+    pop(c, t, IN[i], .3, .5, `rotate(${[-4, 3, -3, 4][i]}deg) translateY(${-30 * b}px)`);
+    c.querySelectorAll('path').forEach(p => p.setAttribute('stroke-dashoffset', 1 - ease(ramp(t, IN[i] + .1, .45))));
+  });
+  pop($('stamp'), t, T.tones + .1, .3, 1.8, 'rotate(-4deg)');
+  // the bird hops on each card, then takes off on "building" (into the game)
+  const hop = IN.reduce((a, k) => a + Math.sin(Math.PI * ramp(t, k, .3)), 0) + Math.sin(Math.PI * ramp(t, T.tones, .4));
+  const fly = ease(ramp(t, 3.55, .7));
+  $('bird').src = fly > 0 || hop > .2 ? BIRD.up : BIRD.hor;
+  $('bird').style.transform = `translate(${900 * fly}px, ${-560 * fly - 50 * hop}px) rotate(${-20 * fly}deg)`;
+};
+window.setT(0);
+</script>
+</body></html>

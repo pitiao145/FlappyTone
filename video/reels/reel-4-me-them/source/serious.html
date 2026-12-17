@@ -1,0 +1,47 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  #doc { left: 40px; top: 560px; }
+  #xray { left: 440px; top: 150px; width: 560px; height: 700px; background: #1d3a17; border-radius: 34px; border: 5px solid #1d3a17; box-shadow: 8px 8px 0 #c98a3c; }
+  #xray svg { position: absolute; left: 0; top: 0; }
+  #lbl { left: 470px; top: 175px; font-family: 'Lilita One'; font-size: 44px; color: #d7f2fb; opacity: .8; }
+  #ring { left: 600px; top: 380px; width: 240px; height: 240px; border-radius: 50%; border: 14px solid #e2532d; background: rgba(226,83,45,.28); box-sizing: border-box; }
+  #stamp { top: 900px; }
+  #stamp span { background: #e2532d; font-size: 130px; }
+  #bird { left: 40px; top: 160px; width: 330px; height: 330px; }
+</style></head>
+<body class="split">
+  <div id="xray" class="abs">
+    <svg width="560" height="700" viewBox="0 0 560 700">
+      <g fill="#eef6f9" stroke="#eef6f9" stroke-linejoin="round">
+        <path d="M232 40 Q280 30 322 40 L312 260 Q350 280 340 320 Q300 345 280 330 Q258 345 220 322 Q206 282 244 262 Z"/>
+        <path d="M224 372 Q280 356 336 372 Q346 408 318 418 L308 660 Q280 670 252 660 L242 418 Q214 408 224 372 Z"/>
+      </g>
+    </svg>
+  </div>
+  <div id="lbl" class="abs">KNEE</div>
+  <div id="ring" class="abs"></div>
+  <div id="doc"></div>
+  <img id="bird" class="abs" src="../assets/bird/Bird-hor-no-halo.png">
+  <div id="stamp" class="abs stamp"><span>SERIOUS</span></div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "But" (short 20.38, source 120.32). doctor .83 · told 1.31 · serious 2.37 · knee 2.72 · injury 2.99 (end 3.33)
+const T = { doctor: .83, told: 1.31, serious: 2.37, knee: 2.72 };
+const D = person($('doc'), { coat: true, hair: '#6b5a4a', w: 340 });
+window.setT = t => {
+  pop($('xray'), t, 0, .35, .85); $('lbl').style.opacity = $('xray').style.opacity;
+  pop($('doc'), t, T.doctor - .15, .35, .6);
+  D.mouth(t > T.serious ? 'flat' : 'smile'); D.eyes(t > T.serious ? 'side' : 'dot');
+    // Round 1 (Pierre): no kneecap ellipse, a red circle on the joint instead: in on "told", pulses on "serious" and "knee"
+  const r = ramp(t, T.told - .05, .3), pulse = Math.sin(Math.PI * ramp(t, T.serious, .4)) + Math.sin(Math.PI * ramp(t, T.knee, .4));
+  $('ring').style.opacity = ease(r); $('ring').style.transform = `scale(${.4 + .6 * back(r) + .12 * pulse})`;
+  pop($('stamp'), t, T.serious, .3, 1.8, `rotate(-5deg) translateX(${shake(t, T.serious + .1, .35, 14)}px)`);
+  // the bird looks on, then sinks
+  $('bird').src = t > T.serious ? BIRD.down : BIRD.hor;
+  $('bird').style.transform = `translateY(${50 * ease(ramp(t, T.serious, .3))}px)`;
+};
+window.setT(0);
+</script>
+</body></html>

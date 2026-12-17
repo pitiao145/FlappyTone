@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  #t1, #t2 { left: 0; width: 1080px; text-align: center; font-family: 'Lilita One'; line-height: 1; }
+  #t1 { top: 140px; font-size: 112px; }
+  #t2 { top: 262px; font-size: 144px; }
+  #t2 b { font-weight: 400; color: #c98a3c; display: inline-block; }
+  #strike { left: 150px; top: 192px; height: 16px; width: 780px; background: #c98a3c; border: 4px solid #1d3a17; border-radius: 8px; transform-origin: 0 50%; }
+  #local { left: 105px; top: 610px; }
+  #bird { left: 600px; top: 600px; width: 420px; height: 420px; }
+  #b1 { left: 40px; top: 445px; width: 450px; --tail: 180px; font-size: 66px; }
+  #b2 { left: 610px; top: 445px; width: 400px; --tail: 170px; font-size: 76px; font-family: 'PingFang TC', 'Lilita One'; font-weight: 800; }
+  .meter { width: 430px; } .meter .l { font-size: 54px; } .meter .bar { height: 54px; border-radius: 27px; }
+  #m1 { left: 50px; top: 430px; } #m2 { left: 600px; top: 430px; }
+</style></head>
+<body class="split">
+  <div id="t1" class="abs">Their English?</div>
+  <div id="strike" class="abs"></div>
+  <div id="t2" class="abs"><b id="my">My</b> Mandarin.</div>
+  <div id="local"></div>
+  <img id="bird" class="abs" src="../assets/bird/Bird-hor-no-halo.png">
+  <div id="b1" class="bubble">Hello...?</div>
+  <div id="b2" class="bubble">你好！</div>
+  <div id="m1" class="meter card"><div class="l">English</div><div class="bar"><div class="fill" id="f1"></div></div></div>
+  <div id="m2" class="meter card"><div class="l">Mandarin</div><div class="bar"><div class="fill" id="f2"></div></div></div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from short 0 (the hook). Hook: English 2.39 · not 3.19 · problem 3.68.
+// Lines 1-2: Even 3.77 · English 4.57 · okay 5.13 · lack 5.83 · confidence 6.22 · But 7.33 · get 7.86 · same 8.47 · Mandarin 9.09 (end 9.6)
+const T = { eng: 2.39, not: 3.19, even: 3.77, eng2: 4.57, okay: 5.13, lack: 5.83, conf: 6.22, but: 7.33, get: 7.86, same: 8.47, mand: 9.09 };
+const L = person($('local'), { shirt: SKY.green, w: 320 });
+window.setT = t => {
+  // the title reads on frame 0; "not their problem": Their English? gets struck, My stamps in
+  $('strike').style.transform = `scaleX(${ease(ramp(t, T.not - .05, .25))})`;
+  $('t1').style.opacity = 1 - .45 * ease(ramp(t, T.not, .3));
+  const st = ramp(t, T.not, .3);
+  $('my').style.transform = `scale(${1 + .35 * Math.sin(Math.PI * st)}) rotate(${-6 * Math.sin(Math.PI * st)}deg)`;
+  $('t2').style.transform = `translateX(${shake(t, T.not + .12, .35, 12)}px)`;
+  // the local freezes on "English" (sweat, worried), the bird answers in Mandarin on "not their problem"
+  const frozen = t > T.eng && t < T.but;
+  L.mouth(frozen ? 'worried' : 'smile'); L.eyes(frozen ? 'wide' : 'dot'); L.sweat(frozen ? 1 : 0);
+  $('local').style.transform = `translateX(${shake(t, T.eng, .4, 8)}px)`;
+  pop($('b1'), t, 0, .01, 1); $('b1').style.opacity = 1 - ease(ramp(t, T.not, .25));
+  pop($('b2'), t, T.not + .05, .3, .5);
+  $('b2').style.opacity = Math.min(+$('b2').style.opacity, 1 - ease(ramp(t, T.even + .2, .3)));
+  const hop = Math.sin(Math.PI * ramp(t, T.not + .05, .4)) + Math.sin(Math.PI * ramp(t, T.get, .4));
+  // the bird sinks on "same for me in Mandarin"
+  const sad = t > T.mand;
+  $('bird').src = sad ? BIRD.down : hop > .2 ? BIRD.up : BIRD.hor;
+  $('bird').style.transform = `translateY(${-70 * hop + 40 * ease(ramp(t, T.mand, .3))}px)`;
+  // confidence meters: English okay → drains on "lack the confidence"; Mandarin drains on "same for me in Mandarin"
+  pop($('m1'), t, T.eng2 - .1, .35, .7);
+  pop($('m2'), t, T.same - .1, .35, .7);
+  const f1 = t < T.lack ? .78 * ease(ramp(t, T.eng2, .5)) : .78 - .64 * ease(ramp(t, T.lack, .7));
+  const f2 = t < T.mand ? .78 * ease(ramp(t, T.same, .4)) : .78 - .64 * ease(ramp(t, T.mand, .5));
+  $('f1').style.width = (f1 * 100) + '%'; $('f2').style.width = (f2 * 100) + '%';
+  $('f1').style.background = f1 < .3 ? SKY.orange : SKY.green; $('f2').style.background = f2 < .3 ? SKY.orange : SKY.green;
+};
+window.setT(0);
+</script>
+</body></html>

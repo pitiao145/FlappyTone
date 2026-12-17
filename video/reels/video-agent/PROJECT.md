@@ -14,7 +14,7 @@ Read by the `reel-editing` skill (`~/.claude/skills/reel-editing`, repo `~/repos
 ## Look
 
 - **Default style: FlappyTone Sky** (Pierre, 17 Dec; `styles/flappytone-sky`): the game's stepped pixel sky + grass above the camera (`assets/sky.png`, captured from Reel 1's `source/sky-bg.html`, set as `paper: {bg: 'velvet', texture}`), Lilita One titles + Figtree text, white cards with a 5 px `#1d3a17` outline and a hard 8 px shadow, captions as outlined chips (`captions.outline` + `captions.hard`).
-- **The bird** (`public/Bird-{hor,up,down}-no-halo.png`, copy to `assets/bird/`) is in most scenes: it reacts (hops, looks down) and draws every tone line.
+- **The bird** (`public/Bird-{hor,up,down}-no-halo.png`; the style ships them in `styles/flappytone-sky/assets/`, with `sky.png` and `logos/flappytone.png`, and `init` copies them into each reel) is in most scenes: it reacts (hops, looks down) and draws every tone line.
 - **Any tone shown = the visualiser look**: `chart()` in Reel 1's `source/_kit.js` draws Chao lines 1-5, the tone's target zone and dashed reference from the game's own shapes (`TONES`, third tone = the measured dip), and the bird flying the trail. Tone shapes, before/after: an HTML component like `reel-1-7eleven/source/tones.html` (líng rising vs yī flat).
 - **Scenes** like Reel 1: `hook` (package crossed out), `counter` (phone types 302 → speech bubble → clerk's slip 312 → POS "No package"), `tones`, `taiwan` (tone + vowel into the ear), `flip` (買 mǎi → 賣 mài card flip). `_kit.js` helpers: `pop`, `shake`, `ramp`. Icons used: `package`, `ear`, `cross`, `phone`...
 - Digits in Fraunces read as letters (its 1 looks like I): set numbers in Hanken Grotesk.

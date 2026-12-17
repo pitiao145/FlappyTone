@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  #doc { left: 40px; top: 600px; }
+  #nur { left: 740px; top: 600px; }
+  #b1 { left: 40px; top: 140px; width: 760px; --tail: 130px; font-size: 72px; }
+  #b2 { left: 520px; top: 400px; width: 520px; --tail: 360px; font-size: 72px; }
+  #bird { left: 380px; top: 700px; width: 330px; height: 330px; }
+  .dots { left: 470px; top: 560px; font-family: 'Lilita One'; font-size: 120px; }
+</style></head>
+<body class="split">
+  <div id="doc"></div>
+  <div id="nur"></div>
+  <img id="bird" class="abs" src="../assets/bird/Bird-hor-no-halo.png">
+  <div id="b1" class="bubble"><div id="w1"></div></div>
+  <div id="b2" class="bubble">I don't know.</div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "At" (short 29.19, source 142.17). doctor 1.07 · looked 1.39 · nurse 1.99 · how 2.81 · English 3.61 · Nurse 3.80 · I 4.69 · don't know 4.88 (end 5.22)
+const T = { doctor: 1.07, looked: 1.39, nurse: 1.99, how: 2.81, eng: 3.61, nurse2: 3.80, idk: 4.69 };
+const D = person($('doc'), { coat: true, hair: '#6b5a4a', w: 300 });
+const N = person($('nur'), { shirt: '#9fd3ea', hair: '#2b2118', cap: true, w: 300 });
+window.setT = t => {
+  pop($('doc'), t, 0, .3, .7);
+  pop($('nur'), t, T.nurse - .2, .3, .6);
+  // the doctor turns to the nurse
+  D.eyes(t > T.looked ? 'side' : 'dot'); D.mouth(t > T.how ? 'o' : 'flat');
+  $('doc').style.transform = `rotate(${6 * ease(ramp(t, T.looked, .3))}deg)`;
+  N.eyes(t > T.idk ? 'wide' : 'sideL'); N.mouth(t > T.idk ? 'worried' : 'flat'); N.sweat(t > T.idk ? 1 : 0);
+  $('nur').style.transform = `translateX(${shake(t, T.idk, .45, 10)}px)`;
+  pop($('b1'), t, T.how - .15, .3, .7);
+  typed($('w1'), ['How', 'do', 'you', 'say', 'that', 'in', 'English?'], t, T.how, T.eng);
+  pop($('b2'), t, T.idk - .1, .3, .6);
+  // the bird looks from one to the other
+  $('bird').style.transform = `scaleX(${t > T.idk ? 1 : t > T.looked ? 1 : -1})`;
+  $('bird').src = t > T.idk ? BIRD.down : BIRD.hor;
+  $('bird').style.opacity = ease(ramp(t, .2, .3));
+};
+window.setT(0);
+</script>
+</body></html>
