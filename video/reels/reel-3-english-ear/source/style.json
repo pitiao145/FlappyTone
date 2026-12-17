@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "name": "FlappyTone Sky",
+  "creator": {
+    "name": "Pierre",
+    "lang": "en",
+    "niche": "Mandarin tones for learners, founder of FlappyTone, lives in Taiwan"
+  },
+  "colors": {
+    "paper": "#d7f2fb",
+    "ink": "#1d3a17",
+    "accent": "#3a8f30",
+    "pop": "#c98a3c"
+  },
+  "font": {
+    "family": "Figtree"
+  },
+  "display": {
+    "font": "Lilita One",
+    "weight": 400,
+    "text": "Figtree",
+    "title": "ink",
+    "flat": true
+  },
+  "paper": {
+    "bg": "velvet",
+    "texture": "assets/sky.png",
+    "grid": {
+      "alpha": 0
+    },
+    "grain": 0
+  },
+  "captions": {
+    "style": "band",
+    "font": "Lilita One",
+    "weight": 400,
+    "size": 64,
+    "maxWords": 3,
+    "upper": false,
+    "bg": "#ffffff",
+    "color": "#1d3a17",
+    "hi": "#c98a3c",
+    "radius": 0.25,
+    "shadow": false,
+    "straddle": true,
+    "outline": {
+      "color": "#1d3a17",
+      "width": 0.075
+    },
+    "hard": 0.09
+  },
+  "layout": {
+    "frame": {
+      "bleed": true,
+      "r": 0
+    },
+    "seam": 1160
+  },
+  "pace": {
+    "speed": 1.15,
+    "tighten": {
+      "sentence": 0.08,
+      "comma": 0.05,
+      "word": 0.03,
+      "lead": 0.03,
+      "tail": 0.8
+    }
+  },
+  "music": {
+    "mute": true
+  },
+  "mix": {
+    "sfx": -28.5
+  },
+  "sfx": {
+    "accents": 0
+  },
+  "notes": [
+    "Hanzi always Traditional. Tone names in copy: first tone ... fourth tone, never T3.",
+    "Never say Pip or name Jane on screen. CTA keyword: TONES.",
+    "Pinyin with tone marks on boards (líng, yī); draw tone shapes, not numbers.",
+    "Sky look (landing page + the game pixel-flappy theme): stepped sky + grass (assets/sky.png from source/sky-bg.html), Lilita One + Figtree, cards white with a 5 px dark outline and a hard 8 px shadow, the bird (public/Bird-*-no-halo.png) in the scenes, tone shapes drawn like the visualiser (Chao 1-5 lines, target zone, the bird drawing the line)."
+  ]
+}

@@ -15,6 +15,8 @@
  * - visualiser-pair: the same visualiser, two correct attempts in a row —
  *   麻 (Tone 2) then 馬 (Tone 3), each Jane's textbook average for its tone.
  *   Readouts are the real `toneAccuracy` and `classifyTone` of each attempt.
+ *   `words` swaps in other words; one missing from the catalog (e.g. 糖 táng
+ *   for a Reel) is simulated: a catalog word of the same tone, relabelled.
  * - pro: `drawPlayerShapeChart` and the evolution card's markup, with the
  *   sample player's real shapes as "now" and an invented flatter "then".
  *   The frame says "example data".
@@ -35,12 +37,19 @@ import { drawVisualiser } from "../../render/visualiser.ts";
 import { ToneAverageCard } from "../../ui/ToneAverageCard.tsx";
 import { SAMPLE_TONE_SHAPES } from "../../ui/sampleToneShapes.ts";
 import { drawPlayerShapeChart, TONE_AVERAGE_COLOR } from "../../ui/toneAverageChart.ts";
+import { toneName } from "../../site/toneNames.ts";
 import { frameSize, type Format } from "./scenario.ts";
 
 export type PanelKind = "tones" | "visualiser" | "visualiser-pair" | "pro";
 
+interface PanelWord { hanzi: string; pinyin: string; tone: Tone }
+
 interface PanelScenario {
   panel: PanelKind;
+  /** visualiser-pair only: the two words, in order (default 麻 má, then 馬 mǎ). */
+  words?: PanelWord[];
+  /** visualiser-pair only: the Tone readout says "second" (toneName) instead of "T2". */
+  toneNames?: boolean;
   format?: Format;
   fps?: number;
   seconds?: number;
@@ -204,18 +213,28 @@ function correctAttempt(word: Word, tone: Tone, jitter: number): Contour {
   return { points, startedAtMs: 0, endedAtMs: ms };
 }
 
+/** The catalog word, or a catalog word of the same tone relabelled (a simulated word the catalog lacks). */
+function wordFor(p: PanelWord): Word {
+  const cat = st!.catalog;
+  const real = cat.find((x) => x.hanzi === p.hanzi && x.tone === p.tone);
+  if (real) return real;
+  const base = cat.find((x) => x.tone === p.tone && x.syllables === 1)!;
+  return { ...base, hanzi: p.hanzi, pinyin: p.pinyin };
+}
+
+const readTone = (tone: Tone | "none") =>
+  tone === "none" ? "none" : st!.sc.toneNames ? toneName(tone).replace(" tone", "") : `T${tone}`;
+
 const tierOf = (v: number) => (v >= 0.85 ? "good" : v >= 0.6 ? "ok" : "bad");
 
 /** 麻 (Tone 2) said right, then 馬 (Tone 3) said right: same screen, two shapes. Two tries per word, half the clip each. */
 function VisualiserPair({ t }: { t: number }) {
   const { w, scale } = st!;
   const half = (st!.sc.seconds ?? 6) / 2;
-  const steps: { hanzi: string; tone: Tone; from: number }[] = [
-    { hanzi: "麻", tone: 2, from: 0 },
-    { hanzi: "馬", tone: 3, from: half },
-  ];
+  const pick = st!.sc.words ?? [{ hanzi: "麻", pinyin: "má", tone: 2 }, { hanzi: "馬", pinyin: "mǎ", tone: 3 }];
+  const steps = pick.map((p, i) => ({ ...p, from: i * half }));
   const step = t >= steps[1].from ? steps[1] : steps[0];
-  const word = st!.catalog.find((x) => x.hanzi === step.hanzi && x.tone === step.tone)!;
+  const word = wordFor(step);
   const ms = shapeForWord(word).durationS * 1000;
   const starts = [step.from + 0.4, step.from + half * 0.5 + 0.2];
   const finished: Contour[] = [];
@@ -252,7 +271,7 @@ function VisualiserPair({ t }: { t: number }) {
             <div className={cls ? `vis-accuracy tier-${clsTier}` : "vis-accuracy"}>
               <span className="vis-accuracy-label">Tone</span>
               {cls ? (
-                <strong className={`vis-accuracy-value tier-${clsTier}`}>{cls.tone === "none" ? "none" : `T${cls.tone}`}</strong>
+                <strong className={`vis-accuracy-value tier-${clsTier}`}>{readTone(cls.tone)}</strong>
               ) : (
                 <span className="vis-accuracy-value vis-accuracy-empty">–</span>
               )}
@@ -260,7 +279,8 @@ function VisualiserPair({ t }: { t: number }) {
           </div>
         </div>
         <div className="vis-target-word">
-          <span className="syllable">{word.pinyin}</span> <span className="hanzi">{word.hanzi}</span> · Tone {step.tone}
+          <span className="syllable">{word.pinyin}</span> <span className="hanzi">{word.hanzi}</span> ·{" "}
+          {st!.sc.toneNames ? toneName(step.tone) : `Tone ${step.tone}`}
         </div>
         <div className="vis-canvas-column">
           <div className="stage">

@@ -1,0 +1,12 @@
+/* Shared look of the Reel 3 components (FlappyTone Sky): white cards, 5 px dark outline, hard 8 px shadow. */
+html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+body { font-family: 'Figtree', sans-serif; color: #1d3a17; }
+.abs { position: absolute; }
+.card { border-radius: 34px; background: #fff; box-sizing: border-box; border: 5px solid #1d3a17; box-shadow: 8px 8px 0 #1d3a17; }
+.head { left: 0; width: 1080px; text-align: center; font-family: 'Lilita One'; font-size: 92px; line-height: 1.05; }
+.stamp { left: 0; width: 1080px; text-align: center; }
+.stamp span { display: inline-block; background: #c98a3c; color: #fff; font-family: 'Lilita One'; font-size: 84px; padding: 6px 36px 0;
+  border-radius: 18px; border: 5px solid #1d3a17; box-shadow: 6px 6px 0 #1d3a17; letter-spacing: 2px; }
+.lil { font-family: 'Lilita One'; font-weight: 400; }
+.tag { font-size: 46px; font-weight: 800; text-align: center; }
+.green { color: #3a8f30; } .orange { color: #c98a3c; }

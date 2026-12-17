@@ -1,0 +1,19 @@
+{
+  "panel": "visualiser-pair",
+  "format": "9:16",
+  "fps": 30,
+  "seconds": 8,
+  "toneNames": true,
+  "words": [
+    {
+      "hanzi": "糖",
+      "pinyin": "táng",
+      "tone": 2
+    },
+    {
+      "hanzi": "湯",
+      "pinyin": "tāng",
+      "tone": 1
+    }
+  ]
+}

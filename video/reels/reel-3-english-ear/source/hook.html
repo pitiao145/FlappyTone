@@ -1,0 +1,67 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; background: transparent; overflow: hidden; }
+  body { font-family: 'Figtree', sans-serif; color: #1d3a17; }
+  .abs { position: absolute; }
+  #title { left: 0; width: 1080px; top: 130px; text-align: center; font-family: 'Lilita One'; font-size: 120px; line-height: 1; }
+  #title b { font-weight: 400; color: #3a8f30; }
+  #ear { left: 20px; top: 380px; width: 480px; height: 480px; transform-origin: 50% 50%; }
+  #wall { left: 520px; top: 330px; width: 120px; height: 600px; border-radius: 22px; background: #c98a3c; border: 5px solid #1d3a17;
+    box-shadow: 8px 8px 0 #1d3a17; box-sizing: border-box; transform-origin: 50% 100%; }
+  #wall span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); white-space: nowrap;
+    font-family: 'Lilita One'; font-size: 80px; color: #fff; letter-spacing: 4px; }
+  #bird { left: 470px; top: 190px; width: 190px; height: 190px; }
+  .tone { width: 260px; height: 186px; overflow: visible; }
+  #stamp { left: 0; width: 1080px; top: 900px; text-align: center; }
+  #stamp span { display: inline-block; background: #1d3a17; color: #fff; font-family: 'Lilita One'; font-size: 110px; padding: 8px 44px 0;
+    border-radius: 22px; letter-spacing: 3px; border: 5px solid #1d3a17; box-shadow: 8px 8px 0 #c98a3c; }
+</style></head>
+<body>
+  <div id="title" class="abs">Your ear vs. <b>tones</b></div>
+  <img id="ear" class="abs" src="../assets/icons/ear.png">
+  <div id="wall" class="abs"><span>ENGLISH</span></div>
+  <img id="bird" class="abs" src="../assets/bird/Bird-hor-no-halo.png">
+  <div id="tones"></div>
+  <div id="stamp" class="abs"><span>IGNORED</span></div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from the hook start (short 0). Words: English .03 · trained 1.08 · ear 1.78 · ignore 2.20 · tones 2.82
+const T = { trained: 1.08, ear: 1.78, ignore: 2.20, tones: 2.82 };
+// the four tone shapes fly in from the right, hit the ENGLISH wall on "ignore", bounce off and drop
+const shapes = [TONES[1], TONES[2], TONES[3], TONES[4]];
+const lanes = [400, 560, 720, 880];
+const els = shapes.map((pts, i) => {
+  const N = 30, X = t => 15 + t * 180, Y = c => 135 - (c - 1) / 4 * 120;
+  let d = ''; for (let k = 0; k <= N; k++) { const t = k / N; d += (k ? 'L' : 'M') + X(t).toFixed(1) + ' ' + Y(smooth(pts)(t)).toFixed(1); }
+  const el = document.createElement('div'); el.className = 'abs';
+  el.innerHTML = `<svg class="tone" viewBox="0 0 210 150" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#1d3a17" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="${['#3a8f30', '#7cc23a', '#c98a3c', '#3d5a36'][i]}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  $('tones').appendChild(el); return el;
+});
+window.setT = t => {
+  // the wall rises on "trained", wobbles when the tones hit it
+  const w = ramp(t, T.trained - .05, .3);
+  $('wall').style.opacity = w > 0 ? 1 : 0;
+  $('wall').style.transform = `translateX(${shake(t, T.ignore, .35, 10)}px) scaleY(${.2 + .8 * back(w)})`;
+  // the ear listens, then gets nothing
+  $('ear').style.transform = `scale(${1 + .05 * Math.sin(Math.PI * ramp(t, T.ear - .1, .35))})`;
+  $('ear').style.filter = `grayscale(${.6 * ease(ramp(t, T.ignore + .1, .4))})`;
+  els.forEach((el, i) => {
+    const hit = T.ignore + i * .07, wallX = 660, y0 = lanes[i] - 93;
+    let x, y = y0, rot = 0, op = 1;
+    if (t < hit) x = wallX + 20 + (hit - t) * 95;
+    else { const a = t - hit; x = wallX + a * 380; y = y0 - 260 * a + 1300 * a * a; rot = 220 * a * (i % 2 ? -1 : 1); op = 1 - .55 * ease(a / .4); }
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.opacity = op;
+    el.style.transform = `rotate(${rot}deg)`; el.style.filter = t > hit ? `grayscale(${ease((t - hit) / .25)})` : '';
+  });
+  // the bird on the wall: looks at the tones, hops when they bounce
+  const hop = Math.sin(Math.PI * ramp(t, T.ignore, .4));
+  $('bird').style.opacity = ease(ramp(t, T.trained + .1, .25));
+  $('bird').src = t > T.ignore ? '../assets/bird/Bird-up-no-halo.png' : '../assets/bird/Bird-hor-no-halo.png';
+  $('bird').style.top = (190 + 600 * (1 - ease(w)) - 90 * hop) + 'px';
+  pop($('stamp'), t, T.tones - .12, .3, 1.7, 'rotate(-4deg)');
+};
+window.setT(0);
+</script>
+</body></html>

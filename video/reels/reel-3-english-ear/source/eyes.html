@@ -1,0 +1,55 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  #ear { left: 110px; top: 150px; width: 330px; height: 330px; }
+  #eye { left: 640px; top: 160px; width: 320px; height: 320px; }
+  #qm { left: 330px; top: 130px; width: 150px; height: 150px; }
+  #ok { left: 880px; top: 130px; width: 130px; height: 130px; }
+  .wv { position: absolute; }
+  .lc { top: 560px; width: 470px; height: 470px; }
+  .lc .ch { left: 22px; top: 30px; }
+  .lc .tag { left: 0; width: 460px; top: 330px; font-family: 'Lilita One'; font-size: 76px; font-weight: 400; }
+  #brand { left: 140px; top: 330px; width: 800px; height: 520px; }
+  #brand img { position: absolute; left: 290px; top: 50px; width: 220px; height: 220px; border-radius: 48px; }
+  #brand .n { left: 0; width: 790px; top: 300px; text-align: center; font-family: 'Lilita One'; font-size: 104px; }
+  #brand .s { left: 0; width: 790px; top: 420px; text-align: center; font-size: 52px; font-weight: 800; color: #3a8f30; }
+</style></head>
+<body>
+  <div id="top">
+    <img id="ear" class="abs" src="../assets/icons/ear.png">
+    <svg id="w1" class="wv" style="left:0;top:220px" width="140" height="80"><path d="M5 40 Q22 10 40 40 T75 40 T110 40 T135 40" fill="none" stroke="#9aa79a" stroke-width="9" stroke-linecap="round"/></svg>
+    <svg id="w2" class="wv" style="left:0;top:330px" width="140" height="80"><path d="M5 40 Q22 10 40 40 T75 40 T110 40 T135 40" fill="none" stroke="#9aa79a" stroke-width="9" stroke-linecap="round"/></svg>
+    <img id="qm" class="abs" src="../assets/icons/question.png">
+    <img id="eye" class="abs" src="../assets/icons/eye.png">
+    <img id="ok" class="abs" src="../assets/icons/check.png">
+    <div id="cF" class="abs card lc" style="left:40px"><div id="chF" class="abs ch"></div><div class="abs tag">flat →</div></div>
+    <div id="cR" class="abs card lc" style="left:570px"><div id="chR" class="abs ch"></div><div class="abs tag green">rising ↗</div></div>
+  </div>
+  <div id="brand" class="abs card"><img src="../assets/logos/flappytone.png"><div class="abs n">FlappyTone</div><div class="abs s">tone visualizer</div></div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "So" (short 38.12). ear .68 · hear 1.44 · difference 1.79 · eyes 2.70 · easily 3.26 · flat 4.72 · line 5.04
+// rising 5.46 · line 5.87 · So 6.63 · why 7.09 · built 7.58 · tone 8.07
+const T = { ear: .68, hear: 1.44, diff: 1.79, eyes: 2.7, easily: 3.26, flat: 4.72, rising: 5.46, so: 6.63, why: 7.09, tone: 8.07 };
+const F = chart($('chF'), { w: 420, h: 280, tone: 1 }), Rr = chart($('chR'), { w: 420, h: 280, tone: 2 });
+F.trail('v', t => 4.9 - .08 * Math.sin(t * 6)); Rr.trail('v', t => smooth(TONES[2])(t) + .1 * Math.sin(t * 7));
+window.setT = t => {
+  pop($('ear'), t, 0, .35, .7);
+  // two sounds fly into the ear: to it they are the same
+  [['w1', T.hear - .2], ['w2', T.hear]].forEach(([id, a]) => { const p = ramp(t, a, .5); $(id).style.opacity = p > 0 && p < 1 ? 1 : 0; $(id).style.left = (-140 + 300 * ease(p)) + 'px'; });
+  pop($('qm'), t, T.diff, .3, 1.6);
+  $('ear').style.filter = `grayscale(${.6 * ease(ramp(t, T.eyes, .4))})`;
+  pop($('eye'), t, T.eyes - .1, .35, .6);
+  pop($('ok'), t, T.easily, .3, 1.6);
+  pop($('cF'), t, T.flat - .25, .35, .7); F.draw('v', ease(ramp(t, T.flat, .6)));
+  pop($('cR'), t, T.rising - .25, .35, .7); Rr.draw('v', ease(ramp(t, T.rising, .7)));
+  // "So that's why I built...": the stage clears, the tone visualizer card lands
+  const out = ease(ramp(t, T.so, .35));
+  $('top').style.opacity = 1 - out; $('top').style.transform = `translateY(${80 * out}px)`;
+  pop($('brand'), t, T.why - .1, .4, .7);
+  $('brand').querySelector('.s').style.opacity = ease(ramp(t, T.tone - .2, .3));
+};
+window.setT(0);
+</script>
+</body></html>

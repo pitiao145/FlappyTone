@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  .lang { top: 150px; width: 470px; height: 380px; }
+  .lang .name { left: 0; width: 460px; top: 26px; text-align: center; font-size: 44px; font-weight: 800; color: #3d5a36; }
+  .lang .word { left: 0; width: 460px; top: 90px; text-align: center; font-family: 'Lilita One'; font-size: 104px; }
+  .lang svg { position: absolute; left: 40px; top: 230px; }
+  #st1 { top: 470px; }
+  #q { left: 140px; top: 620px; width: 800px; height: 420px; }
+  #qhead { left: 0; width: 790px; top: 26px; text-align: center; font-size: 50px; font-weight: 800; }
+  #qword { left: 60px; top: 120px; font-family: 'Lilita One'; font-size: 120px; }
+  #qch { left: 400px; top: 110px; }
+</style></head>
+<body>
+  <div id="en" class="abs card lang" style="left:50px"><div class="abs name">English</div><div class="abs word">Hello</div><svg id="wEn" width="390" height="120"></svg></div>
+  <div id="fr" class="abs card lang" style="left:560px"><div class="abs name">French</div><div class="abs word">Bonjour</div><svg id="wFr" width="390" height="120"></svg></div>
+  <div id="st1" class="abs stamp"><span>NON-TONAL</span></div>
+  <div id="q" class="abs card">
+    <div id="qhead" class="abs">The only "tone" we know:</div>
+    <div id="qword" class="abs">Really<span id="qm" class="orange">?</span></div>
+    <div id="qch" class="abs"></div>
+  </div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "If" (short 2.35). English .80 · French 1.33 · non-tonal 2.99 · only 4.56 · tones 4.77 · questions 6.38
+const T = { en: .80, fr: 1.33, non: 2.99, only: 4.56, q: 6.38 };
+// a speaking voice in a non-tonal language: pitch drifts, no shape that changes the word
+const wave = (el, seed) => { let d = ''; for (let i = 0; i <= 60; i++) { const x = i / 60 * 380, y = 60 + 22 * Math.sin(i * .35 + seed) + 10 * Math.sin(i * .9 + seed * 2); d += (i ? 'L' : 'M') + (x + 5).toFixed(1) + ' ' + y.toFixed(1); }
+  el.innerHTML = `<path d="${d}" fill="none" stroke="#3a8f30" stroke-width="9" stroke-linecap="round"/>`; return el.querySelector('path'); };
+const pEn = wave($('wEn'), 0), pFr = wave($('wFr'), 2);
+[pEn, pFr].forEach(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.dataset.L = L; });
+// the question: flat then rising at the end, the bird draws it
+const C = chart($('qch'), { w: 370, h: 260, tone: 2, zone: 0 });
+C.zoneEl.style.display = 'none'; $('qch').querySelector('path[stroke-dasharray]').style.display = 'none';
+C.trail('q', t => t < .55 ? 2.6 + .1 * Math.sin(t * 9) : 2.6 + 2.3 * Math.pow((t - .55) / .45, 1.6), SKY.orange);
+window.setT = t => {
+  pop($('en'), t, 0, .35, .7); pop($('fr'), t, T.fr - .1, .35, .7);
+  [[pEn, T.en], [pFr, T.fr]].forEach(([p, a]) => p.style.strokeDashoffset = p.dataset.L * (1 - ease(ramp(t, a, 1.2))));
+  pop($('st1'), t, T.non - .1, .3, 1.6, 'rotate(-3deg)');
+  // cards step back when the question comes
+  const back_ = ease(ramp(t, T.only - .2, .4));
+  ['en', 'fr'].forEach(id => $(id).style.filter = `grayscale(${.5 * back_})`);
+  $('st1').style.filter = `grayscale(${.5 * back_})`;
+  pop($('q'), t, T.only - .1, .4, .7);
+  C.draw('q', ease(ramp(t, T.q - .7, .9)));
+  pop($('qm'), t, T.q, .3, 2);
+  $('qm').style.display = 'inline-block';
+};
+window.setT(0);
+</script>
+</body></html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="_kit.css">
+<style>
+  .bub { left: 50px; width: 620px; height: 360px; }
+  .bub .w { left: 40px; top: 30px; font-family: 'Lilita One'; font-size: 120px; line-height: 1; }
+  .bub .ch { left: 230px; top: 40px; }
+  #b1 { top: 150px; } #b2 { top: 560px; }
+  #itag { left: 470px; top: 930px; width: 360px; }
+  #mean { left: 720px; top: 330px; width: 320px; height: 480px; }
+  #mean .t { left: 0; width: 310px; top: 34px; text-align: center; font-size: 44px; font-weight: 800; color: #3d5a36; }
+  #mean .m { left: 0; width: 310px; top: 110px; text-align: center; font-family: 'Lilita One'; font-size: 90px; }
+  #mean img { position: absolute; left: 85px; top: 250px; width: 140px; height: 140px; }
+  #mean .s { left: 0; width: 310px; top: 400px; text-align: center; font-size: 40px; font-weight: 800; color: #3a8f30; }
+  #br { left: 676px; top: 330px; }
+</style></head>
+<body>
+  <div id="b1" class="abs card bub"><div class="abs w">What.</div><div id="c1" class="abs ch"></div></div>
+  <div id="b2" class="abs card bub"><div class="abs w">What<span class="orange">?</span></div><div id="c2" class="abs ch"></div></div>
+  <div id="itag" class="abs tag orange">intonation ↗</div>
+  <svg id="br" class="abs" width="50" height="560"><path id="brp" d="M6 40 Q40 40 40 120 L40 240 Q40 280 6 280 Q40 280 40 320 L40 440 Q40 520 6 520" fill="none" stroke="#1d3a17" stroke-width="8" stroke-linecap="round"/></svg>
+  <div id="mean" class="abs card"><div class="abs t">meaning</div><div class="abs m">"what"</div><img src="../assets/icons/check.png"><div class="abs s">same word</div></div>
+<script src="_kit.js"></script>
+<script>
+// τ = short seconds from "So" (short 9.33). voice .44 · up 1.20 · end 1.55 · question 1.90 · what? 2.59 · change 3.22 · intonation 3.80
+// don't 4.79 · change 5.05 · meaning 5.47 · word 5.95
+const T = { voice: .44, up: 1.2, what: 2.59, change: 3.22, inton: 3.8, dont: 4.79, meaning: 5.47, word: 5.95 };
+const mk = (host, fn, col) => { const c = chart(host, { w: 360, h: 260, tone: 1, zone: 0 }); c.zoneEl.style.display = 'none';
+  host.querySelector('path[stroke-dasharray]').style.display = 'none'; c.trail('v', fn, col); return c; };
+const C1 = mk($('c1'), t => 3 - .9 * t + .1 * Math.sin(t * 8), SKY.green);                       // a statement: drifts down
+const C2 = mk($('c2'), t => t < .55 ? 3 + .1 * Math.sin(t * 8) : 3 + 2 * Math.pow((t - .55) / .45, 1.5), SKY.orange);   // a question: up at the end
+window.setT = t => {
+  pop($('b1'), t, 0, .35, .7);
+  C1.draw('v', ease(ramp(t, T.voice, .7)), t < T.up - .05);
+  pop($('b2'), t, T.up - .35, .35, .7);
+  C2.draw('v', ease(ramp(t, T.up - .1, T.what - T.up + .1)), t >= T.up - .05);
+  pop($('itag'), t, T.inton - .1, .3, .7);
+  const br = ease(ramp(t, T.dont, .35)); $('br').style.opacity = br;
+  pop($('mean'), t, T.meaning - .25, .35, .7);
+  pop($('mean').querySelector('img'), t, T.word - .1, .3, 1.6);
+  $('mean').querySelector('.s').style.opacity = ease(ramp(t, T.word, .3));
+};
+window.setT(0);
+</script>
+</body></html>
