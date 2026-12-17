@@ -9,6 +9,7 @@ Read by the `reel-editing` skill (`~/.claude/skills/reel-editing`, repo `~/repos
 - **Reference reel**: `video/reels/reel-1-7eleven/source/` (spec, `_kit.js`, the scene components).
 - **B-roll**: gameplay clips in `video/public/clips/*.mp4` (copy into the reel's `assets/`). New gameplay: the `demo-video` skill (FlappyTone repo).
 - **Report**: a note in the vault `10 Projects/FlappyTone/Content/`, `author: claude`.
+- **Content folder** (studio-script, insta-audit, outliers): the vault, `~/Workspace/10 Projects/FlappyTone/Content/Studio/` (research and scripts never go in this repo). Every `.md` there starts with vault frontmatter: `type: note`, `source: claude`, `project: "[[FlappyTone]]"`, `created: YYYY-MM-DD`. `voice.md` describes Pierre: draft it from `Content/Messaging library.md`, `30 Resources/Glossary.md` and his memos, and show it to him before saving.
 
 ## Look
 
