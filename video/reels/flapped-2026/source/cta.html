@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- End card: watch your own (or the example). window.setT(t), t in seconds. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: "Lilita One"; src: url("../assets/kit/LilitaOne.ttf"); }
+  @font-face { font-family: "Figtree"; src: url("../assets/kit/Figtree.ttf"); font-weight: 400 900; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #d7f2fb url("../assets/kit/sky.png") center / cover; }
+  .logo { position: absolute; left: 50%; top: 250px; width: 190px; margin-left: -95px; border-radius: 44px; border: 6px solid #1d3a17; box-shadow: 8px 8px 0 #1d3a17; }
+  .card {
+    position: absolute; left: 70px; right: 70px; top: 500px;
+    background: #fff; border: 6px solid #1d3a17; border-radius: 40px; box-shadow: 12px 12px 0 #1d3a17;
+    padding: 56px 50px 50px; text-align: center;
+  }
+  h1 { margin: 0; font: 400 140px/1 "Lilita One"; color: #1d3a17; }
+  h1 em { font-style: normal; color: #3a8f30; }
+  .url { margin: 30px 0 0; font: 800 58px/1.2 "Figtree"; color: #1d3a17; }
+  .pill { display: inline-block; margin-top: 34px; padding: 18px 40px; border-radius: 999px; background: #c98a3c; color: #fff;
+    font: 400 64px/1 "Lilita One"; border: 5px solid #1d3a17; box-shadow: 6px 6px 0 #1d3a17; }
+  .small { margin: 34px 0 0; font: 600 44px/1.3 "Figtree"; color: #1d3a17; opacity: .75; }
+  .bird { position: absolute; width: 300px; top: 1420px; }
+</style>
+</head>
+<body>
+  <img class="logo" id="logo" src="../assets/kit/flappytone.png" alt="" />
+  <div class="card" id="card">
+    <h1>Now watch<br /><em>yours.</em></h1>
+    <div class="url">Your year in tones, free on flappytone.com</div>
+    <div class="pill" id="pill">Link in bio</div>
+    <div class="small">No account? Watch an example first.</div>
+  </div>
+  <img class="bird" id="bird" src="../assets/kit/Bird-hor-no-halo.png" alt="" />
+<script>
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  window.setT = (t) => {
+    const a = ease(t / 0.3);
+    $("card").style.opacity = String(a);
+    $("card").style.transform = `translateY(${(1 - a) * 60}px) scale(${0.94 + 0.06 * a})`;
+    const l = ease((t - 0.1) / 0.4);
+    $("logo").style.opacity = String(l);
+    $("logo").style.transform = `translateY(${(1 - l) * -40}px)`;
+    const p = ease((t - 0.6) / 0.3);
+    $("pill").style.transform = `scale(${0.8 + 0.2 * p})`;
+    $("pill").style.opacity = String(p);
+    // The bird flies across, bobbing.
+    const x = -260 + (t / 4.5) * 1500;
+    const y = Math.sin(t * 3) * 40;
+    $("bird").style.left = `${x}px`;
+    $("bird").style.transform = `translateY(${y}px) rotate(${Math.cos(t * 3) * -10}deg)`;
+  };
+  window.setT(0);
+</script>
+</body>
+</html>

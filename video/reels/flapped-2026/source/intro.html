@@ -1,0 +1,72 @@
+<!doctype html>
+<!-- Round 1 intro (Pierre: "a special intro, not just the one from Flapped"): the question hook, then into the story.
+     Driven by setT(t), t in seconds. 3.4 s. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: "Lilita One"; src: url("../assets/kit/LilitaOne.ttf"); }
+  @font-face { font-family: "Figtree"; src: url("../assets/kit/Figtree.ttf"); font-weight: 400 900; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #d7f2fb url("../assets/kit/sky.png") center / cover; }
+  .q {
+    position: absolute; left: 60px; right: 60px; top: 230px;
+    background: #fff; border: 6px solid #1d3a17; border-radius: 40px; box-shadow: 12px 12px 0 #1d3a17;
+    padding: 48px 44px 44px; text-align: center;
+  }
+  h1 { margin: 0; font: 400 108px/1.04 "Lilita One"; color: #1d3a17; }
+  h1 em { font-style: normal; color: #3a8f30; }
+  .chart {
+    position: absolute; left: 140px; width: 800px; top: 1000px; height: 420px;
+    background: #fffdf6; border: 6px solid #1d3a17; border-radius: 32px; box-shadow: 10px 10px 0 #1d3a17; overflow: hidden;
+  }
+  .chart svg { position: absolute; inset: 0; }
+  .label { position: absolute; left: 34px; bottom: 22px; font: 800 40px/1 "Figtree"; color: #1d3a17; opacity: .6; }
+  .bird { position: absolute; width: 420px; left: 600px; top: 720px; }
+  .huh { position: absolute; left: 905px; top: 730px; font: 400 170px/1 "Lilita One"; color: #c98a3c;
+    -webkit-text-stroke: 6px #1d3a17; paint-order: stroke fill; }
+  .pill { position: absolute; left: 50%; top: 1530px; transform-origin: 50% 50%;
+    padding: 26px 56px; border-radius: 999px; background: #c98a3c; color: #fff; white-space: nowrap;
+    font: 400 84px/1 "Lilita One"; border: 6px solid #1d3a17; box-shadow: 8px 8px 0 #1d3a17; }
+</style>
+</head>
+<body>
+  <div class="q" id="q"><h1>Did I actually<br /><em>improve my tones</em><br />this year?</h1></div>
+  <div class="chart" id="chart">
+    <svg viewBox="0 0 800 420"><path id="line" d="" fill="none" stroke="#9a9488" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    <div class="label">My fourth tone, September</div>
+  </div>
+  <img class="bird" id="bird" src="../assets/kit/Bird-hor-no-halo.png" alt="" />
+  <div class="huh" id="huh">?</div>
+  <div class="pill" id="pill">Let's find out 👇</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  // ToneMaster's real fourth-tone line from September (player_tone_shapes, first stretch; the story's shape slide uses the same rows).
+  const REAL = [120.827,120.788,120.75,120.71,120.663,120.635,120.559,120.477,120.395,120.329,120.26,120.188,120.052,119.822,119.586,119.255,118.902,118.535,118.107,117.669,117.229,116.706,116.135,115.533,115.029,114.469,113.734,112.728,111.703,110.468,109.161,107.49,105.799,104.059,102.038,100.075,98.125,96.064,94.005,91.97,90.2,88.214,86.216,84.261,82.323,80.663,79.117,77.421,75.747,74.139,72.498,70.919,69.376,67.79,66.191,64.509,63.068,61.738,60.469,59.125,57.781];
+  const lo = Math.min(...REAL), hi = Math.max(...REAL);
+  const pts = REAL.map((v, i) => [60 + i * 11.3, 70 + ((hi - v) / (hi - lo)) * 260]);
+  window.setT = (t) => {
+    // The question is up on frame 0 (the cover), it only settles.
+    const a = ease(t / 0.3);
+    $("q").style.transform = `rotate(-1.5deg) scale(${0.97 + 0.03 * a})`;
+    const c = ease((t - 0.25) / 0.4);
+    $("chart").style.opacity = String(c);
+    $("chart").style.transform = `translateY(${(1 - c) * 50}px)`;
+    const n = Math.max(1, Math.round(60 * clamp((t - 0.45) / 1.1)));
+    $("line").setAttribute("d", "M" + pts.slice(0, n + 1).map((p) => p.join(",")).join(" L"));
+    const b = ease((t - 0.5) / 0.4);
+    const hop = Math.abs(Math.sin(Math.max(0, t - 0.9) * 5)) * 22;
+    $("bird").style.opacity = String(b);
+    $("bird").style.transform = `translateY(${(1 - b) * 80 - hop}px)`;
+    const h = ease((t - 1.3) / 0.25);
+    $("huh").style.opacity = String(h);
+    $("huh").style.transform = `scale(${0.6 + 0.4 * h}) rotate(${12 + Math.sin(t * 6) * 6}deg)`;
+    const p = ease((t - 1.9) / 0.3);
+    $("pill").style.opacity = String(p);
+    $("pill").style.transform = `translateX(-50%) scale(${0.8 + 0.2 * p})`;
+  };
+  window.setT(0);
+</script>
+</body>
+</html>
