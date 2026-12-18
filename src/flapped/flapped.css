@@ -692,6 +692,109 @@
   }
 }
 
+/* "Write back to Pierre" (reply.tsx). */
+.fl-reply-open {
+  display: block;
+  margin: 12px 0 0;
+  padding: 9px 16px;
+  border: 2.5px solid var(--fl-ink);
+  border-radius: 999px;
+  background: var(--fl-gold);
+  color: var(--fl-ink);
+  font: 700 15px var(--fl-body);
+  box-shadow: 3px 3px 0 var(--fl-ink);
+  cursor: pointer;
+  animation: fl-in 600ms ease 3800ms both;
+}
+.fl-reply-open:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--fl-ink);
+}
+.fl-reply-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 16, 10, 0.55);
+  animation: fl-show 250ms ease both;
+}
+.fl-reply {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 380px;
+  padding: 20px 18px 18px;
+  border: 3px solid var(--fl-ink);
+  border-radius: 20px;
+  background: var(--fl-surface);
+  box-shadow: 5px 5px 0 var(--fl-ink);
+  color: var(--fl-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fl-reply-x {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--fl-ink);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+.fl-reply-title {
+  margin: 0;
+  padding-right: 36px;
+  font: 600 24px/1.15 var(--fl-display);
+}
+.fl-reply-q {
+  font: 600 16px/1.35 var(--fl-body);
+  color: var(--fl-ink-soft);
+}
+.fl-reply-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 110px;
+  padding: 10px 12px;
+  border: 2.5px solid var(--fl-ink);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--fl-ink);
+  /* 16px+: iOS does not zoom into the field. */
+  font: 500 16px/1.4 var(--fl-body);
+  resize: none;
+}
+.fl-reply-text:focus {
+  outline: 3px solid var(--fl-gold);
+  outline-offset: 1px;
+}
+.fl-reply-error {
+  margin: 0;
+  color: var(--fl-danger);
+  font: 600 14px var(--fl-body);
+}
+.fl-reply-send {
+  align-self: stretch;
+}
+.fl-reply-thanks {
+  margin: 6px 0 4px;
+  font: 600 18px/1.4 var(--fl-body);
+}
+@media (max-height: 700px) {
+  .fl-reply-open {
+    margin-top: 8px;
+    padding: 7px 14px;
+    font-size: 14px;
+  }
+}
+
 /* ---- End: share, mini, example ---- */
 .fl-share {
   align-items: center;

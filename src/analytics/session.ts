@@ -479,6 +479,8 @@ export type AnalyticsEvent =
   | { type: "flapped_play" }
   /** Sky lantern wish picked (one of four fixed lines; "boss" = beat my weakest tone). */
   | { type: "flapped_wish"; wish: string }
+  | { type: "flapped_reply_open" }
+  | { type: "flapped_reply"; sent: boolean }
   /** The share card shared, copied or saved. */
   | { type: "flapped_shared"; outcome: "shared" | "shared_no_image" | "copied" | "cancelled" | "failed" | "downloaded" }
   /** A Settings control changed. `value` is always stringified (booleans as "on"/"off") so the union stays flat primitives. */
@@ -892,6 +894,8 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   flapped_shared: true,
   flapped_play: true,
   flapped_wish: true,
+  flapped_reply_open: true,
+  flapped_reply: true,
 };
 
 /**

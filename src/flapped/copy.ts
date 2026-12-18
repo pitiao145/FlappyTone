@@ -92,6 +92,14 @@ export const copy = {
   noteHello: "Hey, it's Pierre!",
   noteBody: "I build FlappyTone from Toucheng, Taiwan. Thank you for practising your tones with my little bird. I really hope it helps! Wishing you all the best for 2027, may this be the year where you finally ace those tones!",
   noteAsk: "Tell me what I should build in 2027, I read everything.",
+  replyOpen: "✍️ Write back to Pierre",
+  replyTitle: "Write back to Pierre",
+  replyQuestion: "What should I build in 2027? Or just say hi.",
+  replyPlaceholder: "Anything, short is fine",
+  replySend: "Send to Pierre",
+  replySending: "Sending…",
+  replyThanks: "Thank you! I read every one of these myself.",
+  replyFailed: "Couldn't send that. Check your connection and try again.",
 
   // ---- Taiwan moments (round 3). Places are real; the birds are not.
   place: {

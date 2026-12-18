@@ -22,6 +22,7 @@ import { buildSlides, THEME_CYCLE, type Slide, type SlideId } from "./slides.ts"
 import { BobaShake, BossFight, Fireworks, GarbageTruck, LanternWish, RedEnvelope, type Act, type Register } from "./play.tsx";
 import { LanternString, NightMarket, NightSky, PlaceTag, ScooterStage, Skyline, TaiwanSky, TempleWave, TouchengStage, TrainStage } from "./taiwan.tsx";
 import { Bird, CastRow, HatchStage, PartyStage, PeekStage, SkyStage, TONE_BIRD, WeekHopper } from "./stage.tsx";
+import { NoteReply } from "./reply.tsx";
 import { pop, playToneClip, setMuted, stopAll, unlock, warmClip } from "./sound.ts";
 import type { FlappedStats } from "./stats.ts";
 import "./flapped.css";
@@ -133,6 +134,8 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   /** Interactive slides the player has played (bar runs, taps move on again). */
   const [done, setDone] = useState<Partial<Record<SlideId, true>>>({});
   const [wish, setWish] = useState<string | null>(null);
+  /** "Write back to Pierre" is open on the note slide: the story holds still. */
+  const [replying, setReplying] = useState(false);
   const slide: Slide = slides[index];
   const waiting = slide.interactive && !done[slide.id];
   /** The on-screen moment's move, if any (play.tsx). */
@@ -148,7 +151,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   /** The scene's clock: stops while paused, so the world freezes with the slide. */
   const clockRef = useRef(performance.now());
   const pausedRef = useRef(false);
-  pausedRef.current = paused;
+  pausedRef.current = paused || replying;
   const holdRef = useRef<{ timer: number; held: boolean } | null>(null);
   const seenRef = useRef(new Set<number>());
   const finishedRef = useRef(false);
@@ -264,6 +267,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
         return next;
       });
       setPaused(false);
+      setReplying(false);
     },
     [slides.length],
   );
@@ -291,8 +295,14 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   };
 
   // Tap zones and hold-to-pause.
+  const openReply = useCallback(() => {
+    track({ type: "flapped_reply_open" });
+    setReplying(true);
+  }, []);
+  const closeReply = useCallback(() => setReplying(false), []);
+
   const onPointerDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("button, a")) return;
+    if ((e.target as HTMLElement).closest("button, a, textarea, input, label")) return;
     const r = frameRef.current?.getBoundingClientRect();
     if (r) tapRef.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
     const hold = { timer: 0, held: false };
@@ -325,6 +335,10 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (replying) {
+        if (e.key === "Escape") closeReply();
+        return;
+      }
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowLeft") go(-1);
       else if (e.key === "ArrowRight" || e.key === " ") {
@@ -337,7 +351,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [go, onClose, slide, waiting, started]);
+  }, [go, onClose, slide, waiting, started, replying]);
 
   const toggleMute = () => {
     setMuted(!muted);
@@ -386,7 +400,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     <div className="flapped" role="dialog" aria-modal="true" aria-label={copy.title(year)}>
       <div
         ref={frameRef}
-        className={`fl-frame fl-slide-${slide.id}${paused ? " is-paused" : ""}${night ? " is-night" : ""}`}
+        className={`fl-frame fl-slide-${slide.id}${paused || replying ? " is-paused" : ""}${night ? " is-night" : ""}`}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
@@ -458,8 +472,10 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
             register,
             wish,
             chooseWish,
+            openReply: example ? null : openReply,
           })}
         </div>
+        {replying && slide.id === "note" && <NoteReply onClose={closeReply} />}
       </div>
     </div>
   );
@@ -483,6 +499,8 @@ interface SlideCtx {
   register: Register;
   wish: string | null;
   chooseWish: (w: string) => void;
+  /** Signed-in players only: opens "Write back to Pierre". */
+  openReply: (() => void) | null;
 }
 
 /** The "📍" sticker: the scene's real place, else the theme's. */
@@ -817,6 +835,11 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
               <Rise text={copy.noteBody} delay={1000} className="fl-note-body" />
               <Rise text={copy.noteAsk} delay={2600} className="fl-note-body" />
               <p className="fl-signoff">Pierre</p>
+              {c.openReply && (
+                <button type="button" className="fl-reply-open" onClick={c.openReply}>
+                  {copy.replyOpen}
+                </button>
+              )}
             </div>
           </div>
           <TouchengStage />
