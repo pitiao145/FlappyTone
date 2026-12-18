@@ -152,7 +152,7 @@ interface Props {
   leaderboardIntentRef?: { current: boolean };
   /** Same pattern: set by the end screen's weekly line, scrolls to tone accuracy (brief 55). */
   accuracyIntentRef?: { current: boolean };
-  /** Brief 64: opens "Your <year>, Flapped" while it is open (Dec 26 to Jan 15). */
+  /** Brief 64: opens "Your <year>, Flapped" while it is open (Dec 18 to Jan 15). */
   flapped?: { year: number; open: () => void };
 }
 

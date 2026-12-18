@@ -134,9 +134,9 @@ describe("parts", () => {
     expect(shapeThenNow([row("2026-10-01", 3), row("2026-10-05", 2)], { 3: jane }, null)).toBeNull();
   });
 
-  it("the window: Dec 26 to Jan 15", () => {
-    expect(flappedYear(new Date(2026, 11, 25))).toBeNull();
-    expect(flappedYear(new Date(2026, 11, 26))).toBe(2026);
+  it("the window: Dec 18 to Jan 15", () => {
+    expect(flappedYear(new Date(2026, 11, 17))).toBeNull();
+    expect(flappedYear(new Date(2026, 11, 18))).toBe(2026);
     expect(flappedYear(new Date(2027, 0, 15))).toBe(2026);
     expect(flappedYear(new Date(2027, 0, 16))).toBeNull();
   });
@@ -164,12 +164,13 @@ describe("parts", () => {
 
 describe("flappedOpenYear", () => {
   it("keeps the window on flappytone.com", () => {
-    expect(flappedOpenYear(new Date(2026, 11, 18), "flappytone.com")).toBeNull();
+    expect(flappedOpenYear(new Date(2026, 11, 17), "flappytone.com")).toBeNull();
+    expect(flappedOpenYear(new Date(2026, 11, 18), "flappytone.com")).toBe(2026);
     expect(flappedOpenYear(new Date(2026, 11, 27), "flappytone.com")).toBe(2026);
   });
   it("opens any day on dev and on Vercel previews", () => {
-    expect(flappedOpenYear(new Date(2026, 11, 18), "localhost", true)).toBe(2026);
-    expect(flappedOpenYear(new Date(2026, 11, 18), "flappytone-git-x.vercel.app")).toBe(2026);
+    expect(flappedOpenYear(new Date(2026, 11, 10), "localhost", true)).toBe(2026);
+    expect(flappedOpenYear(new Date(2026, 11, 10), "flappytone-git-x.vercel.app")).toBe(2026);
     expect(flappedOpenYear(new Date(2027, 1, 3), "flappytone-git-x.vercel.app")).toBe(2027);
   });
 });

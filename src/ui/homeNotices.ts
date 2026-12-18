@@ -122,7 +122,7 @@ function previewNotices(now: Date): HomeNotice[] | null {
   return fake && fake.map((n) => ({ ...n, id: n.id + nonce }));
 }
 
-/** Brief 64: "Your <year>, Flapped", only while the story is open (Dec 26 to Jan 15). */
+/** Brief 64: "Your <year>, Flapped", only while the story is open (Dec 18 to Jan 15). */
 export function flappedNotices(now = new Date()): HomeNotice[] {
   const year = flappedYear(now);
   if (year === null) return [];

@@ -435,7 +435,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     import.meta.env.DEV && noteParam === "targeted" ? PREVIEW_TARGETED : undefined,
   );
   const closeNote = useCallback(() => setNoteOpen(false), []);
-  // Brief 64, "Your <year>, Flapped": open Dec 26 to Jan 15. Dev and Vercel
+  // Brief 64, "Your <year>, Flapped": open Dec 18 to Jan 15. Dev and Vercel
   // previews open it any day (real account); dev also has seeded players via
   // `?flapped=pro|free|mini` (hard rule 7).
   const flappedYearNow = flappedOpenYear(new Date(), window.location.hostname, import.meta.env.DEV);

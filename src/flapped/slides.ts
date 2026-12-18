@@ -92,20 +92,23 @@ export function buildSlides(s: FlappedStats, opts: { example?: boolean } = {}): 
 }
 
 /**
- * Which recap year is open on `now`, or null: Dec 26 of year Y to Jan 15 of
- * Y+1, local time (Pierre, 18 Dec).
+ * Which recap year is open on `now`, or null: Dec 18 of year Y to Jan 15 of
+ * Y+1, local time. Pierre opened 2026's on its launch day, 18 Dec.
  */
+/** The December day the recap opens. */
+export const FLAPPED_OPENS_DEC = 18;
+
 export function flappedYear(now: Date = new Date()): number | null {
   const m = now.getMonth();
   const d = now.getDate();
-  if (m === 11 && d >= 26) return now.getFullYear();
+  if (m === 11 && d >= FLAPPED_OPENS_DEC) return now.getFullYear();
   if (m === 0 && d <= 15) return now.getFullYear() - 1;
   return null;
 }
 
 /**
  * The year to show, for this page: the real window, or (to test with a real
- * account before Dec 26) any day on the dev server and on Vercel preview
+ * account before it opens) any day on the dev server and on Vercel preview
  * deploys (`*.vercel.app`). Production on flappytone.com keeps the window.
  */
 export function flappedOpenYear(now: Date = new Date(), host = "", dev = false): number | null {

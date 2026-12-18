@@ -142,7 +142,7 @@ export function SkyLanding() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const logIn = () => capturePostHogEvent("landing_cta_clicked", { cta: "login", location: "hero" }, { instant: true });
-  // Brief 64: "Your <year>, Flapped" while it is open (Dec 26 to Jan 15; dev and
+  // Brief 64: "Your <year>, Flapped" while it is open (Dec 18 to Jan 15; dev and
   // previews any day). Decided after mount: the page is prerendered at build time.
   const [flappedYearNow, setFlappedYearNow] = useState<number | null>(null);
   useEffect(() => {
