@@ -153,20 +153,27 @@ button.flapped-banner,
 }
 
 /* Play home: pinned in the top row of the canvas. */
+/* Tablet and desktop: centred over the canvas, the content pushed below it. */
 .playhome-overlay button.flapped-banner--pinned {
   position: absolute;
   top: var(--space-3);
-  left: var(--space-3);
-  right: calc(var(--space-3) * 2 + 44px);
-  width: auto;
-  max-width: 400px;
+  left: 0;
+  right: 0;
+  width: min(440px, calc(100% - (var(--space-3) * 2 + 44px) * 2));
+  margin: 0 auto;
   z-index: 2;
+}
+.playhome-overlay:has(.flapped-banner--pinned) {
+  padding-top: calc(var(--space-3) + 60px + var(--space-5, 24px));
 }
 @media (max-width: 719px) {
   .playhome-overlay button.flapped-banner--pinned {
     /* Right of the home logo (60px + its padding), left of the bell. */
     top: calc(var(--space-3) + var(--space-1));
     left: calc(var(--space-3) * 2 + var(--space-1) * 2 + 60px);
+    right: calc(var(--space-3) * 2 + 44px);
+    width: auto;
+    margin: 0;
   }
   .playhome-overlay:has(.flapped-banner--pinned) {
     padding-top: 84px;
