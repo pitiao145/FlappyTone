@@ -464,6 +464,19 @@ export type AnalyticsEvent =
   | { type: "mode_selected"; intent: string; drillTone?: Tone; pairCombo?: number[] }
   /** A screen became visible — fired from a `[screen]`-keyed effect in GameApp.tsx. Dev-only screens are excluded from `TrackedScreen`. */
   | { type: "screen_viewed"; screen: TrackedScreen }
+  /**
+   * Brief 64, "Your 2026, Flapped": the year-recap story. `source` = where it
+   * was opened from; `example` = a signed-out visitor's example story.
+   */
+  | { type: "flapped_opened"; variant: "full" | "mini"; example: boolean; source: "bell" | "banner" | "progress" | "link" | "example"; pro: boolean }
+  /** A story slide shown for the first time this opening. */
+  | { type: "flapped_slide"; slide: string; index: number }
+  /** The guess-your-best-tone question answered. */
+  | { type: "flapped_guess"; correct: boolean }
+  /** The last slide reached. */
+  | { type: "flapped_finished"; variant: "full" | "mini"; example: boolean }
+  /** The share card shared, copied or saved. */
+  | { type: "flapped_shared"; outcome: "shared" | "shared_no_image" | "copied" | "cancelled" | "failed" | "downloaded" }
   /** A Settings control changed. `value` is always stringified (booleans as "on"/"off") so the union stays flat primitives. */
   | { type: "setting_changed"; key: SettingKey; value: string }
   /**
@@ -868,6 +881,11 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   note_shown: true,
   note_sent: true,
   note_dismissed: true,
+  flapped_opened: true,
+  flapped_slide: true,
+  flapped_guess: true,
+  flapped_finished: true,
+  flapped_shared: true,
 };
 
 /**

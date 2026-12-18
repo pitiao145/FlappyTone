@@ -46,7 +46,7 @@ export function authSource(search: string, referrer: string, origin: string): Au
  * page. A magic link comes back to bare `/app` (the redirect in account.ts),
  * so they are parked in storage and put back before GameApp mounts.
  */
-const KEPT_PARAMS = ["c", "n", "intent", "src", "ref", "word", "weak", "tone", "cta"] as const;
+const KEPT_PARAMS = ["c", "n", "intent", "src", "ref", "word", "weak", "tone", "cta", "flapped", "wrapped"] as const;
 const PARKED_KEY = "toneflap.authReturn.v1";
 const PARKED_TTL_MS = 60 * 60 * 1000;
 

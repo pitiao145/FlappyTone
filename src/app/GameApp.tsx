@@ -92,6 +92,8 @@ import { micErrorCopy } from "../ui/micErrors";
 import { parseChallengeName } from "../share/shareName.ts";
 import { GameNav, type NavTab } from "./GameNav.tsx";
 import { TonederScreen } from "./TonederScreen.tsx";
+import { flappedYear, hasFlappedParam } from "../flapped/slides.ts";
+import type { FlappedSource } from "../flapped/FlappedStory.tsx";
 import { parsePairKey } from "../toneder/cta.ts";
 import "../App.css";
 
@@ -212,6 +214,9 @@ const Lab = import.meta.env.DEV
  * are anonymous today. Gated the same way as the Lab, and for the same reason:
  * a login that is merely hidden is still a login that shipped.
  */
+/** Brief 64: the year recap, its own chunk, loaded on open. */
+const FlappedHost = lazy(() => import("../flapped/FlappedHost.tsx"));
+
 const DevLogin = import.meta.env.DEV
   ? lazy(() => import("../dev/DevLogin.tsx").then((m) => ({ default: m.DevLogin })))
   : null;
@@ -430,6 +435,37 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     import.meta.env.DEV && noteParam === "targeted" ? PREVIEW_TARGETED : undefined,
   );
   const closeNote = useCallback(() => setNoteOpen(false), []);
+  // Brief 64, "Your <year>, Flapped": open Dec 26 to Jan 15. Dev previews it
+  // any day, with seeded players via `?flapped=pro|free|mini` (hard rule 7).
+  const flappedYearNow = flappedYear() ?? (import.meta.env.DEV ? 2026 : null);
+  const [flapped, setFlapped] = useState<FlappedSource | null>(null);
+  const closeFlapped = useCallback(() => setFlapped(null), []);
+  // The entry points (bell, banner, Progress card) follow the real window only.
+  const openFlapped = useMemo(
+    () => (flappedYear() === null ? null : (source: FlappedSource) => setFlapped(source)),
+    [],
+  );
+  useEffect(() => {
+    const search = window.location.search;
+    if (!hasFlappedParam(search)) return;
+    const q = new URLSearchParams(search);
+    const seed = q.get("flapped");
+    q.delete("flapped");
+    q.delete("wrapped");
+    const rest = q.toString();
+    history.replaceState(null, "", rest ? `?${rest}` : window.location.pathname);
+    if (flappedYearNow === null) return;
+    if (import.meta.env.DEV && seed) {
+      void import("../dev/flappedSeed.ts").then((m) => {
+        (globalThis as { __ftFlappedInput?: unknown }).__ftFlappedInput = m.flappedSeed(seed);
+        setFlapped("link");
+      });
+      return;
+    }
+    setFlapped("link");
+    // Once, on mount: the arrival link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const mainRef = useRef<HTMLDivElement>(null);
   const { w: CANVAS_W, h: CANVAS_H, desktop } = useCanvasSize(mainRef);
   // A run's own top breathing room on desktop (App.css's .game-screen
@@ -1599,8 +1635,11 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
               challengeName={challengeNameState}
               demoSaved={demoSaved}
               onProgress={() => setScreen("progress")}
+              flapped={openFlapped && flappedYearNow !== null ? { year: flappedYearNow, open: () => openFlapped("banner") } : undefined}
               onNotice={(n) => {
-                if (n.action === "update" && n.update) {
+                if (n.action === "flapped") {
+                  openFlapped?.("bell");
+                } else if (n.action === "update" && n.update) {
                   setUpdateNotice(n);
                   setScreen("update");
                 } else {
@@ -1686,6 +1725,7 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             onEarlyBird={(feature) => openEarlyBird("progress", feature)}
             leaderboardIntentRef={progressLeaderboardRef}
             accuracyIntentRef={progressAccuracyRef}
+            flapped={openFlapped && flappedYearNow !== null ? { year: flappedYearNow, open: () => openFlapped("progress") } : undefined}
           />
         )}
 
@@ -1948,9 +1988,21 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
         </div>
       )}
 
-      {FEEDBACK_SCREENS.has(screen) && <FeedbackWidget screen={screen} />}
+      {FEEDBACK_SCREENS.has(screen) && !flapped && <FeedbackWidget screen={screen} />}
 
       {noteOpen && screen === "play" && <PierreNote onDone={closeNote} note={noteCopy} tier={tier} preview={notePreview} />}
+
+      {flapped && flappedYearNow !== null && (
+        <Suspense fallback={null}>
+          <FlappedHost
+            year={flappedYearNow}
+            isPro={tier === "pro"}
+            style={effectiveSpeechStyle(tier)}
+            source={flapped}
+            onClose={closeFlapped}
+          />
+        </Suspense>
+      )}
 
       {earlyBird && (
         <EarlyBirdModal

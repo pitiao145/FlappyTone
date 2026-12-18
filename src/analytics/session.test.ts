@@ -340,6 +340,11 @@ describe("APP_EVENT_TYPES", () => {
     "note_dismissed",
     "auth_try_demo",
     "demo_runs_imported",
+    "flapped_opened",
+    "flapped_slide",
+    "flapped_guess",
+    "flapped_finished",
+    "flapped_shared",
   ];
 
   it("lists every AnalyticsEvent type exactly once, one kind only", () => {

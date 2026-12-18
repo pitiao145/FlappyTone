@@ -64,6 +64,8 @@ interface Props {
   onReminders?: () => void;
   /** A bell row was tapped. */
   onNotice?: (notice: HomeNotice) => void;
+  /** Brief 64: the pinned "Your <year>, Flapped" card, while it is open. */
+  flapped?: { year: number; open: () => void };
 }
 
 /**
@@ -88,6 +90,7 @@ export function PlayHome({
   onProgress,
   onReminders,
   onNotice,
+  flapped,
 }: Props) {
   const error = externalError;
 
@@ -122,6 +125,16 @@ export function PlayHome({
               title={brand.demoSaved.line(demoSaved)}
               actionLabel={onProgress ? brand.demoSaved.link : undefined}
               onAction={onProgress}
+            />
+          )}
+          {flapped && (
+            <UpdateBanner
+              id={`flapped-${flapped.year}`}
+              label="New"
+              title={`Your ${flapped.year}, Flapped`}
+              body="Your year in tones."
+              actionLabel="Watch"
+              onAction={flapped.open}
             />
           )}
           <h1>{brand.name}</h1>

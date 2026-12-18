@@ -368,6 +368,14 @@ Gameplay, product-usage, and traffic analytics all go through PostHog (`src/anal
 
 **Node-only CLI scripts must be listed in `tsconfig.app.json`'s `exclude` and `tsconfig.node.json`'s `include`** — skipping this leaks `@types/node` into the DOM project. For the same reason `session.ts` restates `MicErrorKind` instead of importing it, keeping Web Audio out of the payload module's graph.
 
+## "Your 2026, Flapped" (year recap, brief 64)
+
+- `src/flapped/`: a tap-through story (`FlappedStory.tsx`) over the game's own world (`scene.ts`: theme renderers, `drawGate`, `drawPip`, drawn in a rAF loop from a mutable scene object). Slide list and window in `slides.ts`, numbers in `stats.ts` (pure, tested), copy in `copy.ts` (mirrors Pierre's vault copy sheet), share card in `shareCard.ts` (1080×1920 offscreen canvas), sound in `sound.ts` (clips ma1b/ma2/ma3b/ma4b through `site/wordAudio.ts`, plus a WebAudio pop; all after the start tap).
+- Data: `src/data/flapped.ts` reads the account's own rows (profiles, tone_accuracy_stats, counted_runs, weekly_tone_accuracy; Pro also run_log and player_tone_shapes). No new table or function. Free accounts' "most improved" comes from weekly rows (since 26 Nov 2026); Pro's from run_log.
+- Open Dec 26 – Jan 15 (`flappedYear`). Entry points: the bell (`homeNotices.ts` action `flapped`), a Play-home card, a Progress card, and `?flapped` / `?wrapped` links. A signed-out visitor on that link sees an example story (`FlappedExample.tsx`, from `AuthGate.tsx`), then the auth screen; the param survives sign-up (`authGate.ts` KEPT_PARAMS).
+- Dev: `/app?flapped=pro|free|mini` (or `/shots.html?flapped=…` without login) opens a seeded story any day (`src/dev/flappedSeed.ts`, DEV only).
+- Events: `flapped_opened`, `flapped_slide`, `flapped_guess`, `flapped_finished`, `flapped_shared`.
+
 ## Supabase auth settings (not code)
 
 Accounts are live. These dashboard settings matter for every real signup:

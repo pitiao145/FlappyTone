@@ -1,5 +1,6 @@
 import { accountStorage } from "../lib/accountStorage.ts";
 import { loadStreakState, streakStatus, type StreakStatus } from "../game/streak.ts";
+import { flappedYear } from "../flapped/slides.ts";
 
 /** One row in the Play-home bell. */
 export interface HomeNotice {
@@ -8,8 +9,8 @@ export interface HomeNotice {
   kind: "streak" | "new";
   title: string;
   body?: string;
-  /** Streak notices start a run; "new" items open their update page. */
-  action: "play" | "update";
+  /** Streak notices start a run; "new" items open their update page; "flapped" opens the year recap (brief 64). */
+  action: "play" | "update" | "flapped";
   /** Only for "new" items: the recap shown on the update page. */
   update?: UpdateNote;
 }
@@ -121,11 +122,26 @@ function previewNotices(now: Date): HomeNotice[] | null {
   return fake && fake.map((n) => ({ ...n, id: n.id + nonce }));
 }
 
+/** Brief 64: "Your <year>, Flapped", only while the story is open (Dec 26 to Jan 15). */
+export function flappedNotices(now = new Date()): HomeNotice[] {
+  const year = flappedYear(now);
+  if (year === null) return [];
+  return [
+    {
+      id: `flapped-${year}`,
+      kind: "new",
+      action: "flapped",
+      title: `Your ${year}, Flapped is here`,
+      body: "Your year in tones. Tap to watch.",
+    },
+  ];
+}
+
 export function currentNotices(now = new Date()): HomeNotice[] {
   const streak =
     previewNotices(now) ?? streakNotices(streakStatus(), loadStreakState().lastPlayedDate, now);
   const gone = loadDismissed();
-  return [...streak, ...WHATS_NEW].filter((n) => !gone.includes(n.id));
+  return [...streak, ...flappedNotices(now), ...WHATS_NEW].filter((n) => !gone.includes(n.id));
 }
 
 const GONE_KEY = "flappytone.bellCleared.v1";

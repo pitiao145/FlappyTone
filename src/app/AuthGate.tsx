@@ -27,6 +27,7 @@ import {
 } from "./authGate.ts";
 import GameApp, { parseChallengeScore } from "./GameApp.tsx";
 import { toolEntryProps } from "../ui/toolEntry.ts";
+import { flappedYear, hasFlappedParam } from "../flapped/slides.ts";
 
 /**
  * Lazy, so the site's Sky stylesheet (nav, faces, its own :root tokens) is
@@ -35,6 +36,12 @@ import { toolEntryProps } from "../ui/toolEntry.ts";
  * the auth screen hands over instead of mounting GameApp beside it.
  */
 const AuthScreen = lazy(() => import("./AuthScreen.tsx").then((m) => ({ default: m.AuthScreen })));
+
+/**
+ * Brief 64: a signed-out visitor from a shared Flapped card sees an example
+ * story first, then the sign-up. Its own chunk, loaded only on that link.
+ */
+const FlappedExample = lazy(() => import("../flapped/FlappedExample.tsx"));
 
 const LOADING = { minHeight: "100svh", background: "var(--surface)" } as const;
 
@@ -55,6 +62,10 @@ export default function AuthGate() {
   // A reset-password link signs the player in with a recovery session; the
   // event fires before GameApp subscribes, so it is caught here and handed on.
   const [recovery, setRecovery] = useState(false);
+  // Brief 64: the example story shows once, before the auth screen.
+  const [example, setExample] = useState(
+    () => hasFlappedParam(window.location.search) && (flappedYear() !== null || import.meta.env.DEV),
+  );
   const [source] = useState(() =>
     authSource(window.location.search, document.referrer, window.location.origin),
   );
@@ -136,6 +147,13 @@ export default function AuthGate() {
 
   if (state === "checking") return <div style={LOADING} aria-busy="true" />;
   if (state === "play") return <GameApp recovery={recovery} />;
+  if (example) {
+    return (
+      <Suspense fallback={<div style={LOADING} aria-busy="true" />}>
+        <FlappedExample year={flappedYear() ?? 2026} onDone={() => setExample(false)} />
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={<div style={LOADING} aria-busy="true" />}>
       <AuthScreen

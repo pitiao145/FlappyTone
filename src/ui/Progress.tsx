@@ -23,6 +23,7 @@ import { fetchTrendRows } from "../data/runlog.ts";
 import { fetchRecentRuns, refreshServerStats } from "../data/stats.ts";
 import { dailyTrend, trendKeys } from "../game/runTrend.ts";
 import { Leaderboard } from "./Leaderboard.tsx";
+import { UpdateBanner } from "./UpdateBanner.tsx";
 import { brand } from "../brand.ts";
 import { redirectToCheckoutForCurrentAccount } from "../data/checkout.ts";
 import { FREE_HIGHLIGHTS, PRO_HIGHLIGHTS, PRO_PRICE } from "./plan.ts";
@@ -151,6 +152,8 @@ interface Props {
   leaderboardIntentRef?: { current: boolean };
   /** Same pattern: set by the end screen's weekly line, scrolls to tone accuracy (brief 55). */
   accuracyIntentRef?: { current: boolean };
+  /** Brief 64: opens "Your <year>, Flapped" while it is open (Dec 26 to Jan 15). */
+  flapped?: { year: number; open: () => void };
 }
 
 /**
@@ -160,7 +163,7 @@ interface Props {
  * section at the bottom instead of opening the upsell modal directly. See the
  * design handoff in docs/design_handoff_progress_pricing/.
  */
-export function Progress({ onEarlyBird, leaderboardIntentRef, accuracyIntentRef }: Props) {
+export function Progress({ onEarlyBird, leaderboardIntentRef, accuracyIntentRef, flapped }: Props) {
   const tier = useTier();
   const leaderboardSectionRef = useRef<HTMLElement | null>(null);
   const accuracySectionRef = useRef<HTMLElement | null>(null);
@@ -287,6 +290,17 @@ export function Progress({ onEarlyBird, leaderboardIntentRef, accuracyIntentRef 
   return (
     <div className="screen progress-screen">
       <h2>Your progress</h2>
+      {flapped && (
+        <UpdateBanner
+          id={`flapped-${flapped.year}-progress`}
+          label="New"
+          title={`Your ${flapped.year}, Flapped`}
+          body="Your year in tones."
+          actionLabel="Watch"
+          onAction={flapped.open}
+          dismissible={false}
+        />
+      )}
       {tier === "guest" && <p className="note">Saved on this device · sign up to keep it forever</p>}
 
       {/* ---- Brief 55: the weekly headline (free + Pro) */}
