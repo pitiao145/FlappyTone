@@ -90,7 +90,7 @@ export const copy = {
   earlyBirdLine: "Thank you for believing in this little bird so early. It really means a lot!",
 
   noteHello: "Hey, it's Pierre!",
-  noteBody: "I build FlappyTone from Toucheng, Taiwan. Thank you for practising your tones with my little bird. I really hope it helps!",
+  noteBody: "I build FlappyTone from Toucheng, Taiwan. Thank you for practising your tones with my little bird. I really hope it helps! Wishing you all the best for 2027, may this be the year where you finally ace those tones!",
   noteAsk: "Tell me what I should build in 2027, I read everything.",
 
   // ---- Taiwan moments (round 3). Places are real; the birds are not.

@@ -664,6 +664,34 @@
   animation: fl-in 600ms ease 3400ms both;
 }
 
+/* Short phones (iPhone SE): the longer note still fits. */
+@media (max-height: 700px) {
+  .fl-note {
+    gap: 10px;
+  }
+  .fl-photo {
+    width: 76px;
+    height: 76px;
+  }
+  .fl-polaroid {
+    padding: 6px 6px 16px;
+  }
+  .fl-note-card {
+    padding: 12px 14px;
+  }
+  .fl-note-hello {
+    font-size: 22px;
+  }
+  .fl-note-body {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .fl-signoff {
+    margin-top: 6px;
+    font-size: 20px;
+  }
+}
+
 /* ---- End: share, mini, example ---- */
 .fl-share {
   align-items: center;

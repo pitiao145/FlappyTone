@@ -55,7 +55,7 @@ const MS: Partial<Record<SlideId, number>> = {
   time: 8500,
   shape: 10000,
   earlybird: 9500,
-  note: 13000,
+  note: 16000,
   // Interactive: how long after the player has played.
   guess: 8000,
   trash: 6000,
