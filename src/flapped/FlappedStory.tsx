@@ -18,23 +18,10 @@ import { ToneMarkIcon } from "../ui/toneIcons.tsx";
 import { copy, hourLabel, WEEKDAYS } from "./copy.ts";
 import { drawScene, newScene, type SceneState } from "./scene.ts";
 import { downloadFlapped, renderFlappedCard, shareFlapped } from "./shareCard.ts";
-import { buildSlides, REVEAL_MS, THEME_CYCLE, type Slide } from "./slides.ts";
-import {
-  BossStage,
-  CastRow,
-  FlockStage,
-  HatchStage,
-  PartyStage,
-  PeekStage,
-  RocketStage,
-  SkyStage,
-  SpeedLines,
-  SteamerStage,
-  StreakWave,
-  TONE_BIRD,
-  WeekHopper,
-  Bird,
-} from "./stage.tsx";
+import { buildSlides, THEME_CYCLE, type Slide, type SlideId } from "./slides.ts";
+import { BobaShake, BossFight, Fireworks, LanternWish, RedEnvelope, type Act, type Register } from "./play.tsx";
+import { LanternString, NightMarket, NightSky, PlaceTag, ScooterStage, Skyline, TaiwanSky, TempleWave, TouchengStage, TrainStage } from "./taiwan.tsx";
+import { Bird, CastRow, HatchStage, PartyStage, PeekStage, SkyStage, TONE_BIRD, WeekHopper } from "./stage.tsx";
 import { pop, playToneClip, setMuted, stopAll, unlock, warmClip } from "./sound.ts";
 import type { FlappedStats } from "./stats.ts";
 import "./flapped.css";
@@ -143,7 +130,17 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   const [muted, setMutedState] = useState(false);
   const [guess, setGuess] = useState<Tone | null>(null);
   const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null);
+  /** Interactive slides the player has played (bar runs, taps move on again). */
+  const [done, setDone] = useState<Partial<Record<SlideId, true>>>({});
+  const [wish, setWish] = useState<string | null>(null);
   const slide: Slide = slides[index];
+  const waiting = slide.interactive && !done[slide.id];
+  /** The on-screen moment's move, if any (play.tsx). */
+  const actRef = useRef<Act | null>(null);
+  const register = useCallback<Register>((act) => {
+    actRef.current = act;
+  }, []);
+  const markDone = useCallback((id: SlideId) => setDone((d) => (d[id] ? d : { ...d, [id]: true })), []);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -236,19 +233,27 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   }, [slide.id]);
 
   // The share card, rendered once when the end comes near.
+  // After the lantern (its wish is on the card), or on reaching the end without one.
+  const cardKey = example ? null : slide.id === "share" || done.lantern ? (wish ?? "") : null;
   useEffect(() => {
-    if (example || card || index < slides.length - 3) return;
+    if (cardKey === null) return;
     let live = true;
-    void renderFlappedCard(stats, year).then((blob) => {
-      if (live && blob) setCard({ blob, url: URL.createObjectURL(blob) });
+    void renderFlappedCard(stats, year, cardKey || null).then((blob) => {
+      if (!live || !blob) return;
+      setCard((old) => {
+        if (old) URL.revokeObjectURL(old.url);
+        return { blob, url: URL.createObjectURL(blob) };
+      });
     });
     return () => {
       live = false;
     };
-  }, [index, slides.length, example, card, stats, year]);
+  }, [cardKey, stats, year]);
+  const cardRef = useRef(card);
+  cardRef.current = card;
   useEffect(() => () => {
-    if (card) URL.revokeObjectURL(card.url);
-  }, [card]);
+    if (cardRef.current) URL.revokeObjectURL(cardRef.current.url);
+  }, []);
 
   const go = useCallback(
     (delta: number) => {
@@ -280,6 +285,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     st.birdAt = clockRef.current;
     st.showBird = true;
     playToneClip(stats.best.tone);
+    markDone("guess");
     track({ type: "flapped_guess", correct: tone === stats.best.tone });
   };
 
@@ -305,13 +311,15 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
       return;
     }
     if (slide.id === "intro" && !started) return start();
-    // The question waits for an answer; the end waits for a button.
-    if (slide.ms === null && slide.id !== "guess") {
-      if (tapRef.current.x < 1 / 3) go(-1);
+    const { x, y } = tapRef.current;
+    if (slide.id === "intro") return go(x < 1 / 3 ? -1 : 1);
+    if (x < 1 / 3) return go(-1);
+    // A moment waiting for the player: the tap is a move. The end: taps set off fireworks.
+    if (waiting || slide.ms === null) {
+      actRef.current?.(x, y);
       return;
     }
-    if (slide.id === "guess" && !guess && tapRef.current.x >= 1 / 3) return;
-    go(tapRef.current.x < 1 / 3 ? -1 : 1);
+    go(1);
   };
 
   useEffect(() => {
@@ -321,13 +329,14 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
       else if (e.key === "ArrowRight" || e.key === " ") {
         e.preventDefault();
         if (!started) start();
-        else if (slide.ms !== null || (slide.id === "guess" && guess)) go(1);
+        else if (waiting || slide.ms === null) actRef.current?.(0.6, 0.6);
+        else go(1);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [go, onClose, slide, guess, started]);
+  }, [go, onClose, slide, waiting, started]);
 
   const toggleMute = () => {
     setMuted(!muted);
@@ -345,13 +354,25 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   };
   const replay = () => {
     setGuess(null);
+    setDone({});
+    setWish(null);
     setIndex(0);
     setStarted(false);
   };
 
-  // A guess slide counts as an answered auto slide once answered.
-  const barMs = slide.id === "guess" && guess ? REVEAL_MS : slide.ms;
-  const night = slide.id === "time" && stats.timeOfDay?.period === "night";
+  const barMs = waiting ? null : slide.ms;
+  const night =
+    (slide.id === "time" && stats.timeOfDay?.period === "night") ||
+    slide.id === "lantern" ||
+    slide.id === "share" ||
+    slide.id === "miniEnd" ||
+    slide.id === "exampleEnd";
+  const place = placeFor(slide, stats);
+  const chooseWish = (w: string) => {
+    setWish(w);
+    pop(1.2);
+    track({ type: "flapped_wish", wish: stats.weakest && w === copy.lanternWishes(stats.weakest.tone)[0] ? "boss" : w });
+  };
   const play = onPlay
     ? () => {
         track({ type: "flapped_play" });
@@ -415,8 +436,27 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
           </div>
         </div>
 
-        <div className="fl-content" key={`${index}-${guess ?? "q"}`}>
-          {renderSlide(slide, stats, year, { guess, answer, started, start, card, share, save, replay, onClose, onSignUp, play })}
+        {place && started && <PlaceTag key={`place-${index}`} text={place} />}
+
+        <div className="fl-content" key={slide.id === "guess" ? `${index}-${guess ?? "q"}` : index}>
+          {renderSlide(slide, stats, year, {
+            guess,
+            answer,
+            started,
+            start,
+            card,
+            share,
+            save,
+            replay,
+            onClose,
+            onSignUp,
+            play,
+            done: !!done[slide.id],
+            markDone: () => markDone(slide.id),
+            register,
+            wish,
+            chooseWish,
+          })}
         </div>
       </div>
     </div>
@@ -435,6 +475,20 @@ interface SlideCtx {
   onClose: () => void;
   onSignUp?: () => void;
   play?: () => void;
+  /** This slide's moment is played. */
+  done: boolean;
+  markDone: () => void;
+  register: Register;
+  wish: string | null;
+  chooseWish: (w: string) => void;
+}
+
+/** The "📍" sticker: the scene's real place, else the theme's. */
+function placeFor(slide: Slide, s: FlappedStats): string | null {
+  const p = copy.place;
+  if (slide.id === "time" && s.timeOfDay) return p[s.timeOfDay.period];
+  if (slide.id === "share" || slide.id === "miniEnd" || slide.id === "exampleEnd") return p.end;
+  return p[slide.id] ?? p[slide.theme] ?? null;
 }
 
 function sceneFor(
@@ -482,11 +536,26 @@ function EndButtons({ c, primary }: { c: SlideCtx; primary: "share" | "play" }) 
   );
 }
 
+/** The end: Taipei at night, 101 lit, fireworks on their own and where you tap. */
+function EndSky({ register }: { register: Register }) {
+  return (
+    <>
+      <NightSky>
+        <Skyline lit />
+      </NightSky>
+      <div className="fl-stage fl-stage--fireworks" aria-hidden="true">
+        <Fireworks register={register} />
+      </div>
+    </>
+  );
+}
+
 function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): ReactNode {
   switch (slide.id) {
     case "intro":
       return (
         <div className="fl-intro">
+          <LanternString count={7} className="fl-intro-lanterns" />
           <h1 className="fl-title">
             {copy.title(year)
               .split(" ")
@@ -526,7 +595,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
             <Rise text={copy.runsUnit(s.runs)} delay={300} className="fl-unit" />
             <Rise text={s.variant === "mini" ? copy.miniRunsLine : copy.runsLine(s.runs)} delay={1300} className="fl-line" />
           </div>
-          <FlockStage />
+          <ScooterStage />
         </>
       );
     case "gates":
@@ -539,7 +608,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
             <Rise text={copy.gatesUnit} delay={300} className="fl-unit" />
             <Rise text={copy.gatesLine(s.gates)} delay={1700} className="fl-line" />
           </div>
-          <SpeedLines />
+          <TrainStage />
         </>
       );
     case "words":
@@ -553,7 +622,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
             <Rise text={copy.wordsUnit(s.words)} delay={300} className="fl-unit" />
             <Rise text={copy.wordsLine} delay={1500} className="fl-line" />
           </div>
-          <SteamerStage hanzi={STEAM_HANZI} />
+          <BobaShake hanzi={STEAM_HANZI} done={c.done} onDone={c.markDone} register={c.register} />
         </>
       );
     case "weekday": {
@@ -567,6 +636,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
           </p>
           <Rise text={copy.weekdayLine[w.index]} delay={900} className="fl-line" />
           <div className="fl-week-wrap" aria-hidden="true">
+            <LanternString count={7} lit={(i) => w.counts[i] > 0} className={`fl-week-lanterns fl-fav-${w.index}`} />
             <WeekHopper fav={w.index} />
             <div className="fl-week">
               {w.counts.map((n, i) => (
@@ -591,7 +661,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
             <Rise text={copy.streakUnit(s.streakBest)} delay={300} className="fl-unit" />
             <Rise text={copy.streakLine(s.streakBest)} delay={1300} className="fl-line" />
           </div>
-          <StreakWave days={s.streakBest} />
+          <TempleWave days={s.streakBest} />
         </>
       );
     case "guess": {
@@ -600,6 +670,9 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
         return (
           <div className="fl-stat">
             <Rise text={copy.guessQuestion} className="fl-question" />
+            <div className="fl-awning" aria-hidden="true">
+              <span className="fl-awning-sign">{copy.guessStall}</span>
+            </div>
             <div className="fl-guess">
               {([1, 2, 3, 4] as Tone[]).map((t, i) => (
                 <button
@@ -616,6 +689,9 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
                   <span className="fl-guess-name">{toneName(t)}</span>
                 </button>
               ))}
+            </div>
+            <div className="fl-stage fl-stage--market" aria-hidden="true">
+              <NightMarket />
             </div>
           </div>
         );
@@ -650,15 +726,9 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
             <p className="fl-big fl-big--word">
               <Rise text={copy.bossTone(w.tone)} delay={200} />
             </p>
-            <div className="fl-hp" aria-hidden="true">
-              <span className="fl-hp-label">BOSS</span>
-              <span className="fl-hp-track">
-                <span className="fl-hp-fill" style={{ "--p": `${100 - w.pct}%` } as CSSProperties} />
-              </span>
-            </div>
-            <Rise text={copy.bossLine(w.pct)} delay={1200} className="fl-line" />
+            <Rise text={copy.bossLine(w.pct)} delay={900} className="fl-line" />
           </div>
-          <BossStage tone={w.tone} />
+          <BossFight tone={w.tone} pct={w.pct} done={c.done} onDone={c.markDone} register={c.register} />
         </>
       );
     }
@@ -671,16 +741,20 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
             <p className="fl-big fl-big--word">
               <Rise text={copy.improvedTone(im.tone)} delay={200} />
             </p>
-            <div className="fl-climb" aria-hidden="true">
-              <span className="fl-climb-from">{im.from}%</span>
-              <span className="fl-climb-arrow">→</span>
-              <span className="fl-climb-to">
-                <CountUp value={im.to} ms={2200} />%
-              </span>
-            </div>
-            <Rise text={copy.improvedLine(im.delta, im.sinceDay)} delay={1500} className="fl-line" />
+            {c.done && (
+              <>
+                <div className="fl-climb" aria-hidden="true">
+                  <span className="fl-climb-from">{im.from}%</span>
+                  <span className="fl-climb-arrow">→</span>
+                  <span className="fl-climb-to">
+                    <CountUp value={im.to} ms={1400} />%
+                  </span>
+                </div>
+                <Rise text={copy.improvedLine(im.delta, im.sinceDay)} delay={500} className="fl-line" />
+              </>
+            )}
           </div>
-          <RocketStage from={im.from} to={im.to} />
+          <RedEnvelope delta={im.delta} done={c.done} onDone={c.markDone} register={c.register} />
         </>
       );
     }
@@ -688,7 +762,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
       const t = s.timeOfDay!;
       return (
         <>
-          <SkyStage period={t.period} />
+          <SkyStage period={t.period} scenery={<TaiwanSky period={t.period} />} />
           <div className="fl-stat fl-over-sky">
             <p className="fl-big fl-big--word">
               <Rise text={copy.timeOfDay[t.period]} delay={600} />
@@ -743,12 +817,32 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
               <p className="fl-signoff">Pierre</p>
             </div>
           </div>
+          <TouchengStage />
           <PeekStage />
+        </>
+      );
+    case "lantern":
+      return (
+        <>
+          <NightSky />
+          <div className="fl-stat fl-lantern-text">
+            <Rise text={copy.lanternTitle} className="fl-unit" />
+            <Rise text={copy.lanternSub} delay={500} className="fl-line" />
+          </div>
+          <LanternWish
+            wishes={copy.lanternWishes(s.weakest?.tone ?? null)}
+            wish={c.wish}
+            onWish={c.chooseWish}
+            done={c.done}
+            onDone={c.markDone}
+            register={c.register}
+          />
         </>
       );
     case "miniEnd":
       return (
         <>
+          <EndSky register={c.register} />
           <div className="fl-stat">
             <Rise text={copy.miniEndTitle} className="fl-big fl-big--word" />
             <Rise text={copy.miniEndLine} delay={600} className="fl-line" />
@@ -762,12 +856,13 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
               </button>
             </div>
           </div>
-          <PartyStage />
+          <PartyStage confetti={false} />
         </>
       );
     case "exampleEnd":
       return (
         <>
+          <EndSky register={c.register} />
           <div className="fl-stat">
             <Rise text={copy.exampleEndTitle} className="fl-big fl-big--word" />
             <Rise text={copy.exampleEndLine} delay={500} className="fl-line" />
@@ -782,13 +877,13 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
               </button>
             </div>
           </div>
-          <PartyStage />
+          <PartyStage confetti={false} />
         </>
       );
     case "share":
       return (
         <>
-          <PartyStage />
+          <EndSky register={c.register} />
           <div className="fl-share">
             <Rise text={copy.endTitle} className="fl-unit fl-end-title" />
             <div className="fl-card-wrap">

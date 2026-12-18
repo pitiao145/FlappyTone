@@ -19,6 +19,7 @@ export type SlideId =
   | "shape"
   | "earlybird"
   | "note"
+  | "lantern"
   | "miniEnd"
   | "exampleEnd"
   | "share";
@@ -26,9 +27,17 @@ export type SlideId =
 export interface Slide {
   id: SlideId;
   theme: ThemeId;
-  /** Auto-advance after this long; null = waits for a tap (a question, the end). */
+  /**
+   * Auto-advance after this long; null = waits for a tap (the intro, the end).
+   * On an interactive slide the bar starts only once the player has done the thing.
+   */
   ms: number | null;
+  /** The player does something here (answer, tap, open, release) before it moves on. */
+  interactive: boolean;
 }
+
+/** Slides that wait for the player to play. */
+const INTERACTIVE: ReadonlySet<SlideId> = new Set(["words", "guess", "boss", "improved", "lantern"]);
 
 /** Slide backdrops cycle through every theme, locked ones too (Pierre, 18 Dec). */
 export const THEME_CYCLE: readonly ThemeId[] = ["pixel-flappy", "taroko", "alishan", "tea-terraces", "classic"];
@@ -37,19 +46,19 @@ export const THEME_CYCLE: readonly ThemeId[] = ["pixel-flappy", "taroko", "alish
 const MS: Partial<Record<SlideId, number>> = {
   runs: 7500,
   gates: 7500,
-  words: 8500,
+  words: 7000,
   weekday: 8500,
   streak: 8000,
-  boss: 9000,
-  improved: 9000,
+  boss: 6500,
+  improved: 7000,
   time: 8500,
   shape: 10000,
   earlybird: 9500,
   note: 13000,
+  // Interactive: how long after the player has played.
+  guess: 8000,
+  lantern: 7000,
 };
-
-/** The guess slide, once answered. */
-export const REVEAL_MS = 8000;
 
 export function buildSlides(s: FlappedStats, opts: { example?: boolean } = {}): Slide[] {
   const ids: SlideId[] = ["intro", "runs"];
@@ -67,12 +76,14 @@ export function buildSlides(s: FlappedStats, opts: { example?: boolean } = {}): 
     if (s.isPro && s.shape) ids.push("shape");
     if (s.isPro && !opts.example) ids.push("earlybird");
     if (!opts.example) ids.push("note");
+    ids.push("lantern");
     ids.push(opts.example ? "exampleEnd" : "share");
   }
   return ids.map((id, i) => ({
     id,
     theme: id === "intro" ? "pixel-flappy" : THEME_CYCLE[(i - 1) % THEME_CYCLE.length],
     ms: MS[id] ?? null,
+    interactive: INTERACTIVE.has(id),
   }));
 }
 

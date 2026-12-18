@@ -346,6 +346,7 @@ describe("APP_EVENT_TYPES", () => {
     "flapped_finished",
     "flapped_shared",
     "flapped_play",
+    "flapped_wish",
   ];
 
   it("lists every AnalyticsEvent type exactly once, one kind only", () => {

@@ -375,7 +375,9 @@ Gameplay, product-usage, and traffic analytics all go through PostHog (`src/anal
 - Open Dec 26 – Jan 15 (`flappedYear`). Entry points: the bell (`homeNotices.ts` action `flapped`), a Play-home card, a Progress card, and `?flapped` / `?wrapped` links. A signed-out visitor on that link sees an example story (`FlappedExample.tsx`, from `AuthGate.tsx`), then the auth screen; the param survives sign-up (`authGate.ts` KEPT_PARAMS).
 - Dev: `/app?flapped=pro|free|mini` (or `/shots.html?flapped=…` without login) opens a seeded story any day (`src/dev/flappedSeed.ts`, DEV only).
 - Each slide has its own scene with the cast (`stage.tsx`: the bird plus the four roster birds in `public/lp/birds/`), in CSS keyframes; the canvas world flies behind (gates only on intro, gates and the guess reveal). A pause button (and hold) freezes the bars, the CSS scenes and the canvas clock. The end offers Play now (closes the story, starts a run inside the tap) and Share.
-- Events: `flapped_opened`, `flapped_slide`, `flapped_guess`, `flapped_finished`, `flapped_shared`, `flapped_play`.
+- Taiwan (round 3): `taiwan.tsx` draws the places in the reels' flat style (101 and the skyline, the scooter waterfall, the High Speed Rail, a temple roof, night-market stalls, lanterns, Turtle Island, Alishan's sea of clouds); every slide carries a 📍 place sticker (`copy.place`). `play.tsx` holds the moments the player plays: fill a bubble tea (words), fight the boss tone, open a red envelope (most improved), release a Pingxi sky lantern with a 2027 wish (new `lantern` slide), fireworks over 101 at the end. Interactive slides (`Slide.interactive`) start their bar only once played; a tap right of the back zone, or Space, is the move.
+- The share card is Taipei on New Year's Eve: the numbers on sky lanterns, the player's wish on the big one, the best tone's flight across the sky. Rendered after the lantern so the wish is on it.
+- Events: `flapped_opened`, `flapped_slide`, `flapped_guess`, `flapped_finished`, `flapped_shared`, `flapped_play`, `flapped_wish`.
 
 ## Supabase auth settings (not code)
 

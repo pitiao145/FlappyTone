@@ -188,10 +188,11 @@ export function RocketStage({ from, to }: { from: number; to: number }) {
 }
 
 /** Time of day: the whole sky turns, and the bird lives it. */
-export function SkyStage({ period }: { period: DayPeriod }) {
+export function SkyStage({ period, scenery }: { period: DayPeriod; scenery?: ReactNode }) {
   return (
     <>
       <div className={`fl-skyfill fl-skyfill--${period}`} aria-hidden="true">
+        {scenery}
         {period === "night" &&
           Array.from({ length: 24 }, (_, i) => (
             <span key={i} className="fl-star" style={v({ "--x": `${(i * 41) % 100}%`, "--y": `${(i * 23) % 55}%`, "--d": `${(i * 190) % 2000}ms` })} />
@@ -250,18 +251,18 @@ export function PeekStage() {
 }
 
 /** The end: a dance party and confetti. */
-export function PartyStage() {
+export function PartyStage({ confetti = true }: { confetti?: boolean }) {
   const colors = ["#1c7a63", "#c98a3c", "#3b6fa0", "#a3341f", "#f7f1e3"];
   return (
     <Stage className="fl-stage--party">
-      <div className="fl-confetti">
+      {confetti && <div className="fl-confetti">
         {Array.from({ length: 36 }, (_, i) => (
           <span
             key={i}
             style={v({ "--x": `${(i * 29) % 100}%`, "--d": `${(i * 137) % 2400}ms`, "--c": colors[i % colors.length], "--r": `${(i * 53) % 360}deg`, "--s": `${2.4 + ((i * 7) % 10) / 6}s` })}
           />
         ))}
-      </div>
+      </div>}
       <div className="fl-dance">
         {CAST.map((id, i) => (
           <span key={id} className="fl-dancer" style={v({ "--i": i })}>
