@@ -131,10 +131,11 @@ export function PlayHome({
             <UpdateBanner
               id={`flapped-${flapped.year}`}
               label="New"
-              title={`Your ${flapped.year}, Flapped`}
-              body="Your year in tones."
+              title={`Your ${flapped.year}, Flapped is here`}
+              body="Your year in tones. Watch it again anytime until Jan 15."
               actionLabel="Watch"
               onAction={flapped.open}
+              dismissible={false}
             />
           )}
           <h1>{brand.name}</h1>

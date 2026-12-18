@@ -103,6 +103,18 @@ export function flappedYear(now: Date = new Date()): number | null {
   return null;
 }
 
+/**
+ * The year to show, for this page: the real window, or (to test with a real
+ * account before Dec 26) any day on the dev server and on Vercel preview
+ * deploys (`*.vercel.app`). Production on flappytone.com keeps the window.
+ */
+export function flappedOpenYear(now: Date = new Date(), host = "", dev = false): number | null {
+  const real = flappedYear(now);
+  if (real !== null) return real;
+  if (!dev && !host.endsWith(".vercel.app")) return null;
+  return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
+}
+
 /** The arrival params that open the story: `?flapped`, and `?wrapped` for links already out. */
 export function hasFlappedParam(search: string): boolean {
   const q = new URLSearchParams(search);

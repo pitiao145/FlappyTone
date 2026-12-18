@@ -92,7 +92,7 @@ import { micErrorCopy } from "../ui/micErrors";
 import { parseChallengeName } from "../share/shareName.ts";
 import { GameNav, type NavTab } from "./GameNav.tsx";
 import { TonederScreen } from "./TonederScreen.tsx";
-import { flappedYear, hasFlappedParam } from "../flapped/slides.ts";
+import { flappedOpenYear, hasFlappedParam } from "../flapped/slides.ts";
 import type { FlappedSource } from "../flapped/FlappedStory.tsx";
 import { parsePairKey } from "../toneder/cta.ts";
 import "../App.css";
@@ -435,14 +435,15 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
     import.meta.env.DEV && noteParam === "targeted" ? PREVIEW_TARGETED : undefined,
   );
   const closeNote = useCallback(() => setNoteOpen(false), []);
-  // Brief 64, "Your <year>, Flapped": open Dec 26 to Jan 15. Dev previews it
-  // any day, with seeded players via `?flapped=pro|free|mini` (hard rule 7).
-  const flappedYearNow = flappedYear() ?? (import.meta.env.DEV ? 2026 : null);
+  // Brief 64, "Your <year>, Flapped": open Dec 26 to Jan 15. Dev and Vercel
+  // previews open it any day (real account); dev also has seeded players via
+  // `?flapped=pro|free|mini` (hard rule 7).
+  const flappedYearNow = flappedOpenYear(new Date(), window.location.hostname, import.meta.env.DEV);
   const [flapped, setFlapped] = useState<FlappedSource | null>(null);
   const closeFlapped = useCallback(() => setFlapped(null), []);
-  // The entry points (bell, banner, Progress card) follow the real window only.
+  // The Play-home card and the Progress card follow that year; the bell keeps the real window.
   const openFlapped = useMemo(
-    () => (flappedYear() === null ? null : (source: FlappedSource) => setFlapped(source)),
+    () => (flappedYearNow === null ? null : (source: FlappedSource) => setFlapped(source)),
     [],
   );
   useEffect(() => {

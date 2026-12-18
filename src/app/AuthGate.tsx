@@ -27,7 +27,7 @@ import {
 } from "./authGate.ts";
 import GameApp, { parseChallengeScore } from "./GameApp.tsx";
 import { toolEntryProps } from "../ui/toolEntry.ts";
-import { flappedYear, hasFlappedParam } from "../flapped/slides.ts";
+import { flappedOpenYear, hasFlappedParam } from "../flapped/slides.ts";
 
 /**
  * Lazy, so the site's Sky stylesheet (nav, faces, its own :root tokens) is
@@ -64,7 +64,7 @@ export default function AuthGate() {
   const [recovery, setRecovery] = useState(false);
   // Brief 64: the example story shows once, before the auth screen.
   const [example, setExample] = useState(
-    () => hasFlappedParam(window.location.search) && (flappedYear() !== null || import.meta.env.DEV),
+    () => hasFlappedParam(window.location.search) && flappedOpenYear(new Date(), window.location.hostname, import.meta.env.DEV) !== null,
   );
   const [source] = useState(() =>
     authSource(window.location.search, document.referrer, window.location.origin),
@@ -150,7 +150,7 @@ export default function AuthGate() {
   if (example) {
     return (
       <Suspense fallback={<div style={LOADING} aria-busy="true" />}>
-        <FlappedExample year={flappedYear() ?? 2026} onDone={() => setExample(false)} />
+        <FlappedExample year={flappedOpenYear(new Date(), window.location.hostname, import.meta.env.DEV) ?? 2026} onDone={() => setExample(false)} />
       </Suspense>
     );
   }

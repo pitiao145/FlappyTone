@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ShapeRow } from "../game/playerShape.ts";
 import { copy, hourLabel, monthName } from "./copy.ts";
-import { buildSlides, EXAMPLE_STATS, flappedYear, hasFlappedParam } from "./slides.ts";
+import { buildSlides, EXAMPLE_STATS, flappedOpenYear, flappedYear, hasFlappedParam } from "./slides.ts";
 import {
   earlyLate,
   favouriteWeekday,
@@ -159,5 +159,17 @@ describe("parts", () => {
     expect(copy.guessWrong(1, 80).line).toBe("It was your first tone: 80%.");
     expect(monthName("2026-09-28")).toBe("September");
     expect(JSON.stringify(copy)).not.toMatch(/Tone \d|T\d\b|Wrapped/);
+  });
+});
+
+describe("flappedOpenYear", () => {
+  it("keeps the window on flappytone.com", () => {
+    expect(flappedOpenYear(new Date(2026, 11, 18), "flappytone.com")).toBeNull();
+    expect(flappedOpenYear(new Date(2026, 11, 27), "flappytone.com")).toBe(2026);
+  });
+  it("opens any day on dev and on Vercel previews", () => {
+    expect(flappedOpenYear(new Date(2026, 11, 18), "localhost", true)).toBe(2026);
+    expect(flappedOpenYear(new Date(2026, 11, 18), "flappytone-git-x.vercel.app")).toBe(2026);
+    expect(flappedOpenYear(new Date(2027, 1, 3), "flappytone-git-x.vercel.app")).toBe(2027);
   });
 });
