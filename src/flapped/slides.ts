@@ -19,6 +19,7 @@ export type SlideId =
   | "shape"
   | "earlybird"
   | "note"
+  | "trash"
   | "lantern"
   | "miniEnd"
   | "exampleEnd"
@@ -37,7 +38,7 @@ export interface Slide {
 }
 
 /** Slides that wait for the player to play. */
-const INTERACTIVE: ReadonlySet<SlideId> = new Set(["words", "guess", "boss", "improved", "lantern"]);
+const INTERACTIVE: ReadonlySet<SlideId> = new Set(["words", "guess", "boss", "improved", "trash", "lantern"]);
 
 /** Slide backdrops cycle through every theme, locked ones too (Pierre, 18 Dec). */
 export const THEME_CYCLE: readonly ThemeId[] = ["pixel-flappy", "taroko", "alishan", "tea-terraces", "classic"];
@@ -57,6 +58,7 @@ const MS: Partial<Record<SlideId, number>> = {
   note: 13000,
   // Interactive: how long after the player has played.
   guess: 8000,
+  trash: 6000,
   lantern: 7000,
 };
 
@@ -76,7 +78,7 @@ export function buildSlides(s: FlappedStats, opts: { example?: boolean } = {}): 
     if (s.isPro && s.shape) ids.push("shape");
     if (s.isPro && !opts.example) ids.push("earlybird");
     if (!opts.example) ids.push("note");
-    ids.push("lantern");
+    ids.push("trash", "lantern");
     ids.push(opts.example ? "exampleEnd" : "share");
   }
   return ids.map((id, i) => ({

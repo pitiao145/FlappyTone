@@ -104,6 +104,7 @@ export const copy = {
     improved: "Grandma's, Lunar New Year",
     note: "Toucheng, Yilan",
     lantern: "Pingxi, New Taipei",
+    trash: "Your street, 9 pm",
     end: "Taipei 101, New Year's Eve",
     taroko: "Taroko Gorge, Hualien",
     alishan: "Alishan, Chiayi",
@@ -123,6 +124,18 @@ export const copy = {
   envelopePrompt: "You got a red envelope. Tap to open it 🧧",
   envelopeInside: (delta: number) => `+${delta}`,
   envelopeUnit: "points",
+  trashTitle: "Leave it in 2026.",
+  trashSub: "Hear Für Elise? That's the garbage truck. Run out and throw away what you're done with.",
+  trashBags: [
+    "Being shy to speak",
+    "Flat robot tones",
+    "Skipping practice",
+    "Mixing up my second and third tones",
+  ] as readonly string[],
+  trashPrompt: "Tap to throw it in 👆",
+  trashDone: "Bye bye! 掰掰!",
+  trashSign: "清潔隊",
+
   lanternTitle: "Make a wish for 2027.",
   lanternSub: "In Pingxi, people write wishes on sky lanterns and let them fly.",
   lanternWishes: (boss: Tone | null) =>

@@ -19,7 +19,7 @@ import { copy, hourLabel, WEEKDAYS } from "./copy.ts";
 import { drawScene, newScene, type SceneState } from "./scene.ts";
 import { downloadFlapped, renderFlappedCard, shareFlapped } from "./shareCard.ts";
 import { buildSlides, THEME_CYCLE, type Slide, type SlideId } from "./slides.ts";
-import { BobaShake, BossFight, Fireworks, LanternWish, RedEnvelope, type Act, type Register } from "./play.tsx";
+import { BobaShake, BossFight, Fireworks, GarbageTruck, LanternWish, RedEnvelope, type Act, type Register } from "./play.tsx";
 import { LanternString, NightMarket, NightSky, PlaceTag, ScooterStage, Skyline, TaiwanSky, TempleWave, TouchengStage, TrainStage } from "./taiwan.tsx";
 import { Bird, CastRow, HatchStage, PartyStage, PeekStage, SkyStage, TONE_BIRD, WeekHopper } from "./stage.tsx";
 import { pop, playToneClip, setMuted, stopAll, unlock, warmClip } from "./sound.ts";
@@ -364,6 +364,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   const night =
     (slide.id === "time" && stats.timeOfDay?.period === "night") ||
     slide.id === "lantern" ||
+    slide.id === "trash" ||
     slide.id === "share" ||
     slide.id === "miniEnd" ||
     slide.id === "exampleEnd";
@@ -819,6 +820,17 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
           </div>
           <TouchengStage />
           <PeekStage />
+        </>
+      );
+    case "trash":
+      return (
+        <>
+          <NightSky />
+          <div className="fl-stat fl-lantern-text">
+            <Rise text={copy.trashTitle} className="fl-unit" />
+            <Rise text={copy.trashSub} delay={500} className="fl-line" />
+          </div>
+          <GarbageTruck bags={copy.trashBags} sign={copy.trashSign} done={c.done} onDone={c.markDone} register={c.register} />
         </>
       );
     case "lantern":

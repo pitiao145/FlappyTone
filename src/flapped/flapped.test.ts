@@ -72,7 +72,7 @@ describe("flappedStats", () => {
     expect(s.timeOfDay).toBeNull();
     expect(s.shape).toBeNull();
     const ids = buildSlides(s).map((x) => x.id);
-    expect(ids).toEqual(["intro", "runs", "gates", "words", "weekday", "streak", "guess", "boss", "improved", "note", "lantern", "share"]);
+    expect(ids).toEqual(["intro", "runs", "gates", "words", "weekday", "streak", "guess", "boss", "improved", "note", "trash", "lantern", "share"]);
   });
 
   it("one tone with data: no guess, no boss fight", () => {

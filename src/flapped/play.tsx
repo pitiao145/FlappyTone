@@ -12,7 +12,7 @@ import type { Tone } from "../game/gates.ts";
 import { TONE_PATHS } from "../ui/toneIcons.tsx";
 import { TONE_LINE_COLOR } from "../ui/toneColors.ts";
 import { copy } from "./copy.ts";
-import { pop } from "./sound.ts";
+import { garbageTruckTune, pop, stopTune } from "./sound.ts";
 import { Bird } from "./stage.tsx";
 import { SkyLantern } from "./taiwan.tsx";
 
@@ -189,6 +189,154 @@ export function RedEnvelope({ delta, done, onDone, register }: { delta: number; 
       <span className={`fl-envelope-bird${open ? " is-open" : ""}`}>
         <Bird id="lu_rou_fan" />
       </span>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ garbage truck
+
+/** Where each bag waits on the curb, in % of the stage: [left, bottom]. */
+const BAG_SPOTS: [number, number][] = [
+  [62, 4],
+  [81, 4],
+  [63, 21],
+  [81, 21],
+];
+/** The truck's hopper, same units. */
+const HOPPER: [number, number] = [55, 22];
+
+/** A Taiwanese apartment block's front: iron window grilles, AC units, laundry. */
+function Apartments() {
+  const blocks: [number, number, number, string][] = [
+    [0, 150, 96, "#c9b79c"],
+    [96, 120, 80, "#a9bcb8"],
+    [176, 170, 104, "#d8c3a5"],
+    [280, 135, 120, "#b7a99a"],
+  ];
+  return (
+    <svg viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice" className="fl-apartments">
+      {blocks.map(([x, h, w, c], b) => (
+        <g key={b}>
+          <rect x={x} y={180 - h} width={w} height={h} fill={c} stroke="#241d15" strokeWidth="3" />
+          <rect x={x} y={180 - h - 8} width={w} height="10" fill={b % 2 ? "#3b6fa0" : "#c8412e"} stroke="#241d15" strokeWidth="3" />
+          {Array.from({ length: Math.floor((h - 30) / 34) }, (_, r) =>
+            Array.from({ length: Math.floor(w / 44) }, (_, col) => {
+              const wx = x + 10 + col * 44;
+              const wy = 180 - h + 14 + r * 34;
+              const lit = (b + r * 3 + col) % 3 !== 0;
+              return (
+                <g key={`${r}-${col}`}>
+                  <rect x={wx} y={wy} width="26" height="20" fill={lit ? "#ffd979" : "#4a4f63"} stroke="#241d15" strokeWidth="2" />
+                  <path d={`M${wx + 6} ${wy} V${wy + 20} M${wx + 13} ${wy} V${wy + 20} M${wx + 20} ${wy} V${wy + 20}`} stroke="#241d15" strokeWidth="1.5" />
+                  {(r + col + b) % 2 === 0 && <rect x={wx + 28} y={wy + 8} width="11" height="9" fill="#f7f1e3" stroke="#241d15" strokeWidth="1.5" />}
+                </g>
+              );
+            }),
+          )}
+        </g>
+      ))}
+      <path d="M190 52 Q230 60 270 52" fill="none" stroke="#241d15" strokeWidth="1.5" />
+      {[
+        [200, "#c8412e"],
+        [216, "#3b6fa0"],
+        [232, "#f2c230"],
+        [250, "#1c7a63"],
+      ].map(([x, c]) => (
+        <rect key={x as number} x={x as number} y={56} width="10" height="14" fill={c as string} stroke="#241d15" strokeWidth="1.5" className="fl-laundry" />
+      ))}
+    </svg>
+  );
+}
+
+/**
+ * Leave it in 2026: Taiwan's garbage truck rolls up playing Für Elise. Each tap
+ * throws one bad habit in; the last one and it drives off, still playing.
+ */
+export function GarbageTruck({ bags, sign, done, onDone, register }: { bags: readonly string[]; sign: string; done: boolean; onDone: () => void; register: Register }) {
+  const [thrown, setThrown] = useState(done ? bags.length : 0);
+  const [leaving, setLeaving] = useState(done);
+  useEffect(() => {
+    if (!done) garbageTruckTune();
+    return () => stopTune();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useAct(register, () => {
+    if (thrown >= bags.length) return;
+    const next = thrown + 1;
+    setThrown(next);
+    pop(0.6 + next * 0.1);
+    window.setTimeout(() => pop(0.45), 520);
+    if (next === bags.length) {
+      window.setTimeout(() => {
+        setLeaving(true);
+        garbageTruckTune();
+      }, 800);
+      window.setTimeout(onDone, 2200);
+    }
+  });
+  return (
+    <div className="fl-stage fl-stage--trash" aria-hidden="true">
+      <p className={`fl-prompt${leaving ? " is-done" : ""}`}>{leaving ? copy.trashDone : copy.trashPrompt}</p>
+      <Apartments />
+      <div className="fl-street">
+        <span className="fl-lamp" />
+      </div>
+      <div className={`fl-truck${leaving ? " is-leaving" : ""}`}>
+        <div className="fl-truck-notes">
+          {["♪", "♫", "♪", "♬"].map((n, i) => (
+            <span key={i} style={v({ "--i": i })}>
+              {n}
+            </span>
+          ))}
+        </div>
+        <span className="fl-truck-rider">
+          <Bird id="pip" />
+        </span>
+        <div className="fl-truck-chomp" key={thrown}>
+          <svg viewBox="0 0 300 150" className="fl-truck-svg">
+            <rect x="122" y="6" width="34" height="16" rx="4" fill="#f7f1e3" stroke="#241d15" strokeWidth="4" />
+            <path d="M80 30 L262 30 Q284 30 290 52 L296 112 L80 112 Z" fill="#f2c230" stroke="#241d15" strokeWidth="5" strokeLinejoin="round" />
+            <path d="M80 92 L296 92" stroke="#1c7a63" strokeWidth="10" />
+            <rect x="110" y="44" width="110" height="34" rx="6" fill="#f7f1e3" stroke="#241d15" strokeWidth="4" />
+            <text x="165" y="70" textAnchor="middle" fontSize="24" fontWeight="900" fill="#1c7a63" fontFamily="'PingFang TC', 'Noto Sans TC', sans-serif">
+              {sign}
+            </text>
+            <path d="M246 40 L286 46 L292 94 L246 94 Z" fill="#3a2e22" stroke="#241d15" strokeWidth="4" strokeLinejoin="round" />
+            <path d="M8 112 L8 66 Q10 44 32 42 L80 42 L80 112 Z" fill="#f2c230" stroke="#241d15" strokeWidth="5" strokeLinejoin="round" />
+            <path d="M16 68 Q18 54 32 52 L66 52 L66 74 L16 74 Z" fill="#a9d6ef" stroke="#241d15" strokeWidth="4" strokeLinejoin="round" />
+            <rect x="0" y="100" width="300" height="16" rx="6" fill="#5b5146" stroke="#241d15" strokeWidth="4" />
+            {[48, 210, 262].map((x) => (
+              <g key={x}>
+                <circle cx={x} cy="122" r="20" fill="#241d15" />
+                <circle cx={x} cy="122" r="8" fill="#c9c1b0" className="fl-hubcap" />
+              </g>
+            ))}
+            <circle cx="6" cy="94" r="5" fill="#ffd35a" stroke="#241d15" strokeWidth="2" />
+          </svg>
+        </div>
+      </div>
+      {bags.map((b, i) => {
+        const [left, bottom] = BAG_SPOTS[i % BAG_SPOTS.length];
+        return (
+          <span
+            key={b}
+            className={`fl-bag${i < thrown ? " is-thrown" : ""}`}
+            style={v({
+              "--left": `${left}%`,
+              "--bottom": `${bottom}%`,
+              "--dx": `${HOPPER[0] - left}cqw`,
+              "--dy": `${(bottom - HOPPER[1]) * 0.55}cqh`,
+              "--i": i,
+            })}
+          >
+            <span className="fl-bag-arc">
+              <span className="fl-bag-body">
+                <span className="fl-bag-label">{b}</span>
+              </span>
+            </span>
+          </span>
+        );
+      })}
     </div>
   );
 }

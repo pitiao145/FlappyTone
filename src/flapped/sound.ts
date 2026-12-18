@@ -18,6 +18,7 @@ let muted = false;
 
 export function setMuted(on: boolean): void {
   muted = on;
+  if (on) stopTune();
   if (on) void loadAudio().then((m) => m.stopWord(), () => undefined);
 }
 
@@ -67,6 +68,55 @@ export function pop(pitch = 1): void {
   }
 }
 
+// Für Elise (Beethoven, public domain): what Taiwan's garbage trucks play.
+const E5 = 659.25, DS5 = 622.25, B4 = 493.88, D5 = 587.33, C5 = 523.25, A4 = 440, C4 = 261.63, E4 = 329.63, GS4 = 415.3;
+const ELISE: [number, number][] = [
+  [E5, 1], [DS5, 1], [E5, 1], [DS5, 1], [E5, 1], [B4, 1], [D5, 1], [C5, 1], [A4, 2], [0, 1],
+  [C4, 1], [E4, 1], [A4, 1], [B4, 2], [0, 1], [E4, 1], [GS4, 1], [B4, 1], [C5, 2],
+];
+let jingleNodes: OscillatorNode[] = [];
+
+/** The garbage truck's tune, music-box style. Replaces any tune already playing. */
+export function garbageTruckTune(): void {
+  stopTune();
+  if (muted || !ctx || ctx.state !== "running") return;
+  try {
+    let t = ctx.currentTime + 0.05;
+    const beat = 0.17;
+    for (const [f, len] of ELISE) {
+      const d = len * beat;
+      if (f) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.07, t + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.95);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + d);
+        jingleNodes.push(osc);
+      }
+      t += d;
+    }
+  } catch {
+    // No sound is fine.
+  }
+}
+
+export function stopTune(): void {
+  for (const o of jingleNodes) {
+    try {
+      o.stop();
+    } catch {
+      // Already stopped.
+    }
+  }
+  jingleNodes = [];
+}
+
 export function stopAll(): void {
+  stopTune();
   void loadAudio().then((m) => m.stopWord(), () => undefined);
 }

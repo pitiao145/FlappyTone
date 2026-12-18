@@ -2658,3 +2658,211 @@
   top: 34%;
   right: 10%;
 }
+
+/* Leave it in 2026: the garbage truck */
+.fl-slide-trash .fl-veil {
+  background: none;
+}
+.fl-stage--trash {
+  height: 55%;
+}
+.fl-street {
+  position: absolute;
+  inset: auto 0 0;
+  height: 14%;
+  border-top: 4px solid var(--fl-ink);
+  background: linear-gradient(#55504a, #3d3934);
+}
+.fl-street::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 22%;
+  background: #8d8577;
+  border-bottom: 3px solid var(--fl-ink);
+}
+.fl-lamp {
+  position: absolute;
+  right: 6%;
+  bottom: 100%;
+  width: 6px;
+  height: 240px;
+  background: var(--fl-ink);
+}
+.fl-lamp::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  width: 34px;
+  height: 14px;
+  border: 3px solid var(--fl-ink);
+  border-radius: 8px 8px 2px 2px;
+  background: #ffe08a;
+  box-shadow: 0 30px 60px 30px rgba(255, 224, 138, 0.22);
+}
+.fl-truck {
+  position: absolute;
+  left: -2%;
+  bottom: 9%;
+  width: 62%;
+  z-index: 1;
+  animation: fl-truck-in 1.8s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.fl-truck.is-leaving {
+  animation: fl-truck-out 1.6s cubic-bezier(0.5, 0, 0.8, 0.4) 0.2s forwards;
+}
+@keyframes fl-truck-in {
+  from {
+    transform: translateX(120cqw);
+  }
+  80% {
+    transform: translateX(-3cqw) rotate(-1deg);
+  }
+}
+@keyframes fl-truck-out {
+  to {
+    transform: translateX(-130cqw);
+  }
+}
+.fl-truck-svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.fl-truck-chomp {
+  animation: fl-chomp 300ms ease 450ms;
+}
+@keyframes fl-chomp {
+  40% {
+    transform: translateY(3px) scaleY(0.96);
+  }
+}
+.fl-hubcap {
+  animation: fl-twinkle 0.3s linear infinite alternate;
+}
+.fl-truck-rider {
+  position: absolute;
+  left: 40%;
+  bottom: 84%;
+  width: 52px;
+  animation: fl-dance 0.34s ease-in-out infinite alternate;
+}
+.fl-truck-notes {
+  position: absolute;
+  left: 44%;
+  bottom: 90%;
+}
+.fl-truck-notes span {
+  position: absolute;
+  font: 900 24px var(--fl-display);
+  color: #ffe08a;
+  text-shadow: 2px 2px 0 var(--fl-ink);
+  opacity: 0;
+  animation: fl-note 1.8s ease-out calc(var(--i) * 0.45s) infinite;
+}
+@keyframes fl-note {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-10deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-20px + var(--i) * 18px), -90px) rotate(14deg);
+  }
+}
+.fl-bag {
+  position: absolute;
+  z-index: 2;
+  left: var(--left);
+  bottom: var(--bottom);
+  width: 18%;
+  animation: fl-drop 500ms cubic-bezier(0.2, 0.9, 0.3, 1.4) calc(1.4s + var(--i) * 120ms) both;
+}
+.fl-bag.is-thrown {
+  animation: fl-throw 650ms cubic-bezier(0.4, 0, 0.7, 1) forwards;
+}
+@keyframes fl-throw {
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.45) rotate(-200deg);
+  }
+}
+.fl-bag-arc {
+  display: block;
+}
+.fl-bag.is-thrown .fl-bag-arc {
+  animation: fl-arc 650ms ease-out forwards;
+}
+@keyframes fl-arc {
+  50% {
+    transform: translateY(-110px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+.fl-bag-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1.05;
+  padding: 18% 8% 8%;
+  border: 3px solid var(--fl-ink);
+  border-radius: 38% 38% 30% 30% / 30% 30% 26% 26%;
+  background: radial-gradient(circle at 35% 35%, #ffffff, #e4ecef 70%);
+  box-shadow: 3px 3px 0 var(--fl-ink);
+}
+.fl-bag-body::before,
+.fl-bag-body::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  width: 16px;
+  height: 18px;
+  border: 3px solid var(--fl-ink);
+  border-radius: 50% 50% 20% 20%;
+  background: #f4f7f8;
+}
+.fl-bag-body::before {
+  left: 30%;
+  transform: rotate(-24deg);
+}
+.fl-bag-body::after {
+  right: 30%;
+  transform: rotate(24deg);
+}
+.fl-bag-label {
+  font: 800 11px/1.15 var(--fl-body);
+  color: var(--fl-ink);
+  text-align: center;
+}
+.fl-apartments {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 13%;
+  width: 100%;
+  height: 62%;
+  opacity: 0.92;
+  animation: fl-in 900ms ease both;
+}
+.fl-laundry {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: fl-wave-hi 1.4s ease-in-out infinite alternate;
+}
+.fl-stage--trash .fl-prompt {
+  top: 3%;
+}
+.fl-stage--trash .fl-lamp {
+  height: 150px;
+}
