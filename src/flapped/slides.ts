@@ -65,7 +65,9 @@ const MS: Partial<Record<SlideId, number>> = {
 export function buildSlides(s: FlappedStats, opts: { example?: boolean } = {}): Slide[] {
   const ids: SlideId[] = ["intro", "runs"];
   if (s.variant === "mini") {
-    ids.push(opts.example ? "exampleEnd" : "miniEnd");
+    // Few runs, few numbers: still the fun bits that need no stats (Pierre, 18 Dec).
+    if (!opts.example) ids.push("note");
+    ids.push("trash", "lantern", opts.example ? "exampleEnd" : "miniEnd");
   } else {
     if (s.gates > 0) ids.push("gates");
     if (s.words > 0) ids.push("words");

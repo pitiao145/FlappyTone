@@ -234,7 +234,8 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
 
   // The share card, rendered once when the end comes near.
   // After the lantern (its wish is on the card), or on reaching the end without one.
-  const cardKey = example ? null : slide.id === "share" || done.lantern ? (wish ?? "") : null;
+  const hasCard = !example && slides.some((x) => x.id === "share");
+  const cardKey = !hasCard ? null : slide.id === "share" || done.lantern ? (wish ?? "") : null;
   useEffect(() => {
     if (cardKey === null) return;
     let live = true;

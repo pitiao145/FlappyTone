@@ -35,7 +35,7 @@ describe("flappedStats", () => {
     expect(s.weakest).toBeNull();
     expect(s.improved).toBeNull();
     expect(s.weekday).toBeNull();
-    expect(buildSlides(s).map((x) => x.id)).toEqual(["intro", "runs", "miniEnd"]);
+    expect(buildSlides(s).map((x) => x.id)).toEqual(["intro", "runs", "note", "trash", "lantern", "miniEnd"]);
   });
 
   it("a free account: best, weakest, improved from weekly rows; no Pro stats", () => {
