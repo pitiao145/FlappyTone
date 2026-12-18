@@ -22,7 +22,7 @@ import { buildSlides, THEME_CYCLE, type Slide, type SlideId } from "./slides.ts"
 import { BobaShake, BossFight, Fireworks, GarbageTruck, LanternWish, RedEnvelope, type Act, type Register } from "./play.tsx";
 import { LanternString, NightMarket, NightSky, PlaceTag, ScooterStage, Skyline, TaiwanSky, TempleWave, TouchengStage, TrainStage } from "./taiwan.tsx";
 import { Bird, CastRow, HatchStage, PartyStage, PeekStage, SkyStage, TONE_BIRD, WeekHopper } from "./stage.tsx";
-import { NoteReply } from "./reply.tsx";
+import { NoteReply, replyAllowed } from "./reply.tsx";
 import { pop, playToneClip, setMuted, stopAll, unlock, warmClip } from "./sound.ts";
 import type { FlappedStats } from "./stats.ts";
 import "./flapped.css";
@@ -136,6 +136,18 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   const [wish, setWish] = useState<string | null>(null);
   /** "Write back to Pierre" is open on the note slide: the story holds still. */
   const [replying, setReplying] = useState(false);
+  /** Only a signed-in (permanent) account may write back; never the example. */
+  const [canReply, setCanReply] = useState(false);
+  useEffect(() => {
+    if (example) return;
+    let live = true;
+    void replyAllowed().then((ok) => {
+      if (live) setCanReply(ok);
+    });
+    return () => {
+      live = false;
+    };
+  }, [example]);
   const slide: Slide = slides[index];
   const waiting = slide.interactive && !done[slide.id];
   /** The on-screen moment's move, if any (play.tsx). */
@@ -477,11 +489,11 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
             register,
             wish,
             chooseWish,
-            openReply: example ? null : openReply,
+            openReply: !example && canReply ? openReply : null,
             player: example ? null : stats.name?.trim() || null,
           })}
         </div>
-        {replying && slide.id === "note" && <NoteReply onClose={closeReply} />}
+        {replying && canReply && !example && slide.id === "note" && <NoteReply onClose={closeReply} />}
       </div>
     </div>
   );

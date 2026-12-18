@@ -3,14 +3,29 @@
  * `public.feedback` (screen "flapped"), the same table as the in-app feedback
  * form and the note-from-Pierre answers. No schema change, insert-only.
  * The story is paused while this is open (FlappedStory).
+ *
+ * Signed-in accounts only: the button shows only when `replyAllowed()` says
+ * so (never on the signed-out example, never for an anonymous session), and
+ * `send` checks again right before the insert. The row's `user_id` is set by
+ * the database (`auth.uid()`), never by the client.
  */
 import { useEffect, useId, useState } from "react";
 import { track } from "../analytics/client.ts";
 import { FEEDBACK_MAX_CHARS, submitFeedback } from "../data/feedback.ts";
+import { getAccount } from "../data/account.ts";
 import { getTier } from "../data/tier.ts";
 import { copy } from "./copy.ts";
 
 type Status = "idle" | "sending" | "sent" | "failed";
+
+/** True only for a signed-in, permanent account. Never throws. */
+export async function replyAllowed(): Promise<boolean> {
+  try {
+    return (await getAccount()).status === "permanent";
+  } catch {
+    return false;
+  }
+}
 
 export function NoteReply({ onClose }: { onClose: () => void }) {
   const titleId = useId();
@@ -30,6 +45,10 @@ export function NoteReply({ onClose }: { onClose: () => void }) {
   const send = async () => {
     if (!canSend) return;
     setStatus("sending");
+    if (!(await replyAllowed())) {
+      setStatus("failed");
+      return;
+    }
     const ok = await submitFeedback({ message, rating: null, screen: "flapped", tier: getTier() });
     // Never the message: a flag only.
     track({ type: "flapped_reply", sent: ok });

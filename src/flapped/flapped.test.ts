@@ -173,3 +173,15 @@ describe("flappedOpenYear", () => {
     expect(flappedOpenYear(new Date(2027, 1, 3), "flappytone-git-x.vercel.app")).toBe(2027);
   });
 });
+
+describe("Write back to Pierre: signed-in accounts only", () => {
+  it("the example story has no note slide, so no reply", () => {
+    const ids = buildSlides(EXAMPLE_STATS, { example: true }).map((x) => x.id);
+    expect(ids).toContain("trash");
+    expect(ids).not.toContain("note");
+  });
+  it("replyAllowed is false with no session", async () => {
+    const { replyAllowed } = await import("./reply.tsx");
+    expect(await replyAllowed()).toBe(false);
+  });
+});
