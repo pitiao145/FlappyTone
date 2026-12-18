@@ -33,3 +33,15 @@ Read by the `reel-editing` skill (`~/.claude/skills/reel-editing`, repo `~/repos
 - Tone names: "first tone" ... "fourth tone", never "Tone 3" / "T3".
 - Never "Pip", never name Jane ("our native speaker"). Comment keyword: TONES.
 - No em-dashes in on-screen text.
+
+## Publishing
+
+Read by the `publish` skill (and youtube-upload / instagram-upload / tiktok-upload).
+
+- **Browser**: `social` Chrome profile, `--connect 9222` (logged in to all three).
+- **YouTube**: channel `UCbQgb4U447LLXzvL33nK1pw` (@flappytone). Title = `post.md` title, or the hook line + ` | Mandarin tones` when under 70 characters (Reel 1: "One wrong tone and I couldn't pick up my package at 7-Eleven | Mandarin tones"). Description: channel default.
+- **Instagram**: @flappytone. **TikTok**: Flappytone.
+- **Caption** (IG + TikTok, same text): Pierre's lines from the video, the video's CTA (Comment TONES and I'll send you a free tone test.), then `#mandarin #learnchinese #taiwan`. Pierre, 17 Dec 2026: "reuse whatever is in the video".
+- **Cover**: `output/<slug>-poster.jpg` on all three (Pierre, 17 Dec 2026).
+- **Default time**: 20:00 Taipei (TW evening + US East morning: TW and US are the top 2 countries in PostHog). Dates: the Reels calendar in the campaign note.
+- **Ledger**: `output/published.json` (gitignored with the rest of `output/`).
