@@ -296,36 +296,6 @@
   animation: fl-in 500ms ease 1900ms both;
 }
 
-/* ---- Words: hanzi drifting up ---- */
-.fl-hanzi {
-  position: relative;
-  height: 70px;
-  margin-top: 8px;
-}
-.fl-hanzi span {
-  position: absolute;
-  left: var(--x);
-  bottom: 0;
-  font-size: 30px;
-  font-weight: 700;
-  color: var(--fl-accent);
-  opacity: 0;
-  animation: fl-float 2.6s ease-out var(--d) both;
-}
-@keyframes fl-float {
-  0% {
-    opacity: 0;
-    transform: translateY(20px) scale(0.6);
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-24px) scale(1.2) rotate(8deg);
-  }
-}
-
 /* ---- Weekday bars ---- */
 .fl-week {
   display: flex;
@@ -364,17 +334,6 @@
   from {
     transform: scaleY(0);
   }
-}
-
-/* ---- Streak ---- */
-.fl-flames {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  font-size: 26px;
-}
-.fl-flames span {
-  animation: fl-pop 500ms cubic-bezier(0.2, 0.9, 0.3, 1.6) var(--d) both;
 }
 
 /* ---- Guess ---- */
@@ -547,39 +506,6 @@
   animation: fl-pop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 900ms both;
 }
 
-/* ---- Time of day ---- */
-.fl-sky {
-  position: relative;
-  width: 140px;
-  height: 70px;
-  margin-bottom: 10px;
-  border-radius: 140px 140px 0 0;
-  border: 3px solid var(--fl-ink);
-  border-bottom: 0;
-}
-.fl-sun {
-  position: absolute;
-  left: 50%;
-  bottom: -14px;
-  width: 28px;
-  height: 28px;
-  margin-left: -14px;
-  border: 3px solid var(--fl-ink);
-  border-radius: 50%;
-  background: var(--fl-gold);
-  transform-origin: 14px 14px;
-  transform: rotate(var(--a)) translateY(-70px) rotate(calc(-1 * var(--a)));
-  animation: fl-sun 1.4s cubic-bezier(0.3, 0.9, 0.3, 1) 200ms both;
-}
-.fl-sun.is-moon {
-  background: var(--fl-surface);
-  box-shadow: inset -7px -2px 0 #c9bfa8;
-}
-@keyframes fl-sun {
-  from {
-    transform: rotate(-90deg) translateY(-70px) rotate(90deg);
-  }
-}
 .fl-sr {
   position: absolute;
   width: 1px;
@@ -729,7 +655,7 @@
   font-weight: 500;
   line-height: 1.4;
 }
-.fl-sign {
+.fl-signoff {
   margin: 10px 0 0;
   font-family: var(--fl-display);
   font-style: italic;
@@ -831,4 +757,866 @@
 .fl-loading-bird {
   width: 96px;
   animation: fl-bob 0.9s ease-in-out infinite;
+}
+
+/* =====================================================================
+   Stage: the cast's scenes (stage.tsx). Bottom half of the frame.
+   ===================================================================== */
+.fl-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fl-bird {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+/* Pip's png has wide transparent margins; the roster birds are cropped tight. */
+.fl-bird--pip {
+  transform: scale(1.9);
+}
+
+/* Pause button */
+.fl-pause svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.fl-pause.is-on {
+  background: var(--fl-ink);
+  color: var(--fl-surface);
+}
+.is-paused .fl-stage *,
+.is-paused .fl-skyfill * {
+  animation-play-state: paused !important;
+}
+
+/* Intro: the cast pops up */
+.fl-cast {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+}
+.fl-cast-slot {
+  width: 46px;
+  animation: fl-cast-pop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.6) var(--d) both, fl-cast-bob 1.4s ease-in-out calc(var(--d) + 700ms) infinite;
+}
+.fl-cast-slot:nth-child(even) {
+  animation-direction: normal, alternate-reverse;
+}
+@keyframes fl-cast-pop {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.2) rotate(-30deg);
+  }
+}
+@keyframes fl-cast-bob {
+  50% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+}
+
+/* Runs: the flock flies by in a V */
+.fl-flock {
+  position: absolute;
+  left: 0;
+  top: 34%;
+  animation: fl-flock 4.8s linear var(--w) infinite both;
+}
+.fl-flock-bird {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 62px;
+  animation: fl-flap 0.38s ease-in-out calc(var(--i) * -0.09s) infinite alternate;
+}
+@keyframes fl-flock {
+  from {
+    transform: translate(-40px, 30px);
+  }
+  to {
+    transform: translate(calc(100cqw + 220px), -50px);
+  }
+}
+@keyframes fl-flap {
+  from {
+    transform: translateY(-5px) scaleY(1.05) rotate(-6deg);
+  }
+  to {
+    transform: translateY(5px) scaleY(0.93) rotate(3deg);
+  }
+}
+
+/* Gates: warp speed */
+.fl-stage--speed {
+  top: 0;
+  height: 100%;
+}
+.fl-streak {
+  position: absolute;
+  top: var(--y);
+  right: -200px;
+  width: var(--l);
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to left, rgba(36, 29, 21, 0), rgba(36, 29, 21, 0.45));
+  animation: fl-streak 0.55s linear var(--d) infinite;
+}
+@keyframes fl-streak {
+  to {
+    transform: translateX(calc(-100cqw - 400px));
+  }
+}
+.fl-big--warp {
+  animation: fl-pop 700ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 80ms both, fl-shiver 0.12s linear 0.8s 12;
+}
+@keyframes fl-shiver {
+  50% {
+    transform: translateX(-2px) skewX(-4deg);
+  }
+}
+
+/* Words: the steamer */
+.fl-steamer {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: 190px;
+  margin-left: -95px;
+}
+.fl-steamer-bird {
+  position: relative;
+  z-index: 2;
+  width: 120px;
+  margin: 0 auto -38px;
+  animation: fl-steam-bird 1.6s ease-in-out infinite;
+}
+@keyframes fl-steam-bird {
+  50% {
+    transform: translateY(-10px) rotate(3deg);
+  }
+}
+.fl-basket {
+  position: relative;
+  z-index: 3;
+  height: 70px;
+  border: 4px solid var(--fl-ink);
+  border-radius: 16px 16px 28px 28px;
+  background: repeating-linear-gradient(90deg, #d9a55f 0 14px, #c68b45 14px 17px);
+  box-shadow: 5px 5px 0 var(--fl-ink);
+  animation: fl-in 500ms ease both;
+}
+.fl-basket span {
+  position: absolute;
+  inset: 14px -4px auto;
+  height: 10px;
+  border-block: 4px solid var(--fl-ink);
+  background: #e7bc7c;
+}
+.fl-steam {
+  position: absolute;
+  left: 50%;
+  bottom: 80px;
+  width: 0;
+  height: 0;
+}
+.fl-steam span {
+  position: absolute;
+  left: var(--x);
+  bottom: 0;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--fl-ink);
+  text-shadow: 2px 2px 0 var(--fl-surface), -2px -2px 0 var(--fl-surface);
+  opacity: 0;
+  animation: fl-steam 3.4s ease-out var(--d) infinite;
+}
+@keyframes fl-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(40px) scale(0.4) rotate(0);
+    filter: blur(4px);
+  }
+  20% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-190px) scale(1.3) rotate(var(--r));
+    filter: blur(2px);
+  }
+}
+
+/* Weekday: Boba hops along the bars */
+.fl-week-wrap {
+  position: relative;
+  margin-top: 70px;
+}
+.fl-week-wrap .fl-week {
+  height: 130px;
+  margin-top: 0;
+}
+.fl-hopper {
+  position: absolute;
+  top: -62px;
+  left: 0;
+  width: calc((100% - 48px) / 7);
+  display: flex;
+  justify-content: center;
+  animation: fl-hop-x var(--ms) linear 300ms both;
+}
+@keyframes fl-hop-x {
+  to {
+    left: calc(var(--fav) * ((100% - 48px) / 7 + 8px));
+  }
+}
+.fl-hopper-inner {
+  width: 54px;
+  animation: fl-hop-y 380ms ease-in-out 300ms var(--hops), fl-cheer 0.6s ease-in-out calc(var(--ms) + 300ms) 3 alternate;
+}
+@keyframes fl-hop-y {
+  50% {
+    transform: translateY(-34px) rotate(-10deg);
+  }
+}
+@keyframes fl-cheer {
+  to {
+    transform: translateY(-14px) scale(1.15) rotate(8deg);
+  }
+}
+.fl-week-col.is-fav .fl-week-bar {
+  animation: fl-grow 600ms cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--d) both, fl-land 400ms ease var(--land) both;
+}
+@keyframes fl-land {
+  40% {
+    transform: scaleY(0.82);
+  }
+}
+
+/* Streak: a Mexican wave */
+.fl-wave {
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 16%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.fl-wave-bird {
+  position: relative;
+  flex: 1;
+  max-width: 60px;
+  margin: 0 -6px;
+  animation: fl-in 400ms ease calc(var(--i) * 70ms) both, fl-wave 1.3s ease-in-out calc(1s + var(--i) * 0.09s) infinite;
+}
+@keyframes fl-wave {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-46px) rotate(-12deg);
+  }
+}
+.fl-wave-fire {
+  position: absolute;
+  left: 50%;
+  top: -34px;
+  font-size: 30px;
+  transform: translateX(-50%);
+  animation: fl-fire 0.3s ease-in-out infinite alternate;
+}
+@keyframes fl-fire {
+  to {
+    transform: translateX(-50%) scale(1.2, 0.9);
+  }
+}
+
+/* Guess: four birds hold up their tone */
+.fl-guess {
+  gap: 10px;
+}
+.fl-guess-btn {
+  position: relative;
+  padding: 10px 6px 10px;
+  gap: 2px;
+}
+.fl-sign {
+  animation: fl-sign 1.2s ease-in-out calc(var(--i) * 0.2s) infinite alternate;
+}
+@keyframes fl-sign {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg) translateY(-3px);
+  }
+}
+.fl-guess-bird {
+  width: 62px;
+  margin-top: -6px;
+}
+.fl-guess-name {
+  font-size: 15px;
+}
+.fl-reveal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fl-reveal-bird {
+  width: 84px;
+  animation: fl-spin-in 800ms cubic-bezier(0.2, 0.9, 0.3, 1.3) 200ms both, fl-cheer 0.45s ease-in-out 1s 8 alternate;
+}
+
+/* Boss fight */
+.fl-slide-boss .fl-veil {
+  background: linear-gradient(to bottom, rgba(247, 241, 227, 0.94) 0%, rgba(247, 241, 227, 0.86) 34%, rgba(36, 29, 21, 0.35) 70%, rgba(36, 29, 21, 0.6) 100%);
+}
+.fl-boss-monster {
+  position: absolute;
+  right: -6%;
+  bottom: -4%;
+  width: 66%;
+  animation: fl-boss-in 900ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 300ms both, fl-boss-breathe 1.8s ease-in-out 1.2s infinite;
+}
+@keyframes fl-boss-in {
+  from {
+    transform: translateY(110%) scale(0.6);
+  }
+}
+@keyframes fl-boss-breathe {
+  50% {
+    transform: scale(1.04, 0.97) translateY(4px);
+  }
+}
+.fl-boss-body {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.fl-boss-blob {
+  fill: var(--tone);
+  stroke: var(--fl-ink);
+  stroke-width: 6;
+}
+.fl-boss-mark {
+  fill: rgba(255, 255, 255, 0.9);
+}
+.fl-boss-eyes {
+  animation: fl-blink 3s steps(1) 1.6s infinite;
+  transform-origin: 100px 72px;
+}
+@keyframes fl-blink {
+  0%,
+  92% {
+    transform: none;
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
+}
+.fl-boss-pip {
+  position: absolute;
+  left: 8%;
+  bottom: 18%;
+  width: 70px;
+  animation: fl-in 500ms ease 1s both, fl-brace 0.9s ease-in-out 1.6s infinite;
+}
+@keyframes fl-brace {
+  50% {
+    transform: translateX(-6px) rotate(-6deg);
+  }
+}
+.fl-boss-bang {
+  position: absolute;
+  top: -34px;
+  left: 30px;
+  font: 900 30px var(--fl-display);
+  color: var(--fl-danger);
+  animation: fl-pop 400ms cubic-bezier(0.2, 0.9, 0.3, 1.8) 1.4s both;
+}
+.fl-boss-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  animation: fl-flash 500ms ease 900ms;
+}
+@keyframes fl-flash {
+  10% {
+    opacity: 0.85;
+  }
+}
+
+/* Most improved: rocket up the meter */
+.fl-meter {
+  position: absolute;
+  right: 16%;
+  bottom: 8%;
+  width: 34px;
+  height: 78%;
+  border: 4px solid var(--fl-ink);
+  border-radius: 20px;
+  background: var(--fl-surface);
+  box-shadow: 4px 4px 0 var(--fl-ink);
+}
+.fl-meter-fill {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: var(--from);
+  max-height: calc(100% - 6px);
+  border-radius: 14px;
+  background: linear-gradient(to top, var(--fl-accent), #45b08f);
+  animation: fl-meter 2.2s cubic-bezier(0.5, 0, 0.2, 1) 900ms forwards;
+}
+@keyframes fl-meter {
+  to {
+    height: var(--to);
+  }
+}
+.fl-meter-tick {
+  position: absolute;
+  right: 44px;
+  bottom: var(--t);
+  font: 700 12px var(--fl-body);
+  color: var(--fl-ink-soft);
+}
+.fl-rocket {
+  position: absolute;
+  left: 50%;
+  bottom: var(--from);
+  width: 78px;
+  margin-left: -39px;
+  margin-bottom: -10px;
+  animation: fl-rocket 2.2s cubic-bezier(0.5, 0, 0.2, 1) 900ms forwards, fl-rumble 0.08s linear 600ms 14;
+}
+@keyframes fl-rocket {
+  to {
+    bottom: var(--to);
+  }
+}
+@keyframes fl-rumble {
+  50% {
+    transform: translateX(2px);
+  }
+}
+.fl-rocket .fl-bird {
+  transform: rotate(-70deg);
+}
+.fl-rocket-flame {
+  position: absolute;
+  left: 50%;
+  top: 70%;
+  width: 26px;
+  height: 46px;
+  margin-left: -13px;
+  border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+  background: radial-gradient(circle at 50% 30%, #fff3b8, #f2a03d 45%, #d4502e 80%);
+  transform-origin: top;
+  animation: fl-flame 0.1s linear 900ms 22 alternate both;
+  opacity: 0;
+}
+@keyframes fl-flame {
+  from {
+    opacity: 1;
+    transform: scaleY(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1.3);
+  }
+}
+.fl-levelup {
+  position: absolute;
+  right: 50px;
+  top: -10px;
+  white-space: nowrap;
+  padding: 4px 12px;
+  border: 3px solid var(--fl-ink);
+  border-radius: 10px;
+  background: var(--fl-gold);
+  font: 900 20px var(--fl-body);
+  letter-spacing: 0.04em;
+  box-shadow: 3px 3px 0 var(--fl-ink);
+  animation: fl-stamp 600ms cubic-bezier(0.2, 0.9, 0.3, 1.5) 3.1s both;
+}
+
+/* Time of day: the sky turns */
+.fl-skyfill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  animation: fl-in 1.2s ease both;
+}
+.fl-skyfill--morning {
+  background: linear-gradient(to bottom, #ffd9a0 0%, #ffe9c9 40%, rgba(255, 233, 201, 0) 80%);
+}
+.fl-skyfill--afternoon {
+  background: linear-gradient(to bottom, #9ad9f6 0%, #d7f2fb 50%, rgba(215, 242, 251, 0) 85%);
+}
+.fl-skyfill--evening {
+  background: linear-gradient(to bottom, #6b4c8a 0%, #e07a5f 45%, #f2b880 70%, rgba(242, 184, 128, 0) 95%);
+}
+.fl-skyfill--night {
+  background: linear-gradient(to bottom, #0f1630 0%, #1d2a52 55%, #2c3a66 100%);
+}
+.fl-star {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  animation: fl-twinkle 1.6s ease-in-out var(--d) infinite alternate;
+}
+@keyframes fl-twinkle {
+  from {
+    opacity: 0.2;
+    transform: scale(0.6);
+  }
+}
+.fl-orb {
+  position: absolute;
+  right: 14%;
+  top: 46%;
+  width: 70px;
+  height: 70px;
+  border: 4px solid var(--fl-ink);
+  border-radius: 50%;
+  animation: fl-orb 2.4s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.fl-orb--morning,
+.fl-orb--afternoon {
+  background: #ffd35a;
+  box-shadow: 0 0 0 14px rgba(255, 211, 90, 0.3), 0 0 0 30px rgba(255, 211, 90, 0.15);
+}
+.fl-orb--evening {
+  background: #f08a4b;
+}
+.fl-orb--night {
+  border-color: #f4ecd6;
+  background: #f4ecd6;
+  box-shadow: inset -16px -4px 0 #c9bfa8, 0 0 40px rgba(244, 236, 214, 0.5);
+}
+@keyframes fl-orb {
+  from {
+    transform: translateY(140px);
+  }
+}
+.fl-sky-bird {
+  position: absolute;
+  left: 14%;
+  bottom: 16%;
+  width: 96px;
+  animation: fl-in 700ms ease 600ms both, fl-steam-bird 2.4s ease-in-out 1.3s infinite;
+}
+.fl-sky-bird--night {
+  animation: fl-in 700ms ease 600ms both, fl-snore 2.6s ease-in-out 1.3s infinite;
+}
+@keyframes fl-snore {
+  50% {
+    transform: scale(1.06, 0.95) rotate(-4deg);
+  }
+}
+.fl-zzz {
+  position: absolute;
+  right: -6px;
+  top: -20px;
+}
+.fl-zzz span {
+  position: absolute;
+  font: 800 22px var(--fl-display);
+  color: #f4ecd6;
+  opacity: 0;
+  animation: fl-z 2.4s ease-out infinite;
+}
+.fl-zzz span:nth-child(2) {
+  animation-delay: 0.8s;
+  font-size: 26px;
+}
+.fl-zzz span:nth-child(3) {
+  animation-delay: 1.6s;
+  font-size: 32px;
+}
+@keyframes fl-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-10deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(34px, -70px) rotate(12deg);
+  }
+}
+.fl-slide-time .fl-veil {
+  background: none;
+}
+.fl-over-sky {
+  margin-top: 6cqmin;
+}
+.is-night .fl-content,
+.is-night .fl-top {
+  color: #f4ecd6;
+}
+.is-night .fl-big {
+  color: #ffd35a;
+}
+.is-night .fl-line {
+  color: #d8cfb8;
+}
+.is-night .fl-bar {
+  background: rgba(244, 236, 214, 0.25);
+}
+.is-night .fl-bar-fill {
+  background: #f4ecd6;
+}
+.is-night .fl-icon-btn {
+  background: rgba(244, 236, 214, 0.15);
+  color: #f4ecd6;
+}
+
+/* Voice line: Pip rides the "now" line */
+.fl-shape-rider {
+  opacity: 0;
+  animation: fl-show 300ms ease 1.5s forwards;
+}
+@keyframes fl-show {
+  to {
+    opacity: 1;
+  }
+}
+
+/* EarlyBird: the egg hatches */
+.fl-earlybird .fl-badge {
+  animation: fl-stamp 700ms cubic-bezier(0.2, 0.9, 0.3, 1.5) 2.2s both;
+}
+.fl-egg {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  width: 120px;
+  height: 150px;
+  margin-left: -60px;
+  animation: fl-egg-wobble 0.25s ease-in-out 0.3s 6 alternate;
+}
+@keyframes fl-egg-wobble {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.fl-egg-top,
+.fl-egg-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: 4px solid var(--fl-ink);
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #f1e2c3);
+}
+.fl-egg-top {
+  top: 0;
+  height: 62px;
+  border-radius: 60px 60px 0 0;
+  border-bottom: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 85% 80%, 70% 100%, 55% 78%, 40% 100%, 25% 80%, 10% 100%, 0 82%);
+  animation: fl-egg-pop 900ms cubic-bezier(0.3, 0.6, 0.4, 1) 1.8s forwards;
+}
+.fl-egg-bottom {
+  bottom: 0;
+  height: 96px;
+  border-radius: 0 0 60px 60px / 0 0 70px 70px;
+  border-top: 0;
+  clip-path: polygon(0 18%, 10% 0, 25% 20%, 40% 0, 55% 22%, 70% 0, 85% 20%, 100% 0, 100% 100%, 0 100%);
+}
+@keyframes fl-egg-pop {
+  to {
+    transform: translate(70px, -190px) rotate(130deg);
+    opacity: 0;
+  }
+}
+.fl-egg-pip {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  width: 92px;
+  margin-left: -46px;
+  transform: translateY(40px) scale(0.6);
+  animation: fl-hatch 900ms cubic-bezier(0.2, 0.9, 0.3, 1.6) 1.9s forwards;
+}
+.fl-egg-cheer {
+  display: block;
+  animation: fl-cheer 0.45s ease-in-out 2.9s 10 alternate;
+}
+@keyframes fl-hatch {
+  to {
+    transform: translateY(-80px) scale(1);
+  }
+}
+.fl-shells {
+  position: absolute;
+  left: 50%;
+  bottom: 32%;
+}
+.fl-shells span {
+  position: absolute;
+  width: 14px;
+  height: 10px;
+  border: 2px solid var(--fl-ink);
+  background: #f1e2c3;
+  opacity: 0;
+  transform: rotate(var(--a));
+  animation: fl-shell 1s ease-out 1.8s forwards;
+}
+@keyframes fl-shell {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(130px) rotate(200deg);
+  }
+}
+
+/* The note: the cast peeks and waves */
+.fl-stage--peek {
+  height: 26%;
+}
+.fl-peek {
+  position: absolute;
+  bottom: -22px;
+  left: calc(4% + var(--i) * 19%);
+  width: 70px;
+  transform: translateY(100%);
+  animation: fl-peek 700ms cubic-bezier(0.2, 0.9, 0.3, 1.4) var(--d) forwards, fl-wave-hi 0.6s ease-in-out calc(var(--d) + 700ms) infinite alternate;
+}
+@keyframes fl-peek {
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes fl-wave-hi {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+/* The end: party */
+.fl-stage--party {
+  top: 0;
+  height: 100%;
+  z-index: -1;
+}
+.fl-confetti span {
+  position: absolute;
+  left: var(--x);
+  top: -20px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c);
+  border: 1px solid rgba(36, 29, 21, 0.4);
+  animation: fl-fall var(--s) linear var(--d) infinite;
+}
+@keyframes fl-fall {
+  from {
+    transform: translateY(0) rotate(var(--r));
+  }
+  to {
+    transform: translateY(110cqh) rotate(calc(var(--r) + 720deg));
+  }
+}
+.fl-dance {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3%;
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.fl-dancer {
+  width: 64px;
+  animation: fl-dance 0.5s ease-in-out calc(var(--i) * -0.12s) infinite alternate;
+}
+.fl-dancer:nth-child(odd) {
+  animation-name: fl-dance-b;
+}
+@keyframes fl-dance {
+  from {
+    transform: translateY(0) rotate(-10deg);
+  }
+  to {
+    transform: translateY(-22px) rotate(10deg);
+  }
+}
+@keyframes fl-dance-b {
+  from {
+    transform: translateY(-16px) scaleX(-1) rotate(10deg);
+  }
+  to {
+    transform: translateY(0) scaleX(-1) rotate(-8deg);
+  }
+}
+
+/* End CTA */
+.fl-cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.fl-btn--big {
+  padding: 15px 24px;
+  font-size: 19px;
+  animation: fl-pop 600ms cubic-bezier(0.2, 0.9, 0.3, 1.5) 600ms both;
+}
+.fl-btn--gold {
+  background: var(--fl-gold);
+  color: var(--fl-ink);
+}
+.fl-btn--big + .fl-btn--big {
+  animation-delay: 750ms;
+}
+.fl-end-title {
+  font-size: clamp(20px, 5.4cqmin, 26px);
+}
+.fl-slide-share .fl-card-wrap {
+  position: relative;
+  align-self: stretch;
+}
+.fl-slide-share .fl-card {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 100%;
+  width: auto;
+}
+.fl-slide-share .fl-share {
+  position: relative;
+}
+.fl-slide-share .fl-dance {
+  display: none;
 }

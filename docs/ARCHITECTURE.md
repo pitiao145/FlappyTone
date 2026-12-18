@@ -374,7 +374,8 @@ Gameplay, product-usage, and traffic analytics all go through PostHog (`src/anal
 - Data: `src/data/flapped.ts` reads the account's own rows (profiles, tone_accuracy_stats, counted_runs, weekly_tone_accuracy; Pro also run_log and player_tone_shapes). No new table or function. Free accounts' "most improved" comes from weekly rows (since 26 Nov 2026); Pro's from run_log.
 - Open Dec 26 – Jan 15 (`flappedYear`). Entry points: the bell (`homeNotices.ts` action `flapped`), a Play-home card, a Progress card, and `?flapped` / `?wrapped` links. A signed-out visitor on that link sees an example story (`FlappedExample.tsx`, from `AuthGate.tsx`), then the auth screen; the param survives sign-up (`authGate.ts` KEPT_PARAMS).
 - Dev: `/app?flapped=pro|free|mini` (or `/shots.html?flapped=…` without login) opens a seeded story any day (`src/dev/flappedSeed.ts`, DEV only).
-- Events: `flapped_opened`, `flapped_slide`, `flapped_guess`, `flapped_finished`, `flapped_shared`.
+- Each slide has its own scene with the cast (`stage.tsx`: the bird plus the four roster birds in `public/lp/birds/`), in CSS keyframes; the canvas world flies behind (gates only on intro, gates and the guess reveal). A pause button (and hold) freezes the bars, the CSS scenes and the canvas clock. The end offers Play now (closes the story, starts a run inside the tap) and Share.
+- Events: `flapped_opened`, `flapped_slide`, `flapped_guess`, `flapped_finished`, `flapped_shared`, `flapped_play`.
 
 ## Supabase auth settings (not code)
 

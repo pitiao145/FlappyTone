@@ -45,6 +45,8 @@ export interface SceneState {
   birdAt: number;
   /** Reduced motion: one still frame per slide. */
   still: boolean;
+  /** False when the slide's own cast (stage.tsx) is the star. */
+  showBird: boolean;
 }
 
 export const WIPE_MS = 650;
@@ -65,6 +67,7 @@ export function newScene(now: number): SceneState {
     bird: "flying",
     birdAt: 0,
     still: false,
+    showBird: true,
   };
 }
 
@@ -165,6 +168,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, W: number, H: number, s
   const top = st.band[0] * H;
   const bh = (st.band[1] - st.band[0]) * H;
   birdChao = st.still || st.mode === "corridor" ? bird.chao : birdChao + (bird.chao - birdChao) * Math.min(1, dt * 12);
+  if (!st.showBird) return;
   // A touch bigger than in a run: this is a poster, not a level.
   const BIRD_SCALE = 1.35;
   const by = top + chaoToY(birdChao, bh);

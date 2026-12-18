@@ -18,7 +18,23 @@ import { ToneMarkIcon } from "../ui/toneIcons.tsx";
 import { copy, hourLabel, WEEKDAYS } from "./copy.ts";
 import { drawScene, newScene, type SceneState } from "./scene.ts";
 import { downloadFlapped, renderFlappedCard, shareFlapped } from "./shareCard.ts";
-import { buildSlides, THEME_CYCLE, type Slide } from "./slides.ts";
+import { buildSlides, REVEAL_MS, THEME_CYCLE, type Slide } from "./slides.ts";
+import {
+  BossStage,
+  CastRow,
+  FlockStage,
+  HatchStage,
+  PartyStage,
+  PeekStage,
+  RocketStage,
+  SkyStage,
+  SpeedLines,
+  SteamerStage,
+  StreakWave,
+  TONE_BIRD,
+  WeekHopper,
+  Bird,
+} from "./stage.tsx";
 import { pop, playToneClip, setMuted, stopAll, unlock, warmClip } from "./sound.ts";
 import type { FlappedStats } from "./stats.ts";
 import "./flapped.css";
@@ -34,6 +50,8 @@ interface Props {
   onClose: () => void;
   /** Example only: "Make mine". */
   onSignUp?: () => void;
+  /** The end's "Play now": closes the story and starts a run (inside the tap, for the mic). */
+  onPlay?: () => void;
 }
 
 const HOLD_MS = 220;
@@ -92,11 +110,22 @@ function ToneChip({ tone, big = false }: { tone: Tone; big?: boolean }) {
 function ShapeLines({ then, now, jane }: { then: number[]; now: number[]; jane: number[] }) {
   const path = (line: number[]) =>
     line.map((c, i) => `${i ? "L" : "M"}${(i / (line.length - 1)) * 300},${10 + ((5 - c) / 4) * 160}`).join(" ");
+  // The bird rides the "now" line once it has drawn (SMIL: begins on mount, not at page load).
+  const ride = useRef<SVGAnimateMotionElement>(null);
+  useEffect(() => {
+    const id = window.setTimeout(() => ride.current?.beginElement(), 1500);
+    return () => window.clearTimeout(id);
+  }, []);
   return (
     <svg className="fl-shape" viewBox="0 0 300 180" aria-hidden="true">
       <path d={path(jane)} className="fl-shape-jane" pathLength={1} />
       <path d={path(then)} className="fl-shape-then" pathLength={1} />
-      <path d={path(now)} className="fl-shape-now" pathLength={1} />
+      <path id="fl-now-line" d={path(now)} className="fl-shape-now" pathLength={1} />
+      <image href="/Bird-hor-no-halo.png" width="70" height="70" x="-35" y="-35" className="fl-shape-rider">
+        <animateMotion ref={ride} dur="2.4s" begin="indefinite" fill="freeze" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
+          <mpath href="#fl-now-line" />
+        </animateMotion>
+      </image>
     </svg>
   );
 }
@@ -106,7 +135,7 @@ function Photo() {
   return <img className="fl-photo" src={src} alt="Pierre" onError={() => setSrc(BIRD)} />;
 }
 
-export function FlappedStory({ stats, year, example = false, source, onClose, onSignUp }: Props) {
+export function FlappedStory({ stats, year, example = false, source, onClose, onSignUp, onPlay }: Props) {
   const slides = useMemo(() => buildSlides(stats, { example }), [stats, example]);
   const [index, setIndex] = useState(0);
   const [started, setStarted] = useState(false);
@@ -119,6 +148,10 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SceneState>(newScene(performance.now()));
+  /** The scene's clock: stops while paused, so the world freezes with the slide. */
+  const clockRef = useRef(performance.now());
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
   const holdRef = useRef<{ timer: number; held: boolean } | null>(null);
   const seenRef = useRef(new Set<number>());
   const finishedRef = useRef(false);
@@ -138,11 +171,14 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     if (!canvas || !frame) return;
     sceneRef.current.still = reducedMotion();
     let raf = 0;
+    let last = performance.now();
     const draw = (now: number) => {
+      if (!pausedRef.current) clockRef.current += Math.min(100, now - last);
+      last = now;
       const w = frame.clientWidth;
       const h = frame.clientHeight;
       const ctx = w > 0 && h > 0 ? scaleForDpr(canvas, w, h) : null;
-      if (ctx) drawScene(ctx, w, h, sceneRef.current, now);
+      if (ctx) drawScene(ctx, w, h, sceneRef.current, clockRef.current);
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
@@ -152,7 +188,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   // Each slide sets the scene: its theme wipes in from the tap.
   useEffect(() => {
     const st = sceneRef.current;
-    const now = performance.now();
+    const now = clockRef.current;
     if (st.theme !== slide.theme) {
       st.from = st.theme;
       st.wipeAt = now;
@@ -167,6 +203,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     st.tones = cfg.tones;
     st.speed = cfg.speed;
     st.band = cfg.band;
+    st.showBird = cfg.showBird;
     if (!seenRef.current.has(index)) {
       seenRef.current.add(index);
       track({ type: "flapped_slide", slide: slide.id, index });
@@ -186,10 +223,11 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     if (slide.id !== "intro" || reducedMotion()) return;
     let i = 0;
     const id = window.setInterval(() => {
+      if (pausedRef.current) return;
       const st = sceneRef.current;
       i = (i + 1) % THEME_CYCLE.length;
       st.from = st.theme;
-      st.wipeAt = performance.now();
+      st.wipeAt = clockRef.current;
       st.wipeX = 0.26;
       st.wipeY = 0.65;
       st.theme = THEME_CYCLE[i];
@@ -236,9 +274,11 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     const st = sceneRef.current;
     st.mode = "corridor";
     st.tones = [stats.best.tone];
-    st.startedAt = performance.now();
+    st.band = [0.5, 1];
+    st.startedAt = clockRef.current;
     st.bird = "success";
-    st.birdAt = performance.now();
+    st.birdAt = clockRef.current;
+    st.showBird = true;
     playToneClip(stats.best.tone);
     track({ type: "flapped_guess", correct: tone === stats.best.tone });
   };
@@ -310,13 +350,20 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
   };
 
   // A guess slide counts as an answered auto slide once answered.
-  const barMs = slide.id === "guess" && guess ? 5200 : slide.ms;
+  const barMs = slide.id === "guess" && guess ? REVEAL_MS : slide.ms;
+  const night = slide.id === "time" && stats.timeOfDay?.period === "night";
+  const play = onPlay
+    ? () => {
+        track({ type: "flapped_play" });
+        onPlay();
+      }
+    : undefined;
 
   return (
     <div className="flapped" role="dialog" aria-modal="true" aria-label={copy.title(year)}>
       <div
         ref={frameRef}
-        className={`fl-frame fl-slide-${slide.id}${paused ? " is-paused" : ""}`}
+        className={`fl-frame fl-slide-${slide.id}${paused ? " is-paused" : ""}${night ? " is-night" : ""}`}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
@@ -344,6 +391,21 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
           </div>
           <div className="fl-controls">
             {example && <span className="fl-example">{copy.example}</span>}
+            {started && (
+              <button
+                type="button"
+                className={`fl-icon-btn fl-pause${paused ? " is-on" : ""}`}
+                onClick={() => setPaused((p) => !p)}
+                aria-label={paused ? copy.resume : copy.pause}
+                aria-pressed={paused}
+              >
+                {paused ? (
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" fill="currentColor" /></svg>
+                ) : (
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4h3.5v12H5zM11.5 4H15v12h-3.5z" fill="currentColor" /></svg>
+                )}
+              </button>
+            )}
             <button type="button" className="fl-icon-btn" onClick={toggleMute} aria-label={muted ? "Sound on" : "Sound off"}>
               {muted ? "🔇" : "🔊"}
             </button>
@@ -354,7 +416,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
         </div>
 
         <div className="fl-content" key={`${index}-${guess ?? "q"}`}>
-          {renderSlide(slide, stats, year, { guess, answer, started, start, card, share, save, replay, onClose, onSignUp })}
+          {renderSlide(slide, stats, year, { guess, answer, started, start, card, share, save, replay, onClose, onSignUp, play })}
         </div>
       </div>
     </div>
@@ -372,39 +434,52 @@ interface SlideCtx {
   replay: () => void;
   onClose: () => void;
   onSignUp?: () => void;
+  play?: () => void;
 }
 
-function sceneFor(slide: Slide, s: FlappedStats, guess: Tone | null): Pick<SceneState, "mode" | "tones" | "speed" | "band"> {
+function sceneFor(
+  slide: Slide,
+  s: FlappedStats,
+  guess: Tone | null,
+): Pick<SceneState, "mode" | "tones" | "speed" | "band" | "showBird"> {
   const all: Tone[] = [1, 2, 3, 4];
+  const calm = { mode: "drift" as const, tones: [] as Tone[], speed: 90, band: [0.6, 1] as [number, number], showBird: false };
   switch (slide.id) {
     case "intro":
-      return { mode: "fly", tones: all, speed: 150, band: [0.42, 1] };
-    case "runs":
-      return { mode: "fly", tones: all, speed: 170, band: [0.5, 1] };
+      return { mode: "fly", tones: all, speed: 150, band: [0.42, 1], showBird: true };
     case "gates":
-      return { mode: "fly", tones: [4, 2, 1, 3], speed: 330, band: [0.5, 1] };
+      return { mode: "fly", tones: [4, 2, 1, 3], speed: 380, band: [0.5, 1], showBird: true };
     case "guess":
-      return guess && s.best
-        ? { mode: "corridor", tones: [s.best.tone], speed: 150, band: [0.55, 1] }
-        : { mode: "drift", tones: [], speed: 120, band: [0.62, 1] };
-    case "boss":
-      return { mode: "corridor", tones: s.weakest ? [s.weakest.tone] : [], speed: 150, band: [0.52, 1] };
-    case "improved":
-      return { mode: "corridor", tones: s.improved ? [s.improved.tone] : [], speed: 150, band: [0.52, 1] };
-    case "share":
-    case "miniEnd":
-    case "exampleEnd":
-      return { mode: "fly", tones: all, speed: 160, band: [0.6, 1] };
-    case "note":
-    case "shape":
-      return { mode: "drift", tones: [], speed: 110, band: [0.62, 1] };
+      return guess && s.best ? { mode: "corridor", tones: [s.best.tone], speed: 150, band: [0.5, 1], showBird: true } : calm;
+    case "runs":
+      return { ...calm, speed: 220 };
     default:
-      return { mode: "fly", tones: [2, 4, 1, 3], speed: 115, band: [0.46, 1] };
+      return calm;
   }
 }
 
 function Kicker({ children }: { children: ReactNode }) {
   return <p className="fl-kicker">{children}</p>;
+}
+
+/** Hanzi for the steamer: a few Traditional characters a learner meets early. */
+const STEAM_HANZI = ["媽", "好", "你", "謝", "學", "說", "愛", "茶", "山", "龍"];
+
+function EndButtons({ c, primary }: { c: SlideCtx; primary: "share" | "play" }) {
+  return (
+    <div className="fl-cta">
+      {c.play && (
+        <button type="button" className={`fl-btn fl-btn--big ${primary === "play" ? "fl-btn--primary" : "fl-btn--gold"}`} onClick={c.play}>
+          <span aria-hidden="true">▶</span> {copy.play}
+        </button>
+      )}
+      {primary === "share" && (
+        <button type="button" className="fl-btn fl-btn--big fl-btn--primary" onClick={c.share}>
+          <span aria-hidden="true">↗</span> {copy.shareYear}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): ReactNode {
@@ -429,6 +504,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
               })}
           </h1>
           <Rise text={copy.subtitle} delay={1100} className="fl-sub" />
+          <CastRow delay={1400} />
           {!c.started && (
             <>
               <button type="button" className="fl-start" onClick={c.start}>
@@ -441,42 +517,44 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
       );
     case "runs":
       return (
-        <div className="fl-stat">
-          <Kicker>{copy.runsTitle}</Kicker>
-          <p className="fl-big">
-            <CountUp value={s.runs} />
-          </p>
-          <Rise text={copy.runsUnit(s.runs)} delay={300} className="fl-unit" />
-          <Rise text={s.variant === "mini" ? copy.miniRunsLine : copy.runsLine(s.runs)} delay={1300} className="fl-line" />
-        </div>
+        <>
+          <div className="fl-stat">
+            <Kicker>{copy.runsTitle}</Kicker>
+            <p className="fl-big">
+              <CountUp value={s.runs} />
+            </p>
+            <Rise text={copy.runsUnit(s.runs)} delay={300} className="fl-unit" />
+            <Rise text={s.variant === "mini" ? copy.miniRunsLine : copy.runsLine(s.runs)} delay={1300} className="fl-line" />
+          </div>
+          <FlockStage />
+        </>
       );
     case "gates":
       return (
-        <div className="fl-stat">
-          <p className="fl-big">
-            <CountUp value={s.gates} ms={1800} />
-          </p>
-          <Rise text={copy.gatesUnit} delay={300} className="fl-unit" />
-          <Rise text={copy.gatesLine(s.gates)} delay={1700} className="fl-line" />
-        </div>
+        <>
+          <div className="fl-stat">
+            <p className="fl-big fl-big--warp">
+              <CountUp value={s.gates} ms={2600} />
+            </p>
+            <Rise text={copy.gatesUnit} delay={300} className="fl-unit" />
+            <Rise text={copy.gatesLine(s.gates)} delay={1700} className="fl-line" />
+          </div>
+          <SpeedLines />
+        </>
       );
     case "words":
       return (
-        <div className="fl-stat">
-          <Kicker>{copy.wordsTitle}</Kicker>
-          <p className="fl-big">
-            <CountUp value={s.words} />
-          </p>
-          <Rise text={copy.wordsUnit(s.words)} delay={300} className="fl-unit" />
-          <div className="fl-hanzi" aria-hidden="true">
-            {["媽", "好", "你", "謝", "學", "說", "愛", "龍", "茶", "山"].map((h, i) => (
-              <span key={h} style={{ "--d": `${600 + i * 110}ms`, "--x": `${(i * 37) % 90}%` } as CSSProperties}>
-                {h}
-              </span>
-            ))}
+        <>
+          <div className="fl-stat">
+            <Kicker>{copy.wordsTitle}</Kicker>
+            <p className="fl-big">
+              <CountUp value={s.words} />
+            </p>
+            <Rise text={copy.wordsUnit(s.words)} delay={300} className="fl-unit" />
+            <Rise text={copy.wordsLine} delay={1500} className="fl-line" />
           </div>
-          <Rise text={copy.wordsLine} delay={1500} className="fl-line" />
-        </div>
+          <SteamerStage hanzi={STEAM_HANZI} />
+        </>
       );
     case "weekday": {
       const w = s.weekday!;
@@ -487,35 +565,34 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
           <p className="fl-big fl-big--word">
             <Rise text={WEEKDAYS[w.index]} delay={200} />
           </p>
-          <div className="fl-week" aria-hidden="true">
-            {w.counts.map((n, i) => (
-              <span key={i} className={`fl-week-col${i === w.index ? " is-fav" : ""}`}>
-                <span className="fl-week-bar" style={{ "--h": `${Math.max(6, (n / max) * 100)}%`, "--d": `${500 + i * 90}ms` } as CSSProperties} />
-                <span className="fl-week-day">{WEEKDAYS[i][0]}</span>
-              </span>
-            ))}
+          <Rise text={copy.weekdayLine[w.index]} delay={900} className="fl-line" />
+          <div className="fl-week-wrap" aria-hidden="true">
+            <WeekHopper fav={w.index} />
+            <div className="fl-week">
+              {w.counts.map((n, i) => (
+                <span key={i} className={`fl-week-col${i === w.index ? " is-fav" : ""}`} style={{ "--land": `${Math.max(1, w.index) * 380 + 300}ms` } as CSSProperties}>
+                  <span className="fl-week-bar" style={{ "--h": `${Math.max(6, (n / max) * 100)}%`, "--d": `${200 + i * 90}ms` } as CSSProperties} />
+                  <span className="fl-week-day">{WEEKDAYS[i].slice(0, 3)}</span>
+                </span>
+              ))}
+            </div>
           </div>
-          <Rise text={copy.weekdayLine[w.index]} delay={1500} className="fl-line" />
         </div>
       );
     }
     case "streak":
       return (
-        <div className="fl-stat">
-          <Kicker>{copy.streakTitle}</Kicker>
-          <p className="fl-big">
-            <CountUp value={s.streakBest} ms={900} />
-          </p>
-          <Rise text={copy.streakUnit(s.streakBest)} delay={300} className="fl-unit" />
-          <div className="fl-flames" aria-hidden="true">
-            {Array.from({ length: Math.min(s.streakBest, 14) }, (_, i) => (
-              <span key={i} style={{ "--d": `${500 + i * 80}ms` } as CSSProperties}>
-                🔥
-              </span>
-            ))}
+        <>
+          <div className="fl-stat">
+            <Kicker>{copy.streakTitle}</Kicker>
+            <p className="fl-big">
+              <CountUp value={s.streakBest} ms={900} />
+            </p>
+            <Rise text={copy.streakUnit(s.streakBest)} delay={300} className="fl-unit" />
+            <Rise text={copy.streakLine(s.streakBest)} delay={1300} className="fl-line" />
           </div>
-          <Rise text={copy.streakLine(s.streakBest)} delay={1500} className="fl-line" />
-        </div>
+          <StreakWave days={s.streakBest} />
+        </>
       );
     case "guess": {
       const best = s.best!;
@@ -529,11 +606,14 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
                   key={t}
                   type="button"
                   className="fl-guess-btn"
-                  style={{ "--d": `${600 + i * 90}ms`, "--tone": TONE_LINE_COLOR[t] } as CSSProperties}
+                  style={{ "--d": `${600 + i * 120}ms`, "--tone": TONE_LINE_COLOR[t], "--i": i } as CSSProperties}
                   onClick={() => c.answer(t)}
                 >
-                  <ToneChip tone={t} />
-                  <span>{toneName(t)}</span>
+                  <span className="fl-sign">
+                    <ToneChip tone={t} />
+                  </span>
+                  <Bird id={TONE_BIRD[t]} className="fl-guess-bird" />
+                  <span className="fl-guess-name">{toneName(t)}</span>
                 </button>
               ))}
             </div>
@@ -543,7 +623,10 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
       const res = c.guess === best.tone ? copy.guessRight(best.tone, best.pct) : copy.guessWrong(best.tone, best.pct);
       return (
         <div className="fl-stat fl-reveal">
-          <ToneChip tone={best.tone} big />
+          <div className="fl-reveal-head">
+            <ToneChip tone={best.tone} big />
+            <Bird id={TONE_BIRD[best.tone]} className="fl-reveal-bird" />
+          </div>
           <Rise text={res.lead} className="fl-unit" />
           <p className="fl-big">
             <CountUp value={best.pct} ms={1000} />
@@ -551,8 +634,8 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
           </p>
           <Rise text={res.line} delay={700} className="fl-line" />
           <div className="fl-burst" aria-hidden="true">
-            {Array.from({ length: 14 }, (_, i) => (
-              <span key={i} style={{ "--a": `${i * (360 / 14)}deg`, "--tone": TONE_LINE_COLOR[best.tone] } as CSSProperties} />
+            {Array.from({ length: 18 }, (_, i) => (
+              <span key={i} style={{ "--a": `${i * 20}deg`, "--tone": TONE_LINE_COLOR[best.tone] } as CSSProperties} />
             ))}
           </div>
         </div>
@@ -561,55 +644,59 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
     case "boss": {
       const w = s.weakest!;
       return (
-        <div className="fl-stat fl-boss">
-          <Kicker>{copy.bossTitle}</Kicker>
-          <p className="fl-big fl-big--word">
-            <Rise text={copy.bossTone(w.tone)} delay={200} />
-          </p>
-          <div className="fl-hp" aria-hidden="true">
-            <span className="fl-hp-label">BOSS</span>
-            <span className="fl-hp-track">
-              <span className="fl-hp-fill" style={{ "--p": `${100 - w.pct}%` } as CSSProperties} />
-            </span>
+        <>
+          <div className="fl-stat fl-boss">
+            <Kicker>{copy.bossTitle}</Kicker>
+            <p className="fl-big fl-big--word">
+              <Rise text={copy.bossTone(w.tone)} delay={200} />
+            </p>
+            <div className="fl-hp" aria-hidden="true">
+              <span className="fl-hp-label">BOSS</span>
+              <span className="fl-hp-track">
+                <span className="fl-hp-fill" style={{ "--p": `${100 - w.pct}%` } as CSSProperties} />
+              </span>
+            </div>
+            <Rise text={copy.bossLine(w.pct)} delay={1200} className="fl-line" />
           </div>
-          <Rise text={copy.bossLine(w.pct)} delay={1200} className="fl-line" />
-        </div>
+          <BossStage tone={w.tone} />
+        </>
       );
     }
     case "improved": {
       const im = s.improved!;
       return (
-        <div className="fl-stat">
-          <Kicker>{copy.improvedTitle}</Kicker>
-          <p className="fl-big fl-big--word">
-            <Rise text={copy.improvedTone(im.tone)} delay={200} />
-          </p>
-          <div className="fl-climb" aria-hidden="true">
-            <span className="fl-climb-from" style={{ "--p": `${im.from}%` } as CSSProperties}>
-              {im.from}%
-            </span>
-            <span className="fl-climb-arrow">→</span>
-            <span className="fl-climb-to" style={{ "--p": `${im.to}%` } as CSSProperties}>
-              <CountUp value={im.to} ms={1600} />%
-            </span>
+        <>
+          <div className="fl-stat">
+            <Kicker>{copy.improvedTitle}</Kicker>
+            <p className="fl-big fl-big--word">
+              <Rise text={copy.improvedTone(im.tone)} delay={200} />
+            </p>
+            <div className="fl-climb" aria-hidden="true">
+              <span className="fl-climb-from">{im.from}%</span>
+              <span className="fl-climb-arrow">→</span>
+              <span className="fl-climb-to">
+                <CountUp value={im.to} ms={2200} />%
+              </span>
+            </div>
+            <Rise text={copy.improvedLine(im.delta, im.sinceDay)} delay={1500} className="fl-line" />
           </div>
-          <Rise text={copy.improvedLine(im.delta, im.sinceDay)} delay={1500} className="fl-line" />
-        </div>
+          <RocketStage from={im.from} to={im.to} />
+        </>
       );
     }
     case "time": {
       const t = s.timeOfDay!;
       return (
-        <div className="fl-stat">
-          <div className="fl-sky" aria-hidden="true">
-            <span className={`fl-sun${t.period === "night" ? " is-moon" : ""}`} style={{ "--a": `${(((t.hour - 6 + 24) % 12) / 12) * 180 - 90}deg` } as CSSProperties} />
+        <>
+          <SkyStage period={t.period} />
+          <div className="fl-stat fl-over-sky">
+            <p className="fl-big fl-big--word">
+              <Rise text={copy.timeOfDay[t.period]} delay={600} />
+            </p>
+            <Rise text={copy.timeLine(t.hour)} delay={1600} className="fl-line" />
+            <span className="fl-sr">{hourLabel(t.hour)}</span>
           </div>
-          <p className="fl-big fl-big--word">
-            <Rise text={copy.timeOfDay[t.period]} delay={300} />
-          </p>
-          <Rise text={copy.timeLine(t.hour)} delay={1400} className="fl-line" />
-          <span className="fl-sr">{hourLabel(t.hour)}</span>
-        </div>
+        </>
       );
     }
     case "shape": {
@@ -623,88 +710,104 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
             <span className="is-now">{copy.shapeLegend.now}</span>
             <span className="is-jane">{copy.shapeLegend.jane}</span>
           </p>
-          <Rise text={copy.shapeLine(sh.closer)} delay={2200} className="fl-line" />
+          <Rise text={copy.shapeLine(sh.closer)} delay={3200} className="fl-line" />
         </div>
       );
     }
     case "earlybird":
       return (
-        <div className="fl-stat fl-earlybird">
-          <span className="fl-badge" aria-hidden="true">
-            EARLY
-            <br />
-            BIRD
-          </span>
-          <Rise text={copy.earlyBirdTitle} delay={500} className="fl-unit" />
-          <Rise text={copy.earlyBirdLine} delay={1400} className="fl-line" />
-        </div>
+        <>
+          <div className="fl-stat fl-earlybird">
+            <span className="fl-badge" aria-hidden="true">
+              EARLY
+              <br />
+              BIRD
+            </span>
+            <Rise text={copy.earlyBirdTitle} delay={2600} className="fl-unit" />
+            <Rise text={copy.earlyBirdLine} delay={3400} className="fl-line" />
+          </div>
+          <HatchStage />
+        </>
       );
     case "note":
       return (
-        <div className="fl-note">
-          <div className="fl-polaroid">
-            <Photo />
+        <>
+          <div className="fl-note">
+            <div className="fl-polaroid">
+              <Photo />
+            </div>
+            <div className="fl-note-card">
+              <Rise text={copy.noteHello} delay={400} className="fl-note-hello" />
+              <Rise text={copy.noteBody} delay={1000} className="fl-note-body" />
+              <Rise text={copy.noteAsk} delay={2600} className="fl-note-body" />
+              <p className="fl-signoff">Pierre</p>
+            </div>
           </div>
-          <div className="fl-note-card">
-            <Rise text={copy.noteHello} delay={400} className="fl-note-hello" />
-            <Rise text={copy.noteBody} delay={1000} className="fl-note-body" />
-            <Rise text={copy.noteAsk} delay={2600} className="fl-note-body" />
-            <p className="fl-sign">Pierre</p>
-          </div>
-        </div>
+          <PeekStage />
+        </>
       );
     case "miniEnd":
       return (
-        <div className="fl-stat">
-          <Rise text={copy.miniEndTitle} className="fl-big fl-big--word" />
-          <Rise text={copy.miniEndLine} delay={600} className="fl-line" />
-          <div className="fl-actions">
-            <button type="button" className="fl-btn fl-btn--primary" onClick={c.onClose}>
-              {copy.close}
-            </button>
-            <button type="button" className="fl-btn" onClick={c.replay}>
-              {copy.replay}
-            </button>
+        <>
+          <div className="fl-stat">
+            <Rise text={copy.miniEndTitle} className="fl-big fl-big--word" />
+            <Rise text={copy.miniEndLine} delay={600} className="fl-line" />
+            <EndButtons c={c} primary="play" />
+            <div className="fl-actions fl-actions--quiet">
+              <button type="button" className="fl-link" onClick={c.replay}>
+                {copy.replay}
+              </button>
+              <button type="button" className="fl-link" onClick={c.onClose}>
+                {copy.close}
+              </button>
+            </div>
           </div>
-        </div>
+          <PartyStage />
+        </>
       );
     case "exampleEnd":
       return (
-        <div className="fl-stat">
-          <Rise text={copy.exampleEndTitle} className="fl-big fl-big--word" />
-          <Rise text={copy.exampleEndLine} delay={500} className="fl-line" />
-          <div className="fl-actions">
-            <button type="button" className="fl-btn fl-btn--primary" onClick={c.onSignUp}>
-              {copy.exampleEndCta}
-            </button>
-            <button type="button" className="fl-btn" onClick={c.replay}>
-              {copy.replay}
-            </button>
+        <>
+          <div className="fl-stat">
+            <Rise text={copy.exampleEndTitle} className="fl-big fl-big--word" />
+            <Rise text={copy.exampleEndLine} delay={500} className="fl-line" />
+            <div className="fl-cta">
+              <button type="button" className="fl-btn fl-btn--big fl-btn--primary" onClick={c.onSignUp}>
+                {copy.exampleEndCta}
+              </button>
+            </div>
+            <div className="fl-actions fl-actions--quiet">
+              <button type="button" className="fl-link" onClick={c.replay}>
+                {copy.replay}
+              </button>
+            </div>
           </div>
-        </div>
+          <PartyStage />
+        </>
       );
     case "share":
       return (
-        <div className="fl-share">
-          <Rise text={copy.shareTitle(year)} className="fl-unit" />
-          <div className="fl-card-wrap">{c.card ? <img className="fl-card" src={c.card.url} alt="" /> : <span className="fl-card fl-card--loading" />}</div>
-          <div className="fl-actions">
-            <button type="button" className="fl-btn fl-btn--primary" onClick={c.share}>
-              {copy.share}
-            </button>
-            <button type="button" className="fl-btn" onClick={c.save} disabled={!c.card}>
-              {copy.save}
-            </button>
+        <>
+          <PartyStage />
+          <div className="fl-share">
+            <Rise text={copy.endTitle} className="fl-unit fl-end-title" />
+            <div className="fl-card-wrap">
+              {c.card ? <img className="fl-card" src={c.card.url} alt="" /> : <span className="fl-card fl-card--loading" />}
+            </div>
+            <EndButtons c={c} primary="share" />
+            <div className="fl-actions fl-actions--quiet">
+              <button type="button" className="fl-link" onClick={c.save} disabled={!c.card}>
+                {copy.save}
+              </button>
+              <button type="button" className="fl-link" onClick={c.replay}>
+                {copy.replay}
+              </button>
+              <button type="button" className="fl-link" onClick={c.onClose}>
+                {copy.close}
+              </button>
+            </div>
           </div>
-          <div className="fl-actions fl-actions--quiet">
-            <button type="button" className="fl-link" onClick={c.replay}>
-              {copy.replay}
-            </button>
-            <button type="button" className="fl-link" onClick={c.onClose}>
-              {copy.close}
-            </button>
-          </div>
-        </div>
+        </>
       );
   }
 }

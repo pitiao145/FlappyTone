@@ -33,19 +33,23 @@ export interface Slide {
 /** Slide backdrops cycle through every theme, locked ones too (Pierre, 18 Dec). */
 export const THEME_CYCLE: readonly ThemeId[] = ["pixel-flappy", "taroko", "alishan", "tea-terraces", "classic"];
 
+/** Long enough to read and to watch the scene play out (Pierre, 18 Dec: "a bit longer"). */
 const MS: Partial<Record<SlideId, number>> = {
-  runs: 5200,
-  gates: 5200,
-  words: 5000,
-  weekday: 5600,
-  streak: 5400,
-  boss: 6000,
-  improved: 6000,
-  time: 5600,
-  shape: 7000,
-  earlybird: 6000,
-  note: 9000,
+  runs: 7500,
+  gates: 7500,
+  words: 8500,
+  weekday: 8500,
+  streak: 8000,
+  boss: 9000,
+  improved: 9000,
+  time: 8500,
+  shape: 10000,
+  earlybird: 9500,
+  note: 13000,
 };
+
+/** The guess slide, once answered. */
+export const REVEAL_MS = 8000;
 
 export function buildSlides(s: FlappedStats, opts: { example?: boolean } = {}): Slide[] {
   const ids: SlideId[] = ["intro", "runs"];

@@ -475,6 +475,8 @@ export type AnalyticsEvent =
   | { type: "flapped_guess"; correct: boolean }
   /** The last slide reached. */
   | { type: "flapped_finished"; variant: "full" | "mini"; example: boolean }
+  /** The end's "Play now" tapped. */
+  | { type: "flapped_play" }
   /** The share card shared, copied or saved. */
   | { type: "flapped_shared"; outcome: "shared" | "shared_no_image" | "copied" | "cancelled" | "failed" | "downloaded" }
   /** A Settings control changed. `value` is always stringified (booleans as "on"/"off") so the union stays flat primitives. */
@@ -886,6 +888,7 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   flapped_guess: true,
   flapped_finished: true,
   flapped_shared: true,
+  flapped_play: true,
 };
 
 /**

@@ -2000,6 +2000,11 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
             style={effectiveSpeechStyle(tier)}
             source={flapped}
             onClose={closeFlapped}
+            onPlay={() => {
+              // Inside the tap: the run's mic and audio need this gesture (hard rule 4).
+              setFlapped(null);
+              startPlay("game");
+            }}
           />
         </Suspense>
       )}

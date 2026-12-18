@@ -94,6 +94,11 @@ export const copy = {
   noteAsk: "Tell me what I should build in 2027, I read everything.",
 
   shareTitle: (year: number) => `Your ${year}, Flapped`,
+  endTitle: "That was your year. Now make the next one louder.",
+  play: "Play now",
+  shareYear: "Share my year",
+  pause: "Pause",
+  resume: "Play",
   share: "Share it",
   save: "Save image",
   replay: "Watch again",

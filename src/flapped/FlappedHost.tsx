@@ -16,9 +16,10 @@ interface Props {
   style: SpeechStyle;
   source: FlappedSource;
   onClose: () => void;
+  onPlay: () => void;
 }
 
-export default function FlappedHost({ year, isPro, style, source, onClose }: Props) {
+export default function FlappedHost({ year, isPro, style, source, onClose, onPlay }: Props) {
   const [stats, setStats] = useState<FlappedStats | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -42,5 +43,5 @@ export default function FlappedHost({ year, isPro, style, source, onClose }: Pro
       </div>
     );
   }
-  return <FlappedStory stats={stats} year={year} source={source} onClose={onClose} />;
+  return <FlappedStory stats={stats} year={year} source={source} onClose={onClose} onPlay={onPlay} />;
 }
