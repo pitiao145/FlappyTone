@@ -21,6 +21,8 @@ import { TONES, go, useWordsByTone } from "./shared.tsx";
 import { ProgressSection } from "./ProgressSection.tsx";
 import { CoachLoop } from "./CoachLoop.tsx";
 import { appHref, loginHref } from "../appLink.ts";
+import { FlappedBanner } from "../FlappedBanner.tsx";
+import { flappedOpenYear } from "../../flapped/slides.ts";
 
 type DemoMode = "game" | "drill" | "pairs";
 
@@ -140,6 +142,12 @@ export function SkyLanding() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const logIn = () => capturePostHogEvent("landing_cta_clicked", { cta: "login", location: "hero" }, { instant: true });
+  // Brief 64: "Your <year>, Flapped" while it is open (Dec 26 to Jan 15; dev and
+  // previews any day). Decided after mount: the page is prerendered at build time.
+  const [flappedYearNow, setFlappedYearNow] = useState<number | null>(null);
+  useEffect(() => {
+    setFlappedYearNow(flappedOpenYear(new Date(), window.location.hostname, import.meta.env.DEV));
+  }, []);
 
   return (
     <div className="sky lp-sky">
@@ -159,6 +167,15 @@ export function SkyLanding() {
 
       <header id="top" className="sky-hero">
         <div className="sky-hero-text">
+          {flappedYearNow !== null && (
+            <FlappedBanner
+              year={flappedYearNow}
+              variant="inline"
+              href={appHref(undefined, undefined, { flapped: "" })}
+              sub="See what a year of tones looks like"
+              onOpen={() => capturePostHogEvent("landing_cta_clicked", { cta: "flapped", location: "hero" }, { instant: true })}
+            />
+          )}
           <h1>
             {COPY.headline} <span className="sky-h1-accent">{COPY.headlineAccent}</span>
           </h1>

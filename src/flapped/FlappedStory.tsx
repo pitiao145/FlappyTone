@@ -400,7 +400,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
     <div className="flapped" role="dialog" aria-modal="true" aria-label={copy.title(year)}>
       <div
         ref={frameRef}
-        className={`fl-frame fl-slide-${slide.id}${paused || replying ? " is-paused" : ""}${night ? " is-night" : ""}`}
+        className={`fl-frame fl-slide-${slide.id}${example ? " is-example" : ""}${paused || replying ? " is-paused" : ""}${night ? " is-night" : ""}`}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
@@ -414,6 +414,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
         <div className="fl-veil" />
 
         <div className="fl-top">
+          {example && <div className="fl-example">{copy.example}</div>}
           <div className="fl-bars">
             {slides.map((s, i) => (
               <span key={s.id} className="fl-bar">
@@ -427,7 +428,6 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
             ))}
           </div>
           <div className="fl-controls">
-            {example && <span className="fl-example">{copy.example}</span>}
             {started && (
               <button
                 type="button"
@@ -473,6 +473,7 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
             wish,
             chooseWish,
             openReply: example ? null : openReply,
+            player: example ? null : stats.name?.trim() || null,
           })}
         </div>
         {replying && slide.id === "note" && <NoteReply onClose={closeReply} />}
@@ -501,6 +502,8 @@ interface SlideCtx {
   chooseWish: (w: string) => void;
   /** Signed-in players only: opens "Write back to Pierre". */
   openReply: (() => void) | null;
+  /** The signed-in player's display name, on their own story (never the example's). */
+  player: string | null;
 }
 
 /** The "📍" sticker: the scene's real place, else the theme's. */
@@ -576,6 +579,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
       return (
         <div className="fl-intro">
           <LanternString count={7} className="fl-intro-lanterns" />
+          {c.player && <p className="fl-for">{copy.madeFor(c.player)}</p>}
           <h1 className="fl-title">
             {copy.title(year)
               .split(" ")
@@ -880,7 +884,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
         <>
           <EndSky register={c.register} />
           <div className="fl-stat">
-            <Rise text={copy.miniEndTitle} className="fl-big fl-big--word" />
+            <Rise text={c.player ? copy.miniEndTitleNamed(c.player) : copy.miniEndTitle} className="fl-big fl-big--word" />
             <Rise text={copy.miniEndLine} delay={600} className="fl-line" />
             <EndButtons c={c} primary="play" />
             <div className="fl-actions fl-actions--quiet">
@@ -921,7 +925,7 @@ function renderSlide(slide: Slide, s: FlappedStats, year: number, c: SlideCtx): 
         <>
           <EndSky register={c.register} />
           <div className="fl-share">
-            <Rise text={copy.endTitle} className="fl-unit fl-end-title" />
+            <Rise text={c.player ? copy.endTitleNamed(c.player) : copy.endTitle} className="fl-unit fl-end-title" />
             <div className="fl-card-wrap">
               {c.card ? <img className="fl-card" src={c.card.url} alt="" /> : <span className="fl-card fl-card--loading" />}
             </div>

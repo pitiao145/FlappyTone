@@ -119,17 +119,23 @@
   gap: 6px;
   margin-top: 8px;
 }
+/* Signed-out example: a full-width strip above the bars, so nothing covers it. */
 .fl-example {
-  margin-right: auto;
-  padding: 3px 10px;
-  border: 2px solid var(--fl-ink);
-  border-radius: 999px;
+  margin: calc(-10px - env(safe-area-inset-top) * 1.25) -12px 8px;
+  padding: calc(5px + env(safe-area-inset-top) * 1.25) 12px 5px;
+  border-bottom: 2.5px solid var(--fl-ink);
   background: var(--fl-gold);
   color: var(--fl-ink);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  font: 800 12px/1.2 var(--fl-body);
+  letter-spacing: 0.1em;
+  text-align: center;
   text-transform: uppercase;
+}
+.is-example .fl-place {
+  top: calc(58px + env(safe-area-inset-top) * 1.25);
+}
+.is-example .fl-content {
+  padding-top: calc(110px + env(safe-area-inset-top) * 1.25);
 }
 .fl-icon-btn {
   width: 38px;
@@ -235,6 +241,24 @@
 }
 
 /* ---- Intro ---- */
+/* "Made for <name>": the player's own story, not an example. */
+.fl-for {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 3cqmin 0 0;
+  padding: 5px 14px;
+  overflow: hidden;
+  border: 2.5px solid var(--fl-ink);
+  border-radius: 999px;
+  background: var(--fl-gold);
+  box-shadow: 3px 3px 0 var(--fl-ink);
+  color: var(--fl-ink);
+  font: 800 15px/1.2 var(--fl-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: rotate(-2deg);
+  animation: fl-pop 600ms cubic-bezier(0.2, 0.9, 0.3, 1.4) 900ms both;
+}
 .fl-title {
   margin: 4cqmin 0 0;
   font-family: var(--fl-display);

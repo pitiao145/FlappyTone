@@ -21,9 +21,10 @@ const n = (v: number) => v.toLocaleString("en-US");
 export const copy = {
   title: (year: number) => `Your ${year}, Flapped`,
   subtitle: "Your year in tones.",
+  madeFor: (name: string) => `Made for ${name}`,
   sound: "Turn your sound on 🔊",
   start: "Tap to start",
-  example: "Example",
+  example: "Example story · not your stats",
 
   runsTitle: "You flew",
   runsUnit: (runs: number) => (runs === 1 ? "time." : "times."),
@@ -159,6 +160,7 @@ export const copy = {
 
   shareTitle: (year: number) => `Your ${year}, Flapped`,
   endTitle: "That was your year. Now make the next one louder.",
+  endTitleNamed: (name: string) => `That was your year, ${name}. Now make the next one louder.`,
   play: "Play now",
   shareYear: "Share my year",
   pause: "Pause",
@@ -172,6 +174,7 @@ export const copy = {
 
   miniRunsLine: "Short and sweet!",
   miniEndTitle: "Make 2027 bigger.",
+  miniEndTitleNamed: (name: string) => `${name}, make 2027 bigger.`,
   miniEndLine: "A few runs a week and next year's Flapped will be way bigger.",
 
   exampleEndTitle: "Want yours?",

@@ -8,14 +8,21 @@ import "./FlappedBanner.css";
 
 interface Props {
   year: number;
-  onOpen: () => void;
-  /** "pinned": the Play home's top row (absolute). "inline": in a screen's flow (Progress). */
+  /** In the app: opens the story. */
+  onOpen?: () => void;
+  /** On the landing page: a link to `/app?flapped` (the example when signed out). */
+  href?: string;
+  /** "pinned": the Play home's top row (absolute). "inline": in a screen's flow (Progress, landing). */
   variant?: "pinned" | "inline";
+  /** The line shown when there is room. */
+  sub?: string;
 }
 
-export function FlappedBanner({ year, onOpen, variant = "pinned" }: Props) {
-  return (
-    <button type="button" className={`flapped-banner flapped-banner--${variant}`} onClick={onOpen} aria-label={`Watch your ${year}, Flapped`}>
+export function FlappedBanner({ year, onOpen, href, variant = "pinned", sub = "Your year in tones is here" }: Props) {
+  const className = `flapped-banner flapped-banner--${variant}`;
+  const label = `Your ${year}, Flapped: ${sub}`;
+  const inner = (
+    <>
       <span className="flapped-banner-sky" aria-hidden="true">
         <span className="flapped-banner-fw" />
         <svg className="flapped-banner-101" viewBox="0 0 100 400" preserveAspectRatio="xMidYMax meet">
@@ -41,12 +48,24 @@ export function FlappedBanner({ year, onOpen, variant = "pinned" }: Props) {
         <span className="flapped-banner-kicker">Your {year},</span>
         <span className="flapped-banner-title">Flapped</span>
       </span>
-      <span className="flapped-banner-sub">Your year in tones is here</span>
+      <span className="flapped-banner-sub">{sub}</span>
       <span className="flapped-banner-play" aria-hidden="true">
         <svg viewBox="0 0 20 20">
           <path d="M7 4.5 L16 10 L7 15.5 Z" fill="currentColor" />
         </svg>
       </span>
+    </>
+  );
+  if (href) {
+    return (
+      <a className={className} href={href} onClick={onOpen} aria-label={label}>
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <button type="button" className={className} onClick={onOpen} aria-label={label}>
+      {inner}
     </button>
   );
 }
