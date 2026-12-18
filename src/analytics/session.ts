@@ -481,6 +481,8 @@ export type AnalyticsEvent =
   | { type: "flapped_wish"; wish: string }
   | { type: "flapped_reply_open" }
   | { type: "flapped_reply"; sent: boolean }
+  /** The signed-out example's "Make mine" (to the sign-up screen). */
+  | { type: "flapped_signup" }
   /** The share card shared, copied or saved. */
   | { type: "flapped_shared"; outcome: "shared" | "shared_no_image" | "copied" | "cancelled" | "failed" | "downloaded" }
   /** A Settings control changed. `value` is always stringified (booleans as "on"/"off") so the union stays flat primitives. */
@@ -896,6 +898,7 @@ export const APP_EVENT_TYPES: Record<AnalyticsEvent["type"], true> = {
   flapped_wish: true,
   flapped_reply_open: true,
   flapped_reply: true,
+  flapped_signup: true,
 };
 
 /**

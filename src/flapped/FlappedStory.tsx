@@ -465,7 +465,12 @@ export function FlappedStory({ stats, year, example = false, source, onClose, on
             save,
             replay,
             onClose,
-            onSignUp,
+            onSignUp: onSignUp
+              ? () => {
+                  track({ type: "flapped_signup" });
+                  onSignUp();
+                }
+              : undefined,
             play,
             done: !!done[slide.id],
             markDone: () => markDone(slide.id),
