@@ -24,10 +24,10 @@ const home = (demoSaved = 0) =>
   );
 
 describe("PlayHome (brief 49)", () => {
-  it("shows no what's-new update banner: the card's uses are the demo-rounds notice (brief 50) and the Flapped recap (brief 64)", () => {
-    expect(playHomeSrc.match(/<UpdateBanner/g)).toHaveLength(2);
+  it("shows no what's-new update banner: the card's one use is the demo-rounds notice (brief 50); Flapped has its own card (brief 64)", () => {
+    expect(playHomeSrc.match(/<UpdateBanner/g)).toHaveLength(1);
     expect(playHomeSrc).toContain('id="demo-rounds-saved"');
-    expect(playHomeSrc).toContain("id={`flapped-${flapped.year}`}");
+    expect(playHomeSrc).toContain("<FlappedBanner");
     expect(playHomeSrc).not.toContain("onOpenThemes");
     expect(bannerSrc).toContain("export");
     expect(home()).not.toContain("update-banner");

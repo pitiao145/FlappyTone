@@ -23,7 +23,7 @@ import { fetchTrendRows } from "../data/runlog.ts";
 import { fetchRecentRuns, refreshServerStats } from "../data/stats.ts";
 import { dailyTrend, trendKeys } from "../game/runTrend.ts";
 import { Leaderboard } from "./Leaderboard.tsx";
-import { UpdateBanner } from "./UpdateBanner.tsx";
+import { FlappedBanner } from "./FlappedBanner.tsx";
 import { brand } from "../brand.ts";
 import { redirectToCheckoutForCurrentAccount } from "../data/checkout.ts";
 import { FREE_HIGHLIGHTS, PRO_HIGHLIGHTS, PRO_PRICE } from "./plan.ts";
@@ -291,15 +291,7 @@ export function Progress({ onEarlyBird, leaderboardIntentRef, accuracyIntentRef,
     <div className="screen progress-screen">
       <h2>Your progress</h2>
       {flapped && (
-        <UpdateBanner
-          id={`flapped-${flapped.year}-progress`}
-          label="New"
-          title={`Your ${flapped.year}, Flapped`}
-          body="Your year in tones."
-          actionLabel="Watch"
-          onAction={flapped.open}
-          dismissible={false}
-        />
+        <FlappedBanner year={flapped.year} onOpen={flapped.open} variant="inline" />
       )}
       {tier === "guest" && <p className="note">Saved on this device · sign up to keep it forever</p>}
 

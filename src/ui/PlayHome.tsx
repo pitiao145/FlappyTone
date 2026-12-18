@@ -2,6 +2,7 @@ import { SITE_HREF } from "./appLink.ts";
 import { brand } from "../brand.ts";
 import { ThemeGateLoop } from "./ThemeGateLoop.tsx";
 import { UpdateBanner } from "./UpdateBanner.tsx";
+import { FlappedBanner } from "./FlappedBanner.tsx";
 import { StreakCard } from "./StreakCard.tsx";
 import { HomeBell } from "./HomeBell.tsx";
 import type { HomeNotice } from "./homeNotices.ts";
@@ -127,17 +128,8 @@ export function PlayHome({
               onAction={onProgress}
             />
           )}
-          {flapped && (
-            <UpdateBanner
-              id={`flapped-${flapped.year}`}
-              label="New"
-              title={`Your ${flapped.year}, Flapped is here`}
-              body="Your year in tones. Watch it again anytime until Jan 15."
-              actionLabel="Watch"
-              onAction={flapped.open}
-              dismissible={false}
-            />
-          )}
+          {/* Brief 64: one pinned card at a time; the demo notice shows once, then this. */}
+          {flapped && !(demoSaved > 0) && <FlappedBanner year={flapped.year} onOpen={flapped.open} />}
           <h1>{brand.name}</h1>
           {tutorialDone && <p className="prompt">Nice, ready to play?</p>}
           {/* Brief 55: the streak, one line above Play. Calibrated players
