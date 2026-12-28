@@ -6,7 +6,7 @@
  * consecutive days and `current` climbs; miss a whole day and it falls back
  * to 0.
  *
- * The server owns it (brief 05: `record_run()` advances
+ * The server owns it (brief 05: `apply_run()` advances
  * `profiles.streak_current/streak_last_day`), and this store is only a cache
  * of that (`cacheStreakFromServer`), saved per account (brief 34,
  * `accountStorage`) — `recordPlay` is the optimistic local write until the

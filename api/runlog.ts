@@ -10,9 +10,10 @@
  * free 5), or that the numbers are sane (bounded here; score like
  * `api/score.ts`).
  *
- * The SQL functions `record_run()` / `adopt_guest()` (migration 0030) do the
- * adding, idempotent by a client-minted `runId` / `adoptId`, so a retry from
- * the client's outbox never counts a run twice.
+ * The SQL functions `apply_run()` (migration 0042) / `adopt_guest()` (0030) do
+ * the adding, idempotent by a client-minted `runId` / `adoptId`, so a retry
+ * from the client's outbox never counts a run twice. The run ids live in
+ * `applied_runs`, not `run_log`, which is trimmed for a free account.
  *
  * `day` is the client's local date: at most a day ahead of server UTC, and up
  * to `MAX_BACK_DAYS` behind, so an outbox run played offline still lands. The
@@ -280,33 +281,8 @@ export async function POST(request: Request): Promise<Response> {
   const flags = runFlags(r.mode, r.outcome);
   // A free account stores only the runs its stats count; Pro logs every mode (spec C).
   if (!pro && !flags.stats) return json(200, { applied: false });
-  if (flags.stats) {
-    // A retry of a run already logged takes no new slot; record_run answers it.
-    let retry = false;
-    if (r.runId) {
-      const { data: seen } = await supabase
-        .from("run_log")
-        .select("run_id")
-        .eq("user_id", user.id)
-        .eq("run_id", r.runId)
-        .maybeSingle();
-      retry = Boolean(seen);
-    }
-    if (!retry) {
-      const { data: ok, error: claimError } = await supabase.rpc("claim_counted_run", {
-        p_user: user.id,
-        p_day: day as string,
-        p_limit: MAX_COUNTED_RUNS_PER_DAY[pro ? "pro" : "free"],
-      });
-      if (claimError) {
-        console.error("[runlog] claim failed", claimError);
-        return json(502, { error: "Could not record run." });
-      }
-      if (ok !== true) return json(429, { error: "Too many runs today." });
-    }
-  }
-
-  const { data, error } = await supabase.rpc("record_run", {
+  // One transaction: is the run new, is a counted slot left today, then add it.
+  const { data, error } = await supabase.rpc("apply_run", {
     p_user: user.id,
     p_run: r.runId ?? crypto.randomUUID(),
     p_day: day as string,
@@ -320,20 +296,23 @@ export async function POST(request: Request): Promise<Response> {
     p_stats: flags.stats,
     p_streak: flags.streak,
     p_ring: pro ? null : FREE_RING,
+    p_limit: MAX_COUNTED_RUNS_PER_DAY[pro ? "pro" : "free"],
   });
   if (error) {
     console.error("[runlog] record failed", error);
     return json(502, { error: "Could not record run." });
   }
+  if (data === "limit") return json(429, { error: "Too many runs today." });
+  const applied = data === "applied";
   if (isTimeZone(body.tz)) {
     // Brief 56: the streak email's clock (19:00 local, "yesterday" in the
     // player's calendar). Cosmetic for the run: a failure never fails it.
     const { error: tzError } = await supabase.from("profiles").update({ time_zone: body.tz }).eq("id", user.id);
     if (tzError) console.error("[runlog] time zone update failed", tzError);
   }
-  if (data === true && flags.stats) {
+  if (applied && flags.stats) {
     // Brief 55: the week's per-tone sums for the weekly headline. After
-    // record_run applied the run, so a retry never adds it twice. Cosmetic:
+    // apply_run applied the run, so a retry never adds it twice. Cosmetic:
     // a failure (or migration 0037 not applied yet) never fails the run.
     const { error: weekError } = await supabase.rpc("add_weekly_tone_accuracy", {
       p_user: user.id,
@@ -342,5 +321,5 @@ export async function POST(request: Request): Promise<Response> {
     });
     if (weekError) console.error("[runlog] weekly add failed", weekError);
   }
-  return json(200, { applied: data === true });
+  return json(200, { applied });
 }

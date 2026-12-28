@@ -47,6 +47,32 @@ export type Database = {
           },
         ]
       }
+      applied_runs: {
+        Row: {
+          applied_at: string
+          run_id: string
+          user_id: string
+        }
+        Insert: {
+          applied_at?: string
+          run_id: string
+          user_id: string
+        }
+        Update: {
+          applied_at?: string
+          run_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applied_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       counted_runs: {
         Row: {
           count: number
@@ -902,6 +928,25 @@ export type Database = {
       board_period: {
         Args: { p_limit?: number; p_period: string }
         Returns: Json
+      }
+      apply_run: {
+        Args: {
+          p_day: string
+          p_gates: number
+          p_limit: number
+          p_mode: string
+          p_outcome: string
+          p_per_key: Json
+          p_ring: number
+          p_run: string
+          p_score: number
+          p_stats: boolean
+          p_streak: boolean
+          p_tone_acc: number
+          p_user: string
+          p_words: string[]
+        }
+        Returns: string
       }
       claim_counted_run: {
         Args: { p_day: string; p_limit: number; p_user: string }

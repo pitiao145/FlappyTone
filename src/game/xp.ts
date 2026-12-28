@@ -3,7 +3,7 @@
  * tone-accuracy totals the player already has — the server's
  * `tone_accuracy_stats` for an account (cached in `runHistory.ts`), the
  * device's own for a guest. So there is no XP table and no new writer, a run
- * is never counted twice (`record_run` is idempotent by runId), guest progress
+ * is never counted twice (`apply_run` is idempotent by runId), guest progress
  * carries over on sign-up through the existing adoption, and retuning the
  * formula re-scores everyone consistently.
  *

@@ -27,21 +27,19 @@ async function load(opts: {
   user?: { id: string; is_anonymous?: boolean } | null;
   entitlement?: { has_access: boolean } | null;
   rpcError?: unknown;
+  /** adopt_guest's answer. */
   rpcResult?: boolean;
+  /** apply_run's answer (default: the run is new). */
+  outcome?: "applied" | "duplicate" | "limit";
   /** An existing adoption row for this user, if any. */
   priorAdoption?: { adopt_id: string } | null;
-  /** claim_counted_run's answer (default: a slot is free). */
-  claim?: boolean;
-  /** The run id is already in run_log (a retry). */
-  seen?: boolean;
 } = {}) {
   const user = "user" in opts ? opts.user : { id: "user-1", is_anonymous: false };
   const entitlement = "entitlement" in opts ? opts.entitlement : { has_access: true };
-  const rpc = vi.fn(async (fn: string, _args: Record<string, unknown>) =>
-    fn === "claim_counted_run"
-      ? { data: opts.claim ?? true, error: null }
-      : { data: opts.rpcError ? null : (opts.rpcResult ?? true), error: opts.rpcError ?? null },
-  );
+  const rpc = vi.fn(async (fn: string, _args: Record<string, unknown>) => {
+    if (opts.rpcError) return { data: null, error: opts.rpcError };
+    return { data: fn === "apply_run" ? (opts.outcome ?? "applied") : (opts.rpcResult ?? true), error: null };
+  });
   // One chain per table; `then` answers a head/count query, `maybeSingle` a row.
   const chain = (row: unknown, count = 0): any => {
     const c: any = {
@@ -57,7 +55,6 @@ async function load(opts: {
   const tables: Record<string, any> = {
     entitlements: chain(entitlement),
     adoptions: chain(opts.priorAdoption ?? null),
-    run_log: chain(opts.seen ? { run_id: RUN_ID } : null),
     profiles: chain(null),
   };
   vi.doMock("@supabase/supabase-js", () => ({
@@ -161,7 +158,7 @@ describe("POST /api/runlog", () => {
     const res = await POST(req());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ applied: true });
-    expect(rpc).toHaveBeenCalledWith("record_run", expect.objectContaining({
+    expect(rpc).toHaveBeenCalledWith("apply_run", expect.objectContaining({
       p_user: "user-1", p_run: RUN_ID, p_day: "2026-09-28", p_stats: true, p_streak: true, p_ring: 5,
       p_words: ["ma1b", "hao3wan2"],
     }));
@@ -176,7 +173,7 @@ describe("POST /api/runlog", () => {
   });
 
   it("a retry adds nothing to the week (brief 55)", async () => {
-    const { POST, rpc } = await load({ rpcResult: false });
+    const { POST, rpc } = await load({ outcome: "duplicate" });
     await POST(req());
     expect(rpc.mock.calls.map((c) => c[0])).not.toContain("add_weekly_tone_accuracy");
   });
@@ -184,11 +181,11 @@ describe("POST /api/runlog", () => {
   it("keeps every row for Pro (no ring)", async () => {
     const { POST, rpc } = await load();
     await POST(req());
-    expect(rpc.mock.calls.find((c) => c[0] !== "claim_counted_run")![1].p_ring).toBeNull();
+    expect(rpc.mock.calls.find((c) => c[0] === "apply_run")![1].p_ring).toBeNull();
   });
 
   it("a retried run reports applied:false and still succeeds", async () => {
-    const { POST } = await load({ rpcResult: false });
+    const { POST } = await load({ outcome: "duplicate" });
     const res = await POST(req());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ applied: false });
@@ -206,14 +203,14 @@ describe("POST /api/runlog", () => {
   it("logs a Pro tutorial run without stats or streak", async () => {
     const { POST, rpc } = await load();
     await POST(req({ body: { day: "2026-09-28", run: { ...goodRun, mode: "tutorial", tone_acc: null, per_key: {} } } }));
-    expect(rpc.mock.calls.find((c) => c[0] !== "claim_counted_run")![1]).toMatchObject({ p_stats: false, p_streak: false });
+    expect(rpc.mock.calls.find((c) => c[0] === "apply_run")![1]).toMatchObject({ p_stats: false, p_streak: false });
   });
 
   it("accepts a pre-brief-05 body (no runId, unheard, best or words)", async () => {
     const { POST, rpc } = await load();
     const old = { mode: "game", score: 10, gates: 1, outcome: "quit", tone_acc: 0.5, per_key: { "1": { gates: 1, accSum: 0.5 } } };
     expect((await POST(req({ body: { day: "2026-09-28", run: old } }))).status).toBe(200);
-    const args = rpc.mock.calls.find((c) => c[0] !== "claim_counted_run")![1];
+    const args = rpc.mock.calls.find((c) => c[0] === "apply_run")![1];
     expect(args.p_run).toMatch(/^[0-9a-f-]{36}$/);
     expect(args.p_per_key).toEqual({ "1": { gates: 1, accSum: 0.5, unheard: 0, best: 0 } });
   });
@@ -222,7 +219,7 @@ describe("POST /api/runlog", () => {
     const { POST, rpc } = await load();
     const body = { day: "2026-09-28", run: { ...goodRun, played_at: "2020-01-01T00:00:00Z", user_id: "evil" } };
     expect((await POST(req({ body }))).status).toBe(200);
-    const args = rpc.mock.calls.find((c) => c[0] !== "claim_counted_run")![1];
+    const args = rpc.mock.calls.find((c) => c[0] === "apply_run")![1];
     expect(args.p_user).toBe("user-1");
     expect(JSON.stringify(args)).not.toContain("2020-01-01");
   });
@@ -286,18 +283,17 @@ describe("POST /api/runlog", () => {
 
   it("caps counted runs per day, per tier", async () => {
     for (const [entitlement, limit] of [[{ has_access: true }, 100], [{ has_access: false }, 30]] as const) {
-      const full = await load({ entitlement, claim: false });
+      const full = await load({ entitlement, outcome: "limit" });
       expect((await full.POST(req())).status).toBe(429);
-      expect(full.rpc).toHaveBeenCalledWith("claim_counted_run", expect.objectContaining({ p_limit: limit }));
-      expect(full.rpc).not.toHaveBeenCalledWith("record_run", expect.anything());
+      expect(full.rpc).toHaveBeenCalledWith("apply_run", expect.objectContaining({ p_limit: limit }));
+      expect(full.rpc).not.toHaveBeenCalledWith("add_weekly_tone_accuracy", expect.anything());
     }
   });
 
-  it("a retry of a logged run takes no new slot", async () => {
-    const { POST, rpc } = await load({ seen: true, claim: false });
+  it("leaves dedup and the daily slot to apply_run (brief 65)", async () => {
+    const { POST, rpc } = await load({ outcome: "duplicate" });
     expect((await POST(req())).status).toBe(200);
-    expect(rpc).not.toHaveBeenCalledWith("claim_counted_run", expect.anything());
-    expect(rpc).toHaveBeenCalledWith("record_run", expect.anything());
+    expect(rpc.mock.calls.map((c) => c[0])).toEqual(["apply_run"]);
   });
 
   it("adds guest progress only once per account", async () => {
