@@ -3,20 +3,12 @@
  * in-memory Postgres (PGlite). `_runlog.test.ts` mocks the database, so it
  * cannot see a run counted twice; this file can.
  *
- * PGlite is not a dependency of the repo. Without it the suite is skipped:
- *   PGLITE_PATH=<dir>/node_modules/@electric-sql/pglite/dist/index.js npx vitest run api/_runlog.db.test.ts
- *
  * PGlite has one connection, so "concurrent" here means two requests whose
  * database calls interleave, not two transactions waiting on one row lock.
  */
 import { readdirSync, readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-
-interface Db {
-  exec(sql: string): Promise<unknown>;
-  query<T>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
-  close(): Promise<void>;
-}
 
 const MIGRATIONS = new URL("../supabase/migrations/", import.meta.url);
 /** Need catalog rows or extensions PGlite does not have; nothing here uses them. */
@@ -36,17 +28,8 @@ const SUPABASE_STUB = `
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 `;
 
-const pglitePath: string = process.env.PGLITE_PATH ?? "@electric-sql/pglite";
-const PGlite = await import(/* @vite-ignore */ pglitePath).then(
-  (m: { PGlite: new () => Db }) => m.PGlite,
-  (err: unknown) => {
-    if (process.env.PGLITE_PATH) throw err;
-    return null;
-  },
-);
-
-describe.skipIf(!PGlite)("api/runlog on the real schema", () => {
-  let db: Db;
+describe("api/runlog on the real schema", () => {
+  let db: PGlite;
   let POST: (request: Request) => Promise<Response>;
   const today = new Date().toISOString().slice(0, 10);
   const id = () => crypto.randomUUID();
@@ -146,7 +129,7 @@ describe.skipIf(!PGlite)("api/runlog on the real schema", () => {
   const before = { user: "", runId: id() };
 
   beforeAll(async () => {
-    db = new PGlite!();
+    db = new PGlite();
     await db.exec(SUPABASE_STUB);
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql") && !SKIP.includes(f)).sort();
     for (const f of files.filter((f) => f < APPLIED_RUNS)) await migrate(f);
