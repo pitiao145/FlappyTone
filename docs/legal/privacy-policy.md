@@ -1,6 +1,6 @@
 # FlappyTone — Privacy Policy
 
-**Last updated: 16 December 2026**
+**Last updated: 31 December 2026**
 
 This policy explains what personal data FlappyTone ("we", "us") collects, why, and your rights over it. FlappyTone is operated by Pierre Bruyninckx, an independent developer, at [flappytone.com](https://flappytone.com). For any privacy question or request, contact [pierre@pierrebuilds.dev](mailto:pierre@pierrebuilds.dev).
 
@@ -8,7 +8,7 @@ We are based in Taiwan and follow a data-minimal approach: we ask for personal d
 
 ## Your voice is never sent to us
 
-FlappyTone listens to your voice through your device's microphone to drive the game. **This audio is processed entirely on your device (in your browser) and is never uploaded, recorded, or stored by us.** We only ever keep the *derived numbers* your play produces — such as your score, per-tone accuracy, your recent runs and, for EarlyBird accounts, your full run history and average pitch shape per tone (see below) — not any audio. FlappyTone also uses no AI models for this; pitch detection is plain on-device signal processing.
+FlappyTone listens to your voice through your device's microphone to drive the game. **This audio is processed entirely on your device (in your browser) and is never uploaded, recorded, or stored by us.** We only ever keep the *derived numbers* your play produces — such as your score, per-tone accuracy, your recent runs and, for Pro accounts, your full run history and average pitch shape per tone (see below) — not any audio. FlappyTone also uses no AI models for this; pitch detection is plain on-device signal processing.
 
 ## What we collect
 
@@ -31,10 +31,10 @@ FlappyTone listens to your voice through your device's microphone to drive the g
 - The in-app feedback form stores your message, your emoji rating (if you pick one), the screen you sent it from, your account type (free or paid), your browser and operating system (user agent), and your account (so we can follow up). Do not put anything in the message you don't want us to read.
 - Sometimes a card asks for a short note from you. A note can also be a short message from Pierre about something that happened in your account. If you send one, we store the same details plus a few simple facts about your play that the app attaches (for example, which screen you were on). Only if you tick "happy to chat" do we also copy your account email into the note so we can reply. If you press "Not now", we only count that you did.
 
-**If you buy EarlyBird access:**
-- **Your average tone shape.** To show how your tones evolve over time, we store, per day and per tone (or two-tone combination), the running total of your pitch shapes and how many attempts it covers. A shape is 61 numbers describing how high or low your voice was across one attempt, measured on your device. It is **not audio** and cannot be turned back into your voice. We only compute and store this for EarlyBird accounts; guest and free accounts never send it. It is deleted with your account; to have it deleted on its own, email us.
-- **Your run history.** To show your history and your daily progress, we store one row per run you play after you get access: when it happened, the game mode, your score, how many gates you flew, how the run ended, and your tone accuracy for the run and per tone (or two-tone combination). These are numbers derived on your device, **not audio**. We keep every run for EarlyBird accounts (free accounts keep only their last 5, above). It is deleted with your account; to have it deleted on its own, email us.
-- **Your coach history.** To show how your tone habits change over time on every device, we store one row per run and per tone the coach judged: when the run happened, the tone, your tone accuracy for it, how many gates it covered, and the habit the coach saw (for example "the end was too high"), if any. These are numbers derived on your device, **not audio**. We only store this for EarlyBird accounts; guest and free accounts never send it. When you first get access, the coach history already kept in your browser is sent once. It is deleted with your account; to have it deleted on its own, email us.
+**If you buy Pro access (sold as EarlyBird until 1 January 2027):**
+- **Your average tone shape.** To show how your tones evolve over time, we store, per day and per tone (or two-tone combination), the running total of your pitch shapes and how many attempts it covers. A shape is 61 numbers describing how high or low your voice was across one attempt, measured on your device. It is **not audio** and cannot be turned back into your voice. We only compute and store this for Pro accounts; guest and free accounts never send it. It is deleted with your account; to have it deleted on its own, email us.
+- **Your run history.** To show your history and your daily progress, we store one row per run you play after you get access: when it happened, the game mode, your score, how many gates you flew, how the run ended, and your tone accuracy for the run and per tone (or two-tone combination). These are numbers derived on your device, **not audio**. We keep every run for Pro accounts (free accounts keep only their last 5, above). It is deleted with your account; to have it deleted on its own, email us.
+- **Your coach history.** To show how your tone habits change over time on every device, we store one row per run and per tone the coach judged: when the run happened, the tone, your tone accuracy for it, how many gates it covered, and the habit the coach saw (for example "the end was too high"), if any. These are numbers derived on your device, **not audio**. We only store this for Pro accounts; guest and free accounts never send it. When you first get access, the coach history already kept in your browser is sent once. It is deleted with your account; to have it deleted on its own, email us.
 - Your purchase is handled by **Lemon Squeezy** as merchant of record. They collect the payment and billing details needed for the transaction and tax. **We do not receive or store your card number.** We receive confirmation that your account has access, and basic order information (such as your email and order reference).
 
 **When you use the site (analytics):**

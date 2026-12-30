@@ -1,14 +1,14 @@
 # FlappyTone — Terms of Service
 
-**Last updated: 8 September 2026**
+**Last updated: 31 December 2026**
 
-FlappyTone ("FlappyTone", "we", "us") is a voice-controlled Mandarin tone-practice game operated by Pierre Bruyninckx, an independent developer, at [flappytone.com](https://flappytone.com). By using FlappyTone — playing the game, creating an account, or purchasing EarlyBird access — you agree to these Terms. If you don't agree, please don't use FlappyTone.
+FlappyTone ("FlappyTone", "we", "us") is a voice-controlled Mandarin tone-practice game operated by Pierre Bruyninckx, an independent developer, at [flappytone.com](https://flappytone.com). By using FlappyTone — playing the game, creating an account, or purchasing Pro access — you agree to these Terms. If you don't agree, please don't use FlappyTone.
 
 FlappyTone is currently offered as a **beta**. Core features are live now, more ship over time, and things may change or break along the way.
 
 ## 1. The game
 
-FlappyTone is provided as-is. It may change, break, or go away without notice. It is an independent side project, not a product with a service-level agreement. Some features are free; some require an account or paid EarlyBird access (see Section 5).
+FlappyTone is provided as-is. It may change, break, or go away without notice. It is an independent side project, not a product with a service-level agreement. Some features are free; some require an account or paid Pro access (see Section 5).
 
 ## 2. Accounts
 
@@ -40,13 +40,13 @@ This applies whether you obtained the files by playing the game, by inspecting t
 
 All other FlappyTone content, branding, and code are owned by us or our licensors and may not be copied except as permitted by law.
 
-## 5. Payments, EarlyBird access, and refunds
+## 5. Payments, Pro access, and refunds
 
-- **EarlyBird access** is a one-time purchase that unlocks the current paid features plus features as they ship during the beta, for the lifetime of the account. The EarlyBird price is an early-supporter price and may rise later; EarlyBird buyers keep their access without paying again.
+- **Pro access** is a one-time purchase that unlocks the current paid features plus features as they ship during the beta, for the lifetime of the account. Until 1 January 2027 it was sold as **EarlyBird**, at an early-supporter price; EarlyBird buyers have Pro access and keep it without paying again.
 - **Merchant of Record.** Payments are processed by **Lemon Squeezy**, which acts as the **merchant of record** for your purchase. This means Lemon Squeezy — not FlappyTone — is the seller of record for the transaction, handles the payment, issues your invoice/receipt, and collects and remits any applicable VAT or sales tax. Your purchase is also subject to [Lemon Squeezy's terms](https://www.lemonsqueezy.com/terms) and privacy policy. We never see or store your full card details.
-- **Refunds.** During the beta we offer a **refund on request** — if EarlyBird access isn't for you, email us and we'll arrange a refund through Lemon Squeezy. Refunds are handled by Lemon Squeezy as merchant of record.
-- **Beta honesty.** EarlyBird is sold as a beta: some listed features are live now and others are marked as coming soon. We aim to ship the roadmap but do not guarantee any specific feature or timeline.
-- **Future pricing.** After the beta we may introduce other plans (for example, a subscription). Any such change will not retroactively remove access that EarlyBird buyers already paid for.
+- **Refunds.** If you buy Pro on or after 1 January 2027 (Taipei time) and it isn't for you, email us **within 30 days of your purchase** and we'll refund you in full through Lemon Squeezy. If you bought EarlyBird before then, you can still ask for a refund at any time by emailing us. Refunds are handled by Lemon Squeezy as merchant of record.
+- **Beta honesty.** Pro is sold as a beta: some listed features are live now and others are marked as coming soon. We aim to ship the roadmap but do not guarantee any specific feature or timeline.
+- **Future pricing.** After the beta we may introduce other plans (for example, a subscription). Any such change will not retroactively remove access that Pro and EarlyBird buyers already paid for.
 
 ## 6. No warranty
 
