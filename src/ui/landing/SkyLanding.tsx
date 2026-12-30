@@ -444,7 +444,6 @@ export function SkyLanding() {
               </button>
             </article>
             <article className="sky-price sky-price-pro">
-              <span className="sky-launch">{brand.pricing.pro.launch}</span>
               <h3>
                 {brand.pricing.pro.label}: {PRO_PRICE} one-time
               </h3>

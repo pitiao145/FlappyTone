@@ -44,11 +44,12 @@ const COPY: Record<EarlyBirdSurface, { title: string; body: string }> = {
 };
 
 /**
- * The EarlyBird signup modal — every locked "Soon" section across Progress
- * and Profile opens this same component, and so does hitting the daily
+ * The Pro upsell modal. The EarlyBird offer closes 31 Dec 2026; this file and
+ * the `earlybird_*` events keep the old name so analytics stay comparable.
+ * Every locked "Soon" section across Progress and Profile opens this same component, and so does hitting the daily
  * runs cap (`dailyLimitReached` in GameApp.tsx). Pay is a live Lemon
  * Squeezy checkout for the signed-in account (`/app` has no guests). Its
- * offer (launch tag, price, value line, highlights) is the landing page's Pro
+ * offer (price, value line, highlights) is the landing page's Pro
  * card word for word (`brand.pricing.pro`, `PRO_HIGHLIGHTS`).
  */
 export function EarlyBirdModal({ surface, feature, onClose }: Props) {
@@ -119,7 +120,6 @@ export function EarlyBirdModal({ surface, feature, onClose }: Props) {
             ×
           </button>
 
-          <span className="upsell-launch">{brand.pricing.pro.launch}</span>
           <h2 id={`${inputId}-title`}>{copy.title}</h2>
           <p className="modal-body">{copy.body}</p>
 
