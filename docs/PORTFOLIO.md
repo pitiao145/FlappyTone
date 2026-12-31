@@ -17,16 +17,15 @@ game does something, the game does it today.
 | Name | FlappyTone |
 | Live | https://flappytone.com/ |
 | Source | https://github.com/pitiao145/FlappyTone (private) |
-| Status | Live, v1. Built 2–7 Aug 2026. |
+| Status | Live since 7 Aug 2026. |
 | Type | Browser game / language-learning tool |
-| Stack | React 19, TypeScript, Vite, Tailwind, Canvas 2D, Web Audio (`AudioWorklet`), `pitchy` for pitch detection |
-| Hosting | Vercel, static + two small serverless routes (analytics, recording upload) |
-| Backend | None to speak of. No accounts, no database. |
+| Stack | React 19, TypeScript, Vite, Canvas 2D, Web Audio (`AudioWorklet`), Supabase, Cloudflare Workers + R2, PostHog |
+| Hosting | Vercel (static site + `api/` functions), Cloudflare for clip audio |
+| Backend | Supabase: accounts, saved runs, leaderboard |
 | Install | PWA — installs to the home screen from the browser, no store |
 
-Three runtime dependencies total: `react`, `react-dom`, `pitchy`. (`@vercel/blob`
-was removed in Task 13, Sep 2026, along with the rest of this doc's now-dated
-"no accounts, no database" framing — see CLAUDE.md (vision) and docs/ARCHITECTURE.md for the current picture.)
+The portfolio embeds `/` in an iframe. `vercel.json` allows that for
+pierrebuilds.dev only; every other page refuses framing.
 
 ---
 
@@ -35,7 +34,7 @@ was removed in Task 13, Sep 2026, along with the rest of this doc's now-dated
 Pick by length.
 
 **Short (card subtitle):**
-> Your voice is the controller — a browser game for practising Mandarin tones.
+> Fly a bird with your voice through tunnels shaped like Mandarin tones. A browser game that turns tone practice into play.
 
 **Medium (card body):**
 > A browser game where your voice steers the bird. Live pitch detection maps
@@ -44,12 +43,7 @@ Pick by length.
 > object.
 
 **Long (project page intro):**
-> The four Mandarin tone marks (ˉ ˊ ˇ ˋ) are literally pitch-contour diagrams.
-> FlappyTone takes that seriously: it tracks your pitch ~43 times a second and
-> maps it straight to the bird's height, then asks you to fly through a corridor
-> traced from the tone you are meant to produce. There is no "record, wait,
-> get a score" step — the feedback is the position of the bird, frame by frame,
-> and your flight path is your pitch contour drawn live.
+> The four Mandarin tone marks (ˉ ˊ ˇ ˋ) are literally pitch-contour diagrams, so I built a game that takes that seriously. FlappyTone tracks your pitch more than 40 times a second and maps it straight to the bird's height, then asks you to fly through a tunnel cut from a native speaker's recording of the word you just heard. No record-wait-score step: your flight path is your pitch contour, drawn live. It started with single syllables. Today it has 450+ recorded words in Taiwan Mandarin, 240+ two-syllable tone pairs, a coach that names the one tone habit to fix next, a visualiser that lays your voice over a native speaker's, progress tracking and a leaderboard. There is a short demo with no signup. It's a tone trainer, not a pronunciation checker: it reads your pitch, not your consonants and vowels, so humming beats it. Your voice stays on your device.
 
 ---
 
@@ -71,8 +65,7 @@ fly and the timeline you are scored against are one measurement rather than
 three that can disagree.
 
 **2. When the signal is unclear, it says "couldn't hear that" rather than
-scoring you wrong.** Creaky voice destroys pitch tracking, and creak
-concentrates on Tone 3 — the tone learners already struggle with most. So a
+scoring you wrong.** Creaky voice and background noise can break pitch tracking. So a
 gate that holds no voiced run long enough to judge is neutral: no points, no
 life lost. Getting this threshold wrong is expensive in both directions; an
 early version fired on roughly half of all attempts *while the player was
@@ -101,7 +94,7 @@ overselling it.
 
 - It checks your pitch contour, not your pronunciation. **Humming beats it.**
   It's a tone trainer, not a pronunciation checker.
-- Single syllables only. No sandhi, no connected speech, no sentences.
+- One and two syllables only. No sentences or connected speech.
 - Tones are not only pitch — duration and voice quality carry real cues that a
   pitch-only game does not measure.
 
@@ -114,7 +107,8 @@ do not symlink or reference across repos, the deploy only bundles its own tree.
 
 | File | What it is | Use for |
 |---|---|---|
-| `public/og.png` | 1200×630, the link-preview image | Project card thumbnail, hero |
+| `public/lp/coach/0-play.webp` | 540×1176, a run in the current Sky look | Project card art |
+| `public/og.png` | 1200×630, the link-preview image (older paper look) | Link previews |
 | `public/favicon.svg` | The mark, vector | Favicon-sized card icon |
 | `public/icons/icon-512.png` | Square raster mark | Anywhere a square icon is wanted |
 | `docs/dot-trace-screenshots/` | Development captures of live pitch traces | A "how it works" figure, if the card has room |
@@ -122,22 +116,20 @@ do not symlink or reference across repos, the deploy only bundles its own tree.
 `og.png` and the icons are generated from `src/dev/og-source.svg` — see
 `docs/BRAND.md` to regenerate rather than editing the PNGs.
 
-There is no gameplay video or GIF yet. If the card wants motion, that has to be
-recorded; the landing page's demo panel is a canvas animation and cannot be
-screenshotted into one.
+Gameplay video: `public/hero/hero-flappytone.mp4`.
 
 ## Palette
 
-From `src/ui/tokens.css`, if the card should match the product.
+The Sky look, from `src/ui/tokens.css`.
 
 | Token | Hex | Role |
 |---|---|---|
-| `--surface` | `#05070a` | Background |
-| `--accent` | `#60cdff` | The dot, the buttons, the highlight |
-| `--ink` | `#dfe5ec` | Body text |
-| `--ink-muted` | `#9aa4b0` | Secondary text |
+| `--pf-sky-1` … `--pf-sky-5` | `#86d0f2` … `#d7f2fb` | Stepped sky background |
+| `--pf-outline` | `#1d3a17` | Text, outlines, hard shadows |
+| `--pf-wall-base` | `#2b6e2a` | Tunnel walls |
+| `--pf-grass` | `#7cc23a` | Ground |
 
-Type is `system-ui` throughout — there is no brand typeface to match.
+Type: Lilita One (wordmark, headings) and Figtree (body).
 
 ---
 
