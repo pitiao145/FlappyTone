@@ -485,7 +485,7 @@ export function GameOver({
                 onEarlyBird?.("tone_compare_teaser");
               }}
             >
-              Get yours: EarlyBird {PRO_PRICE}
+              Get yours: Pro {PRO_PRICE}
             </button>
           </div>
         </div>

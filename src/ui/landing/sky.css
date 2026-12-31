@@ -311,22 +311,6 @@
 .sky-chooser-result { font-size: 1.35rem; font-weight: 600; line-height: 1.4; max-width: 32em; }
 .sky-chooser .sky-settings { width: 100%; }
 
-/* ---- pricing: the launch label in the Pro card's corner */
-.sky-price { position: relative; }
-.sky-launch {
-  position: absolute;
-  top: -16px;
-  right: -12px;
-  padding: 8px 16px;
-  rotate: 6deg;
-  border: var(--outline) solid var(--color-ink);
-  border-radius: 999px;
-  font: 400 1rem/1 var(--font-display);
-  color: var(--color-ink);
-  background: var(--color-beak);
-  box-shadow: 3px 3px 0 var(--color-ink);
-}
-
 /* ---- proof: three real quotes right under the hero */
 .sky-proof {
   max-width: var(--container);

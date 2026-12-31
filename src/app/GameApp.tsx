@@ -1978,8 +1978,8 @@ export default function GameApp({ recovery = false }: { recovery?: boolean }) {
         >
           {purchaseReturnState === "checking" && "Confirming your purchase…"}
           {purchaseReturnState === "pending" &&
-            "Your purchase is confirmed and still syncing. EarlyBird access will appear here shortly."}
-          {purchaseReturnState === "confirmed" && "You're EarlyBird! Access unlocked, go practice those tones!"}
+            "Your purchase is confirmed and still syncing. Pro access will appear here shortly."}
+          {purchaseReturnState === "confirmed" && "You're Pro! Access unlocked, go practice those tones!"}
         </div>
       )}
 

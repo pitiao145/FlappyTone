@@ -140,7 +140,7 @@ function shortDay(day: string): string {
 }
 
 interface Props {
-  /** Opens the EarlyBird modal — used only by the pricing card's "Join EarlyBird" CTA now. */
+  /** Opens the EarlyBird modal — used only by the pricing card's "Go Pro" CTA now. */
   onEarlyBird: (feature: string) => void;
   /**
    * Set true by GameOver's "view full leaderboard" link right before this
@@ -591,7 +591,7 @@ export function Progress({ onEarlyBird, leaderboardIntentRef, accuracyIntentRef,
       </section>
 
       {/* ---- Pricing: a Pro player already has everything for sale here, so
-          the plan comparison and "Join EarlyBird" CTA are for guest/free only. */}
+          the plan comparison and "Go Pro" CTA are for guest/free only. */}
       {!isPro && (
       <section id="pricing" className="pricing-section">
         <div className="pricing-head">
@@ -615,7 +615,6 @@ export function Progress({ onEarlyBird, leaderboardIntentRef, accuracyIntentRef,
           </div>
 
           <div className="sticker-card price-card price-card-pro">
-            <span className="upsell-launch">{brand.pricing.pro.launch}</span>
             <div className="price-card-head price-card-head-pro">
               <h3>
                 {brand.pricing.pro.label}: {PRO_PRICE} one-time

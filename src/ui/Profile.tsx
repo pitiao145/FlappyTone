@@ -52,7 +52,7 @@ export function Profile({ onEarlyBird, onSignedOut, onSettings }: Props) {
 
   const isPro = tier === "pro";
   const heroName = account?.status === "permanent" ? account.email : "Guest player";
-  const planLabel = isPro ? "EarlyBird Pro" : tier === "free" ? "Free plan" : "Guest plan";
+  const planLabel = isPro ? "Pro plan" : tier === "free" ? "Free plan" : "Guest plan";
 
   return (
     <div className="screen profile-screen">
@@ -113,7 +113,7 @@ export function Profile({ onEarlyBird, onSignedOut, onSettings }: Props) {
 
       {isPro ? (
         <section className="progress-card profile-celebration">
-          <p className="profile-celebration-title">Thanks for being an EarlyBird 🎉</p>
+          <p className="profile-celebration-title">Thanks for going Pro 🎉</p>
           <p className="note">Everything's unlocked, current and future.</p>
         </section>
       ) : (
@@ -131,7 +131,7 @@ export function Profile({ onEarlyBird, onSignedOut, onSettings }: Props) {
           }}
         >
           <span className="profile-earlybird-copy">
-            <span className="profile-earlybird-title">EarlyBird · {PRO_PRICE} once</span>
+            <span className="profile-earlybird-title">Pro · {PRO_PRICE} once</span>
             <span className="note">Unlock everything, forever</span>
           </span>
           <span className="profile-earlybird-arrow" aria-hidden>

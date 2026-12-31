@@ -1,6 +1,6 @@
 /**
- * Canonical Guest / Free / Pro (EarlyBird) plan copy — one source of truth so
- * the Progress pricing card, the Profile plan card, and the EarlyBird modal
+ * Canonical Guest / Free / Pro plan copy — one source of truth so
+ * the Progress pricing card, the Profile plan card, and the upsell modal
  * never drift apart. Update features here, not in three JSX files.
  *
  * Run counts and words-per-tone are **derived from `TIER_LIMITS`**, not
@@ -11,7 +11,7 @@
  */
 import { tierLimits, type Tier } from "../game/tiers.ts";
 
-export const PRO_PRICE = "$19";
+export const PRO_PRICE = "$29";
 
 export interface PlanFeature {
   label: string;
@@ -51,7 +51,7 @@ export const FREE_FEATURES: PlanFeature[] = [
   { label: "TOCFL word lists (limited)"},
 ];
 
-/** Pro (EarlyBird) column — what signing up as Pro unlocks. */
+/** Pro column — what signing up as Pro unlocks. */
 export const PRO_FEATURES: string[] = [
   "Help shape future features",
   runsLabel("pro"),

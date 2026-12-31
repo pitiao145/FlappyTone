@@ -132,7 +132,7 @@ export function llmsTxt(routes: readonly SiteRoute[] = ROUTES): string {
 - The core idea: tones are hard because they are abstract. FlappyTone makes them visible. Each tone is drawn as a shape on screen and your own voice is drawn live against it, so you link what you hear and say to what you see.
 - Tone pair practice: two-syllable words (e.g. 好玩, 美國) with their own mode. Each corridor is measured from the native speaker's real recording, so it follows natural tone sandhi (e.g. a 3rd tone before another 3rd tone) as she actually says it.
 - It checks the tone's pitch shape, not the syllable (no speech recognition).
-- Tiers: free account (10 runs a day, saved progress, leaderboard), Pro, sold as EarlyBird (one-time payment: unlimited runs, every word and tone pair, a leaderboard name you choose).
+- Tiers: free account (10 runs a day, saved progress, leaderboard), Pro (one-time payment: unlimited runs, every word and tone pair, a leaderboard name you choose).
 
 ## Pages
 

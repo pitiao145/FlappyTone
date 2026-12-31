@@ -8016,25 +8016,10 @@ button.switch-track.switch-on {
   margin: 0 0 var(--space-5);
 }
 
-.upsell-launch {
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--beak);
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-
 /* The Progress Pro card's value line, as on the landing page's Pro card. */
 .price-value {
   margin: 0 0 var(--space-3);
   font-weight: 600;
-}
-
-.price-card-pro .upsell-launch {
-  align-self: flex-start;
-  margin-bottom: var(--space-2);
 }
 
 .upsell-offer {

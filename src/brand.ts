@@ -211,7 +211,7 @@ export const brand = {
     eyebrow: "Free to play",
     title: "Free to start, one-time to go further",
     quote: "“I can not continue studying Chinese without this app. I depend on it so much.”",
-    quoteAttribution: "— EarlyBird player, over email",
+    quoteAttribution: "— Pro player, over email",
     free: {
       label: "Free",
       cta: "Start free",
@@ -219,7 +219,6 @@ export const brand = {
     pro: {
       label: "Pro",
       cta: "Go Pro",
-      launch: "Launch price until 31 Dec",
       value: "450+ words, 240+ tone pairs, every TOCFL level.",
       payOnce: "Pay once. No subscription.",
     },
